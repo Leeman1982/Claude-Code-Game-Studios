@@ -1,0 +1,173 @@
+# The one-shot's small check (check-run/1).
+# Written by one-shot-check.sh --record: the results are /prototype's reading of
+# evidence/self-check.tsv; never edited by hand.
+kind: check-run/1
+engine: web
+browser: "HeadlessChrome/158.0.0.0"
+time: "2026-11-30 11:46:19"
+checks:
+  - id: boots
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: shot
+    result: pass
+    evidence:
+      - "evidence/play.png"
+  - id: outlines
+    result: pass
+    evidence:
+      - "evidence/figures.png"
+  - id: brief-words
+    result: pass
+    evidence:
+      - "evidence/brief-words.tsv"
+  - id: emoji
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: nearest-game
+    result: pass
+    evidence:
+      - "evidence/nearest-game.txt"
+brief_checklist:
+  - id: L1
+    result: pass
+    evidence: "evidence/match1.png"
+    item: "Look: early-90s arcade, cartoony 16-bit: chunky pixel wrestlers with thick dark outlines, exaggerated muscle and big heads, loud gimmick colours on a dark night-show background; ring in an angled 3/4 arcade view with a blue mat, red/white/blue ropes and turnbuckle pads, a dark crowd of drawn heads and flashbulb pops. Menus look like a 1984 promoter's office: wood-panel desk, newsprint posters, VHS-label typography, CRT scanline TV for the TV taping. Signature detail: hand-lettered \"TONIGHT!\" fight-poster for every card you book."
+  - id: L2
+    result: pass
+    evidence: "evidence/match1.png"
+    item: "References: early-90s arcade wrestling (WrestleFest-era): the 3/4 ring, chunky outlined sprites, big impact frames — style only, never its characters, names or screens."
+  - id: L3
+    result: pass
+    evidence: "evidence/match1.png"
+    item: "View: 2D · Camera: static 3/4 ring view for matches; static screens for the office."
+  - id: L4
+    result: pass
+    evidence: "evidence/figures.png"
+    item: "Every figure drawn: no emoji, no plain circles."
+  - id: F1
+    result: pass
+    evidence: "game/business.js"
+    item: "Promoter career: days/weeks/months from 1981, auto-skip quiet days"
+  - id: F2
+    result: pass
+    evidence: "evidence/profile.png"
+    item: "Deep wrestler stats (in-ring, charisma, psychology, stamina, toughness, reputation, heat, morale, loyalty, vices) and personalities"
+  - id: F3
+    result: pass
+    evidence: "evidence/booking.png"
+    item: "Booking a card: match types, finishes (clean, DQ, count-out, screwjob), angles, ticket price, promo budget"
+  - id: F4
+    result: pass
+    evidence: "evidence/match1.png"
+    item: "Simulated match engine (shine, heat, comeback, finish) shown in a 3/4 arcade ring with drawn sprites"
+  - id: F5
+    result: pass
+    evidence: "game/business.js"
+    item: "Move learning: moves catalogue, training, finishers earned"
+  - id: F6
+    result: pass
+    evidence: "game/world.js"
+    item: "Venue tiers: backyard → barn → VFW hall → armory → civic center → arena"
+  - id: F7
+    result: pass
+    evidence: "evidence/territories.png"
+    item: "Territories map with rival promotions, TV deals, talent raids, national invasion from 1984"
+  - id: F8
+    result: pass
+    evidence: "evidence/results.png"
+    item: "Money: gate, merch, TV, payroll, payoffs, travel; weekly ledger"
+  - id: F9
+    result: pass
+    evidence: "data/events.js"
+    item: "Events: scandals, injuries, no-shows, locker room politics, commission"
+  - id: F10
+    result: pass
+    evidence: "evidence/seat-wrestler.png"
+    item: "Manager and Wrestler seats (thin stand-in)"
+  - id: F11
+    result: pass
+    evidence: "index.html:211"
+    item: "Save/load"
+  - id: S1
+    result: pass
+    evidence: "evidence/office.png"
+    item: "promoter career · in the slice"
+  - id: S2
+    result: pass
+    evidence: "evidence/profile.png"
+    item: "wrestler stats and move learning · in the slice"
+  - id: S3
+    result: pass
+    evidence: "evidence/match1.png"
+    item: "simulated matches · in the slice"
+  - id: S4
+    result: pass
+    evidence: "evidence/territories.png"
+    item: "territories and national invasion · in the slice"
+  - id: S5
+    result: pass
+    evidence: "game/business.js"
+    item: "scandals and bankruptcy · in the slice"
+  - id: S6
+    result: pass
+    evidence: "evidence/seat-wrestler.png"
+    item: "wrestler seat · thin stand-in"
+  - id: S7
+    result: pass
+    evidence: "evidence/seat-manager.png"
+    item: "manager seat · thin stand-in"
+  - id: M1
+    result: pass
+    evidence: "evidence/setup.png"
+    item: "Title → choose Promoter → name your promotion and pick a starting region."
+  - id: M2
+    result: pass
+    evidence: "game/world.js"
+    item: "The office opens on Day 1, 1981: $2,500 in the cigar box, a roster of 6 local hopefuls, a backyard booked for Saturday."
+  - id: M3
+    result: pass
+    evidence: "evidence/welcome.png"
+    item: "A note on the desk walks you through booking 3 matches for Saturday's show."
+  - id: M4
+    result: pass
+    evidence: "evidence/shownight.png"
+    item: "You advance days (quiet ones auto-skip), Saturday arrives, the poster shows, and the opener plays out in the arcade ring: shine, heat, a near-fall, the finish."
+  - id: M5
+    result: pass
+    evidence: "evidence/results.png"
+    item: "The gate ticks in, payroll ticks out, and your first wrestler's heat jumps because you booked him right."
+  - id: C1
+    result: pass
+    evidence: "evidence/results.png"
+    item: "Weeks 1-4: money is tight, every show must clear payroll and the venue."
+  - id: C2
+    result: pass
+    evidence: "game/business.js"
+    item: "By month 2 a rival promoter in the region raids a wrestler and runs opposite your dates."
+  - id: C3
+    result: pass
+    evidence: "game/business.js"
+    item: "A bad card (stale matchups, mismatched styles, no-shows, a heel who won't do the job) burns heat and gate."
+  - id: C4
+    result: not_run
+    mark: not assessed
+    why: "random events fire by chance; none seen in the short runs"
+    evidence: "data/events.js"
+    item: "Scandals (arrests, shoot fights, a blown kayfabe, drug busts) and the commission hit randomly."
+  - id: C5
+    result: pass
+    evidence: "game/business.js"
+    item: "Cash < -$2,000 for 4 weeks = bankruptcy."
+  - id: C6
+    result: pass
+    evidence: "game/business.js"
+    item: "Around 1984 the national invasion starts buying TV slots and raiding your top guys."
+measures:
+  - id: step-time
+    value: 30.200
+    unit: ms
+    by: browser
+    detail: "mean 0.389 ms, slowest 30.200 ms, 170 steps"

@@ -1,0 +1,75 @@
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kayfabe Kings - Audio Test</title>
+<style>
+  body { background:#14101c; color:#f0e6c8; font:14px/1.4 monospace; margin:16px; }
+  h1 { font-size:18px; color:#ffd000; }
+  h2 { font-size:14px; margin:18px 0 6px; color:#8fd0ff; }
+  button { background:#2a2240; color:#f0e6c8; border:2px solid #6a5aa0; padding:6px 10px; margin:3px; font:inherit; cursor:pointer; }
+  button:hover { background:#43358a; }
+  button.on { background:#a02020; border-color:#ff6060; }
+  label { margin-right:14px; }
+</style>
+</head>
+<body>
+<h1>Kayfabe Kings - SFX test bench</h1>
+<p>Click any button (the first click starts the AudioContext).</p>
+
+<h2>Master</h2>
+<label>Volume <input id="vol" type="range" min="0" max="1" step="0.05" value="0.8"></label>
+<label><input id="mute" type="checkbox"> Mute</label>
+
+<h2>Sounds</h2>
+<div id="sounds"></div>
+<div>
+  <button data-play="bell" data-opts='{"times":3}'>bell x3</button>
+  <button data-play="count" data-opts='{"times":3}'>count x3</button>
+  <button data-play="phone" data-opts='{"times":2}'>phone x2</button>
+  <button data-play="typewriter" data-opts='{"n":14,"ding":true}'>typewriter + ding</button>
+</div>
+
+<h2>Crowd bed</h2>
+<div id="crowd"></div>
+
+<h2>Music</h2>
+<div id="music"></div>
+
+<script src="audio.js"></script>
+<script>
+(function () {
+  var ac = null;
+  function ensure() {
+    if (!ac) {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      SFX.init(ac, ac.destination);
+    }
+    if (ac.state === 'suspended') ac.resume();
+  }
+  window.__ensure = function () { ensure(); return ac; };
+
+  function btn(parent, label, fn, extra) {
+    var b = document.createElement('button');
+    b.textContent = label; b.setAttribute('data-id', label);
+    if (extra) for (var k in extra) b.setAttribute(k, extra[k]);
+    b.addEventListener('click', function () { ensure(); fn(b); });
+    document.getElementById(parent).appendChild(b);
+    return b;
+  }
+  SFX.sounds.forEach(function (n) { btn('sounds', n, function () { SFX.play(n); }, { 'data-sound': n }); });
+  [0, 0.25, 0.5, 0.75, 1].forEach(function (l) { btn('crowd', 'crowd ' + l, function () { SFX.crowd(l); }, { 'data-crowd': l }); });
+  SFX.tracks.forEach(function (t) { btn('music', t, function () { SFX.music(t); }, { 'data-track': t }); });
+  btn('music', 'stop music', function () { SFX.music(null); }, { 'data-track': '' });
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-play]'), function (b) {
+    b.addEventListener('click', function () { ensure(); SFX.play(b.getAttribute('data-play'), JSON.parse(b.getAttribute('data-opts') || '{}')); });
+  });
+  document.getElementById('vol').addEventListener('input', function (e) { ensure(); SFX.setVolume(+e.target.value); });
+  document.getElementById('mute').addEventListener('change', function (e) { ensure(); SFX.mute(e.target.checked); });
+})();
+</script>
+</body>
+</html>

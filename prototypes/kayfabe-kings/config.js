@@ -1,0 +1,72 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Question: Is booking a card and watching it play out deep enough for a full season?
+// Date: 2026-11-30
+// Every tuning value lives here, each with value, min, max and step. The game reads them live
+// through tune.<name> (index.html); the tweak panel, an add-on, writes them back here.
+window.CONFIG = {
+  seed: 1, // every gameplay random call reads rng(), seeded from this (or ?seed= in the address)
+  volume: { value: 0.5, min: 0, max: 1, step: 0.05 },
+
+  // ---- Money (1981 dollars) ----
+  startCash: { value: 2500, min: 500, max: 20000, step: 100 },        // $ in the cigar box on day 1
+  bankruptLine: { value: -2000, min: -10000, max: 0, step: 100 },     // $ below which the bank starts counting
+  bankruptWeeks: { value: 4, min: 1, max: 12, step: 1 },              // consecutive Mondays under the line = game over
+  commissionTax: { value: 0.05, min: 0, max: 0.15, step: 0.01 },      // share of gross gate the state athletic commission takes
+  merchPerHead: { value: 0.35, min: 0, max: 3, step: 0.05 },          // $ programs/photos per attendee at base charisma
+  travelPerMile: { value: 0.18, min: 0.05, max: 1, step: 0.01 },      // $ per mile per car (4 boys per car)
+  refPay: { value: 25, min: 5, max: 200, step: 5 },                   // $ per show per referee
+  ringCrewPay: { value: 40, min: 0, max: 400, step: 5 },              // $ per show to set up/tear down the ring
+  ringRental: { value: 90, min: 0, max: 500, step: 10 },              // $ per show until you buy a ring
+  ringBuyCost: { value: 4500, min: 500, max: 20000, step: 100 },      // $ to own a ring + truck
+  inflation: { value: 0.045, min: 0, max: 0.12, step: 0.005 },        // yearly price/wage inflation
+  officeRent1: { value: 150, min: 0, max: 2000, step: 10 },           // $/month office tier 1
+  officeRent2: { value: 450, min: 0, max: 4000, step: 10 },           // $/month office tier 2
+  officeRent3: { value: 1400, min: 0, max: 10000, step: 50 },         // $/month office tier 3
+  officeCost1: { value: 1500, min: 0, max: 20000, step: 100 },        // $ to move into office tier 1
+  officeCost2: { value: 9000, min: 0, max: 60000, step: 500 },        // $ to move into office tier 2
+  officeCost3: { value: 40000, min: 0, max: 200000, step: 1000 },     // $ to move into office tier 3
+
+  // ---- Gate model ----
+  baseInterest: { value: 0.012, min: 0.001, max: 0.05, step: 0.001 },// share of a town's population that would come to a fully hyped show
+  priceElasticity: { value: 1.25, min: 0.2, max: 3, step: 0.05 },    // how hard ticket price over the going rate kills demand
+  townFatigue: { value: 0.14, min: 0, max: 0.6, step: 0.01 },         // demand lost per show in the same town in the last 28 days
+  oppositionHit: { value: 0.35, min: 0, max: 0.8, step: 0.05 },       // demand lost when a rival runs the same town the same night
+  adPerSeat: { value: 0.1, min: 0, max: 1, step: 0.01 },              // $ of posters/radio per seat in the building for full hype (less = emptier house)
+  buildingPct: { value: 0.15, min: 0, max: 0.4, step: 0.01 },         // armories and bigger take this share of the gate as rent when it beats the flat rate
+  tvHype: { value: 0.35, min: 0, max: 1, step: 0.05 },                // demand boost in a region where you have weekly TV
+  mainEventPct: { value: 0.06, min: 0, max: 0.2, step: 0.01 },        // share of the gate the main event splits (on top of their per-show rate)
+  talentPool: { value: 0.22, min: 0, max: 0.5, step: 0.01 },          // share of every gate that goes into the payoff envelopes on top of base rates
+  incomeTax: { value: 0.32, min: 0, max: 0.6, step: 0.01 },           // share of last year's show profit the IRS takes every April
+  starPower: { value: 1.6, min: 0.5, max: 4, step: 0.1 },             // how much the main event's draw dominates the gate
+  walkUpVariance: { value: 0.12, min: 0, max: 0.4, step: 0.01 },      // random +/- share of the gate (weather, payday, the Steelers game)
+
+  // ---- Match sim ----
+  beatsPerMinute: { value: 1.1, min: 0.5, max: 3, step: 0.1 },        // spots per minute of match time
+  botchScale: { value: 1, min: 0, max: 3, step: 0.1 },                // multiplies every move's risk
+  injuryScale: { value: 1, min: 0, max: 3, step: 0.1 },               // multiplies the chance a botch hurts someone
+  matchViewSpeed: { value: 1, min: 0.25, max: 4, step: 0.25 },        // playback speed of the animated match
+  beatSeconds: { value: 1.25, min: 0.4, max: 3, step: 0.05 },         // seconds each spot takes on screen at speed 1
+  heatGainBlowoff: { value: 18, min: 0, max: 50, step: 1 },           // feud heat converted to rating at a satisfying blowoff
+  screwjobHeat: { value: 10, min: 0, max: 40, step: 1 },              // feud heat a dirty finish adds (rematch fuel)
+  screwjobSour: { value: 0.12, min: 0, max: 0.5, step: 0.01 },        // rating lost to a dirty finish on a hot blowoff
+
+  // ---- People ----
+  growthRate: { value: 1, min: 0.1, max: 4, step: 0.1 },              // stat XP gain multiplier
+  ageDeclineStart: { value: 34, min: 25, max: 45, step: 1 },          // age where physical stats start sliding
+  moraleDecay: { value: 0.4, min: 0, max: 3, step: 0.1 },             // morale drift toward 60 per day
+  fatiguePerMatch: { value: 14, min: 0, max: 40, step: 1 },           // fatigue a medium match adds
+  fatigueRecover: { value: 9, min: 1, max: 30, step: 1 },             // fatigue recovered per day off
+  viceRollScale: { value: 1, min: 0, max: 4, step: 0.1 },             // how often vices make news
+  raidChance: { value: 0.035, min: 0, max: 0.3, step: 0.005 },        // weekly chance a rival offers your unhappy star a deal
+
+  // ---- World ----
+  eventChance: { value: 0.22, min: 0, max: 1, step: 0.01 },           // chance per day a backstage/business event lands on the desk
+  rivalGrowth: { value: 1, min: 0, max: 3, step: 0.1 },               // how fast rival territories grow
+  invaderScale: { value: 1, min: 0, max: 3, step: 0.1 },              // how brutal the 1984+ national invasion is
+  scandalDecay: { value: 0.15, min: 0, max: 2, step: 0.05 },          // scandal points that fade per day
+  scandalLicence: { value: 100, min: 50, max: 200, step: 5 },         // scandal at which the commission pulls your licence (game over)
+  allianceScandalCap: { value: 70, min: 20, max: 150, step: 5 },      // scandal at which the Alliance throws you out
+  winShare: { value: 40, min: 20, max: 80, step: 1 },                 // % market share that counts as dominating a region
+  winRegions: { value: 3, min: 1, max: 10, step: 1 },                 // regions to dominate by the end of 1989
+  autoSkipMax: { value: 14, min: 1, max: 60, step: 1 },               // most days "skip to news" fast-forwards
+};

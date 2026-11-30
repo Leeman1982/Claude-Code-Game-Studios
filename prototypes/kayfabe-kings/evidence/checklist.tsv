@@ -1,0 +1,33 @@
+L1	pass	evidence/match1.png	chunky outlined big-head sprites, 3/4 ring, drawn crowd, office desk background, TONIGHT! poster
+L2	pass	evidence/match1.png	3/4 ring, outlined sprites, impact starbursts; all characters and names original
+L3	pass	evidence/match1.png	static 3/4 ring for matches; static office screens
+L4	pass	evidence/figures.png	every wrestler, referee and manager drawn; no emoji
+F1	pass	game/business.js	day clock from Jan 1981, weekly/monthly ticks; N skips to the next news
+F2	pass	evidence/profile.png	10 stats with XP, pop, momentum, heat, morale, fatigue, hidden ego/loyalty/vices
+F3	pass	evidence/booking.png	winner, 10 finishes, 8 stipulations, belts, angles, ticket price, promo budget
+F4	pass	evidence/match1.png	feel/shine/heat/hope/comeback/near-fall/finish beats acted out in the ring
+F5	pass	game/business.js	167 moves; train a move for cash and days; mastery grows with use; finisher pick
+F6	pass	game/world.js	six tiers from history.js gated by reputation, each with its own background
+F7	pass	evidence/territories.png	10 regions, rivals, TV slots, raids, buyouts, 1984 invader buying TV
+F8	pass	evidence/results.png	gate, merch, tax, payoffs, building, travel, ads; ledger and chart
+F9	pass	data/events.js	96 events with choices, plus job refusals, no-shows, riots and commission scandal
+F10	pass	evidence/seat-wrestler.png	wrestler and manager seats playable on the same world (thin)
+F11	pass	index.html:211	localStorage save/load, plus continue from the title
+S1	pass	evidence/office.png	promoter career built for real
+S2	pass	evidence/profile.png	stats grow by XP; moves trained
+S3	pass	evidence/match1.png	simulated matches with ratings
+S4	pass	evidence/territories.png	territories and invasion
+S5	pass	game/business.js	bankruptcy after 4 weeks under the line; licence lost at scandal 100
+S6	pass	evidence/seat-wrestler.png	thin stand-in works
+S7	pass	evidence/seat-manager.png	thin stand-in works
+M1	pass	evidence/setup.png	title, seat, name, region
+M2	pass	game/world.js	$2,500, six local hopefuls signed, Saturday backyard booked
+M3	pass	evidence/welcome.png	welcome note walks through booking 3 matches
+M4	pass	evidence/shownight.png	quiet days skip; poster; match plays in the ring
+M5	pass	evidence/results.png	gate and payroll breakdown; pop and momentum move
+C1	pass	evidence/results.png	first backyard show nets about break-even or a loss
+C2	pass	game/business.js	day 35: the rival raids your best guy and runs opposition on your next date
+C3	pass	game/business.js	stale rematches, mismatched alignment, no-shows and job refusals cut rating and gate
+C4	not_assessed	data/events.js	random events fire by chance; none seen in the short runs
+C5	pass	game/business.js	4 Mondays under -$2,000 = bankruptcy (seen in the sim runs)
+C6	pass	game/business.js	from Jan 1984: buys TV region by region and raids stars

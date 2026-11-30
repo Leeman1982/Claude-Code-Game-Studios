@@ -1,0 +1,478 @@
+<!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: Is booking a card and watching it play out deep enough for a full season? -->
+<!-- Date: 2026-11-30 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kayfabe Kings</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  body { font-variant-numeric: tabular-nums; }
+  canvas#game { display: block; margin: 0 auto; }
+  #ui { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; color: #f4ecd8;
+    font: 13px/1.35 'Courier New', 'Lucida Console', monospace; display: none; }
+  #ui * { box-sizing: border-box; }
+  #ui button { font: bold 12px 'Courier New', monospace; background: linear-gradient(#4a3a6a, #2a1e44); color: #ffe9a8; border: 2px solid #120a20;
+    box-shadow: inset 1px 1px 0 #7a6aa0, 2px 2px 0 #000; padding: 3px 8px; cursor: pointer; text-transform: uppercase; margin: 1px; }
+  #ui button:hover { background: linear-gradient(#6a5a9a, #3a2e64); }
+  #ui button:disabled { opacity: .4; cursor: default; }
+  #ui button.big { font-size: 13px; padding: 6px 12px; }
+  #ui button.hot { background: linear-gradient(#e05020, #902010); color: #fff; }
+  #ui button.danger { background: linear-gradient(#702020, #401010); }
+  #ui button small { opacity: .6; font-size: 10px; }
+  #ui select, #ui input { font: 12px 'Courier New', monospace; background: #120c22; color: #ffe9a8; border: 1px solid #6a5a9a; padding: 1px 2px; max-width: 260px; }
+  #ui a { color: #8fd0ff; cursor: pointer; text-decoration: none; font-weight: bold; } #ui a:hover { text-decoration: underline; }
+  #top { position: absolute; left: 0; top: 0; right: 0; height: 46px; display: flex; align-items: center; gap: 14px; padding: 0 10px;
+    background: linear-gradient(#2a1a10, #120a06); border-bottom: 3px solid #f0b020; }
+  #top .promo { font: bold 18px 'Courier New', monospace; text-shadow: 2px 2px 0 #000; max-width: 290px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #top .date { color: #ffd060; font-weight: bold; } #top .kv { white-space: nowrap; } .spacer { flex: 1; }
+  #nav { position: absolute; left: 0; top: 49px; bottom: 0; width: 150px; background: rgba(12,6,20,.92); border-right: 3px solid #3a2a5a; padding: 6px 4px; display: flex; flex-direction: column; }
+  #nav button { text-align: left; font-size: 13px; padding: 6px 8px; margin: 2px 0; }
+  #nav button.on { background: linear-gradient(#f0b020, #a06010); color: #200; }
+  .navfoot { margin-top: auto; display: flex; flex-wrap: wrap; } .navfoot button { font-size: 11px !important; flex: 1 1 45%; }
+  .dot { background: #f03020; color: #fff; padding: 0 5px; border-radius: 8px; }
+  #main { position: absolute; left: 154px; top: 50px; right: 0; bottom: 0; overflow-y: auto; padding: 8px; }
+  #main.wide { left: 0; }
+  .panel { background: rgba(16,10,30,.9); border: 2px solid #4a3a6a; box-shadow: 3px 3px 0 #000; padding: 8px 10px; margin-bottom: 8px; }
+  .panel.alert { border-color: #f05030; background: rgba(60,10,10,.92); }
+  .panel h3 { margin: 0 0 6px; font-size: 14px; color: #ffd040; letter-spacing: 1px; text-shadow: 2px 2px 0 #000; }
+  h2 { margin: 0 0 4px; font-size: 18px; color: #ffd040; text-shadow: 2px 2px 0 #000; } h4 { margin: 8px 0 4px; color: #ffb060; font-size: 13px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .grid2.wideL { grid-template-columns: 1.45fr 1fr; } .grid2.wideR { grid-template-columns: 1fr 1.25fr; }
+  .t { width: 100%; border-collapse: collapse; } .t th { text-align: left; color: #ffb060; border-bottom: 1px solid #4a3a6a; padding: 2px 4px; font-size: 12px; }
+  .t td { padding: 2px 4px; border-bottom: 1px solid rgba(80,60,120,.35); vertical-align: top; } .t.sort th { cursor: pointer; } .t th.on { color: #fff; text-decoration: underline; }
+  .t.small td { font-size: 12px; } tr.home { background: rgba(240,176,32,.08); } tr.done { opacity: .5; }
+  .sub { color: #b8a8c8; font-size: 12px; } .good { color: #50f080; } .bad { color: #ff6050; } .warn { color: #ffb040; font-size: 12px; } .row { margin: 4px 0; }
+  .bar { display: inline-block; height: 9px; background: #2a1830; border: 1px solid #000; vertical-align: middle; } .bar i { display: block; height: 100%; }
+  .tag { font-size: 11px; padding: 0 4px; border: 1px solid #000; background: #3a2a5a; } .tag.face { background: #1060c0; color: #fff; } .tag.heel { background: #b01818; color: #fff; }
+  .belt { font-size: 11px; color: #200; padding: 0 4px; margin-left: 3px; border: 1px solid #000; font-weight: bold; }
+  .goal { margin: 3px 0; } .news { max-height: 640px; overflow-y: auto; } .n { margin: 3px 0; padding-left: 4px; border-left: 3px solid #555; }
+  .n.good { border-color: #40c060; } .n.bad { border-color: #e04040; } .n.event { border-color: #f0b020; } .n.world { border-color: #c050e0; background: rgba(120,40,160,.15); }
+  .nd { color: #ffb060; font-size: 11px; }
+  .match select { max-width: 215px; } .match { border: 2px solid #3a2a5a; padding: 5px; margin: 5px 0; background: rgba(30,20,50,.8); } .match.main { border-color: #f0b020; }
+  .mhead { color: #ffd040; font-weight: bold; } .mbtn { float: right; } .mline { margin: 3px 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 3px; } .chip { padding: 1px 5px; border: 1px solid #000; font-size: 12px; } .chip.face { background: #103870; } .chip.heel { background: #701010; }
+  .share { display: flex; width: 160px; height: 12px; background: #333; border: 1px solid #000; } .share i { display: block; height: 100%; }
+  #modalbg { position: absolute; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; }
+  .modal { background: #160e28; border: 3px solid #f0b020; box-shadow: 6px 6px 0 #000; padding: 12px; width: 1100px; max-height: 680px; overflow-y: auto; }
+  .modal.event, .modal.offer { width: 760px; } .mfoot { text-align: right; margin-top: 6px; }
+  .prof { display: grid; grid-template-columns: 170px minmax(0, 1fr) 340px; gap: 12px; } .pright { min-width: 0; overflow: hidden; } .pright select { max-width: 330px !important; } .pleft canvas { display: block; margin-bottom: 6px; border: 2px solid #4a3a6a; image-rendering: pixelated; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1px 10px; } .st span { display: inline-block; width: 92px; } .st small { color: #888; margin-left: 3px; }
+  .stats.small .st span { width: 100px; }
+  .moves { max-height: 260px; overflow-y: auto; } .mv { display: flex; gap: 5px; align-items: center; } .mv span { flex: 1; } .mv small { color: #b8a8c8; } .mv.fin span { color: #ffd040; }
+  .evt { display: flex; gap: 12px; } .evt canvas { border: 2px solid #4a3a6a; image-rendering: pixelated; } .evt p { font-size: 14px; }
+  button.choice { display: block; width: 100%; text-align: left; text-transform: none !important; margin: 4px 0 !important; }
+  .shownight { display: flex; gap: 14px; } .shownight canvas { border: 3px solid #000; }
+  #toast { position: absolute; right: 12px; bottom: 12px; } #toast div { background: #f0b020; color: #200; padding: 6px 10px; margin-top: 4px; font-weight: bold; box-shadow: 3px 3px 0 #000; }
+  #setup { position: absolute; inset: 20px 30px; } #setup h1 { color: #ffd040; text-shadow: 3px 3px 0 #a02010, 6px 6px 0 #000; margin: 0 0 10px; font-size: 30px; }
+  button.seat { display: block; width: 100%; text-align: left; margin: 4px 0 !important; text-transform: none !important; } button.seat.on { background: linear-gradient(#f0b020, #a06010) !important; color: #200 !important; }
+  button.seat small { display: block; opacity: .85 !important; font-weight: normal; font-size: 12px !important; }
+  .swatch { width: 34px; height: 26px; } .swatch.on { outline: 3px solid #fff; }
+  .beltrow { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="ui"></div>
+<script src="config.js"></script>
+<script src="data/history.js"></script>
+<script src="data/moves.js"></script>
+<script src="data/gimmicks.js"></script>
+<script src="data/events.js"></script>
+<script src="sprites.js"></script>
+<script src="audio.js"></script>
+<script src="game/world.js"></script>
+<script src="game/match.js"></script>
+<script src="game/business.js"></script>
+<script src="game/viewer.js"></script>
+<script src="game/ui.js"></script>
+<script>
+'use strict';
+// ---- Built to be checked ----------------------------------------------------------------
+const params = new URLSearchParams(location.search);
+const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value }); // live: tune.speed is CONFIG.speed.value
+const STEP = 1 / 60;            // simulation step in seconds
+const W = 1280, H = 720;        // logical size
+const PIXEL = false;
+const FONT = "'Courier New', monospace";
+const TITLE = 'Kayfabe Kings';
+const CONTROLS = ['Mouse: everything', 'Space: next day · N: skip to news', '1-0: office screens · Esc: close', 'In the ring: Space next spot · F fast · S skip', 'M: mute'];
+const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 };
+const CHEAP = params.get('render') === 'cheap';
+let seed;
+function rng() { // mulberry32; every gameplay random call reads this, never Math.random
+  seed = (seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), seed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const events = [];
+if (!window.SFX) window.SFX = { init() {}, play() {}, crowd() {}, music() {}, setVolume() {}, mute() {} };
+
+// ---- Screen ---------------------------------------------------------------------------
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const uiEl = document.getElementById('ui');
+function fit() {
+  const k = Math.min(innerWidth / W, innerHeight / H);
+  const r = k * (devicePixelRatio || 1);
+  canvas.width = Math.round(W * r); canvas.height = Math.round(H * r);
+  canvas.style.width = Math.round(W * k) + 'px'; canvas.style.height = Math.round(H * k) + 'px';
+  const top = Math.max(0, Math.floor((innerHeight - H * k) / 2));
+  canvas.style.marginTop = top + 'px';
+  ctx.setTransform(r, 0, 0, r, 0, 0); ctx.imageSmoothingEnabled = false;
+  uiEl.style.transform = `scale(${k})`; uiEl.style.left = Math.round((innerWidth - W * k) / 2) + 'px'; uiEl.style.top = top + 'px';
+}
+addEventListener('resize', fit); fit();
+function clear(c) { ctx.fillStyle = c; ctx.fillRect(0, 0, W, H); }
+function text(s, x, y, size, c, align = 'center') {
+  ctx.fillStyle = c; ctx.font = `bold ${size}px ${FONT}`; ctx.textAlign = align;
+  ctx.textBaseline = 'middle'; ctx.fillText(s, x, y);
+}
+function outlined(s, x, y, size, c, o, align = 'center') {
+  ctx.font = `bold ${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  ctx.lineWidth = Math.max(3, size / 8); ctx.strokeStyle = o; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y); ctx.fillStyle = c; ctx.fillText(s, x, y);
+}
+
+// ---- Input ----------------------------------------------------------------------------
+const down = new Set(), hit = new Set();
+const pressed = code => hit.has(code);
+const typing = () => { const a = document.activeElement; return a && (a.tagName === 'INPUT' || a.tagName === 'SELECT') && a.type !== 'range' && a.type !== 'checkbox'; };
+addEventListener('keydown', e => {
+  startAudio();
+  if (typing() && e.code !== 'Escape' && e.code !== 'Enter') return;
+  if (!e.repeat) { down.add(e.code); hit.add(e.code); }
+  if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+});
+addEventListener('keyup', e => down.delete(e.code));
+addEventListener('pointerdown', () => startAudio());
+addEventListener('blur', () => down.clear());
+
+// ---- Audio ------------------------------------------------------------------------------
+let audio = null, muted = false;
+function startAudio() {
+  if (!audio) {
+    const ac = window.GAME_AUDIO || new (window.AudioContext || window.webkitAudioContext)();
+    const out = ac.createGain(); out.gain.value = muted ? 0 : tune.volume;
+    out.connect(ac.destination); audio = { ac, out };
+    try { SFX.init(ac, out); } catch (e) { console.warn(e); }
+    musicFor();
+  }
+  if (audio.ac.state === 'suspended') audio.ac.resume();
+}
+function setMuted(m) { muted = m; if (audio) audio.out.gain.value = m ? 0 : tune.volume; try { SFX.mute(m); } catch (e) {} }
+addEventListener('tune', () => setMuted(muted));
+function musicFor() { if (!audio) return; SFX.music(scene === 'title' || scene === 'setup' ? 'title' : scene === 'match' ? null : scene === 'over' ? (S && S.won ? 'win' : 'lose') : 'office'); }
+
+// ---- Scenes -----------------------------------------------------------------------------
+let scene, state;
+function reset() {
+  seed = Number(params.get('seed')) || CONFIG.seed;
+  state = { t: 0, score: 0, gained: '' };
+}
+function go(sc) { scene = sc; UI.modal = scene === 'play' ? UI.modal : null; renderUI(); musicFor(); }
+function startCareer() {
+  reset();
+  indexData();
+  const st = UI.setup;
+  newGame({ seat: st.seat, name: st.name, wname: st.wname, region: st.region, color: st.color });
+  UI.screen = 'office'; UI.modal = null;
+  go('play');
+  if (S.seat === 'promoter') {
+    UI.modal = { kind: 'result', html: `<h2>WELCOME TO THE BUSINESS, KID</h2><p>It's January 1981. You have <b>${money(S.promo.cash)}</b>, a borrowed ring and a backyard in ${esc(S.regions[S.promo.home].towns[0].name)} booked every Saturday.</p>
+      <p>Six local hopefuls answered your ad in the paper — they're on the <b>Roster</b>, working for gas money.</p><p><b>1.</b> Go to <b>Booking</b> (key 3) and book 3 matches for Saturday — or press <b>Auto-book</b>. Pick who goes over, how (the finish), and any post-match angle. <b>2.</b> Check <b>Talent</b> for more cheap boys; open a wrestler's file to train new moves. <b>3.</b> Press <b>Space</b> to advance days; <b>N</b> skips to the next thing that needs you.</p>
+      <p class="sub">Grow your reputation to unlock bigger buildings, open more towns and territories, buy TV time, and be ready when the ${esc(S.invader.name)} goes national in ${yearOf(S.invader.start)}. Run out of money, or let the scandals pile up, and it's over.</p>` };
+    renderUI();
+  }
+}
+function titleDraw() {
+  const t = state.t;
+  if (window.SPRITES && SPRITES.venue) SPRITES.venue(ctx, 5, W, H, t); else clear('#100818');
+  if (window.SPRITES && SPRITES.crowd) SPRITES.crowd(ctx, 0, 170, W, 200, 1, 0.6 + 0.4 * Math.sin(t * 2) ** 2, t);
+  if (window.SPRITES && SPRITES.ring) { RING = SPRITES.ring(ctx, 300, 250, 680, 300, { apronText: 'KAYFABE KINGS' }); }
+  const demo = (window.ROSTER || []).slice(0, 60);
+  if (demo.length && window.SPRITES) {
+    const a = demo[Math.floor(t / 4) % demo.length], b = demo[(Math.floor(t / 4) * 7 + 3) % demo.length];
+    const ph = (t % 4) / 4, poses = ['stand', 'punch', 'grapple', 'slam', 'taunt'];
+    const pa = matToScreen(0.38, 0.55), pb = matToScreen(0.62, 0.5);
+    SPRITES.wrestler(ctx, a.look, poses[Math.floor(ph * 5)], pa.x, pa.y, 1.5, 1, t);
+    SPRITES.wrestler(ctx, b.look, ['stand', 'hurt', 'held', 'down', 'down'][Math.floor(ph * 5)], pb.x, pb.y, 1.5, -1, t);
+  }
+  ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(0, 40, W, 150);
+  outlined('KAYFABE KINGS', W / 2, 100, 92, '#ffd040', '#a01808');
+  outlined('TERRITORY WARS  ·  1981 – 1989', W / 2, 165, 26, '#fff', '#000');
+  ctx.fillStyle = 'rgba(0,0,0,.72)'; ctx.fillRect(0, H - 150, W, 150);
+  CONTROLS.forEach((c, i) => text(c, i < 3 ? W / 2 - 300 : W / 2 + 300, H - 128 + (i % 3) * 24, 16, '#e8dcc0'));
+  const blink = Math.floor(t * 2) % 2;
+  outlined(hasSave() ? 'ENTER: NEW CAREER   ·   C: CONTINUE' : 'PRESS ENTER', W / 2, H - 34, 28, blink ? '#fff' : '#ffd040', '#000');
+}
+function hasSave() { try { return !!localStorage.getItem('kayfabe-kings-save'); } catch (e) { return false; } }
+function saveGame() { try { localStorage.setItem('kayfabe-kings-save', JSON.stringify({ S, seed, GEN_ID })); toast('Saved.'); } catch (e) { toast('Could not save: ' + e.message); } }
+function loadGame() {
+  try { const d = JSON.parse(localStorage.getItem('kayfabe-kings-save')); if (!d) { toast('No save found.'); return; } indexData(); S = d.S; seed = d.seed; GEN_ID = d.GEN_ID || 0; reset(); seed = d.seed; UI.modal = null; UI.screen = 'office'; go('play'); toast('Loaded.'); }
+  catch (e) { toast('Could not load: ' + e.message); }
+}
+
+const scenes = {
+  figures: {
+    update(dt) { state.t += dt; },
+    draw() {
+      clear('#1a1030');
+      const list = (window.ROSTER || []).slice(0, 24);
+      list.forEach((r, i) => {
+        const x = 70 + (i % 12) * 100, y = 250 + Math.floor(i / 12) * 260;
+        if (window.SPRITES) SPRITES.wrestler(ctx, r.look, ['stand', 'punch', 'kick', 'taunt', 'slam', 'hurt'][i % 6], x, y, 1.3, 1, state.t);
+        text(r.name.replace(/"[^"]*"\s*/, '').slice(0, 14), x, y + 22, 12, '#fff');
+      });
+      if (window.SPRITES) { SPRITES.referee(ctx, 'count', 120, 680, 1.2, 1, 0); SPRITES.manager(ctx, 'cane', 260, 680, 1.2, 1, 0); SPRITES.manager(ctx, 'fur', 360, 680, 1.2, 1, 0); SPRITES.manager(ctx, 'wizard', 460, 680, 1.2, 1, 0); SPRITES.manager(ctx, 'military', 560, 680, 1.2, 1, 0); SPRITES.manager(ctx, 'suit', 660, 680, 1.2, 1, 0); }
+      text('Referee', 120, 700, 12, '#fff'); ['Cane', 'Fur', 'Wizard', 'Sergeant', 'Suit'].forEach((n, i) => text(n, 260 + i * 100, 700, 12, '#fff'));
+      text('THE ROSTER (first 24 of the territories)', W / 2, 30, 20, '#ffd040');
+    },
+  },
+  title: {
+    update(dt) {
+      state.t += dt;
+      if (pressed('Enter') || pressed('Space')) { UI.setup = UI.setup || defaultSetup(); go('setup'); }
+      if (pressed('KeyC') && hasSave()) loadGame();
+    },
+    draw() { titleDraw(); },
+  },
+  setup: {
+    update(dt) { state.t += dt; if (pressed('Enter')) startCareer(); if (pressed('Escape')) go('title'); },
+    draw() { if (window.SPRITES && SPRITES.venue) SPRITES.venue(ctx, 1, W, H, state.t); else clear('#100818'); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, W, H); },
+  },
+  play: {
+    update(dt) {
+      state.t += dt;
+      if (S.over && !UI.modal) { go('over'); return; }
+      if (pressed('Escape')) { if (UI.modal && UI.modal.kind !== 'event' && UI.modal.kind !== 'shownight') { UI.modal = null; renderUI(); } }
+      if (UI.modal && UI.modal.kind === 'event') { for (let i = 1; i <= 4; i++) if (pressed('Digit' + i) && S.pending[0] && S.pending[0].choices[i - 1]) act('choose', String(i - 1)); return; }
+      if (UI.modal && UI.modal.kind === 'shownight') { if (pressed('Enter') || pressed('Space')) act('watch', 'main'); return; }
+      if (UI.modal && (UI.modal.kind === 'result' || UI.modal.kind === 'showres') && (pressed('Enter') || pressed('Space'))) { act('close'); return; }
+      if (UI.modal) return;
+      if (pressed('Space')) act('next');
+      if (pressed('KeyN')) act('skip');
+      SCREENS.forEach(([id, , k]) => { if (pressed('Digit' + k)) act('go', id); });
+    },
+    draw() {
+      const t = state.t;
+      if (window.SPRITES && SPRITES.office) SPRITES.office(ctx, W, H, S.seat === 'promoter' ? S.promo.office : 1, t); else clear('#201410');
+      ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(0, 0, W, H);
+    },
+  },
+  match: {
+    update(dt) {
+      state.t += dt;
+      ['Space', 'Enter', 'KeyF', 'KeyS', 'Escape'].forEach(k => { if (pressed(k)) viewerKey(k); });
+      viewerUpdate(dt);
+    },
+    draw() { viewerDraw(); },
+  },
+  pause: { update() { if (pressed('Escape')) go('play'); }, draw() { scenes.play.draw(); text('Paused', W / 2, H / 2, 48, '#fff'); } },
+  over: {
+    update(dt) { state.t += dt; if (pressed('Enter') || pressed('KeyR')) { try { localStorage.removeItem('kayfabe-kings-save'); } catch (e) {} reset(); go('title'); } },
+    draw() {
+      if (window.SPRITES && SPRITES.venue) SPRITES.venue(ctx, S && S.won ? 5 : 0, W, H, state.t); else clear('#000');
+      ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillRect(0, 0, W, H);
+      outlined(S && S.won ? 'KING OF THE TERRITORIES' : S && S.over && S.over.kind === 'time' ? 'THE END OF AN ERA' : 'OUT OF THE BUSINESS', W / 2, 110, 54, S && S.won ? '#ffd040' : '#ff5030', '#000');
+      if (S && S.over) wrapText(S.over.text, 200, 190, W - 400, 22, '#fff', 30);
+      if (S) {
+        const lines = S.seat === 'promoter' ? [`${S.promo.name} · ${dateStr(S.day)}`, `Shows run: ${S.stats.shows} · Fans through the door: ${S.stats.attendance.toLocaleString()}`, `Best gate: ${money(S.stats.bestGate)} · Best card: ${S.stats.bestRating.toFixed(2)}★`, `Regions dominated: ${dominated().map(r => S.regions[r].name).join(', ') || 'none'}`, `Final bank: ${money(S.promo.cash)} · Reputation ${Math.round(S.promo.rep)}`] : [`${dateStr(S.day)}`];
+        lines.forEach((l, i) => text(l, W / 2, 360 + i * 34, 20, '#e8dcc0'));
+      }
+      outlined('ENTER: back to the title', W / 2, H - 60, 26, '#fff', '#000');
+    },
+  },
+};
+function defaultSetup() { const regs = (window.HISTORY && HISTORY.regions) || []; return { seat: 'promoter', name: 'Backwoods Championship Wrestling', wname: '"Rookie" Rex Ramsey', color: '#e8b020', region: (regs.find(r => r.id === 'midsouth') || regs[0] || { id: '' }).id }; }
+
+// ---- Actions (buttons and inputs in the DOM) -----------------------------------------------
+function curMatch(i) { return curCard().matches[+i]; }
+function newMatch(type) {
+  const r = bookable().sort((a, b) => b.pop - a.pop);
+  const used = new Set(curCard().matches.flatMap(m => m.a.concat(m.b)));
+  const free = r.filter(w => !used.has(w.id));
+  const n = type === 'tag' ? 2 : 1;
+  const a = free.slice(0, n).map(w => w.id), b = free.slice(n, 2 * n).map(w => w.id);
+  while (a.length < n) a.push(''); while (b.length < n) b.push('');
+  return { type, a, b, winner: 'a', finish: 'clean', stip: 'none', length: 'medium', angle: 'none', belt: null };
+}
+function cleanCard(card) { card.matches.forEach(m => { m.a = m.a.filter(Boolean); m.b = m.b.filter(Boolean); }); }
+function advance(skip) {
+  if (S.over) { go('over'); return; }
+  if (S.pending.length) { UI.modal = { kind: 'event' }; renderUI(); return; }
+  S.card.matches.forEach(m => { m.a = m.a.filter(Boolean); m.b = m.b.filter(Boolean); });
+  let n = 0;
+  do {
+    if (S.seat === 'wrestler') seatTrain();
+    const out = advanceDay(); n++;
+    if (out.shows.length) { const sh = out.shows[out.shows.length - 1]; UI.modal = { kind: 'shownight', show: sh }; SFX.play('bell', { times: 1 }); break; }
+    if (out.seatMatch) { if (out.seatMatch.res) { watchSeat([{ m: out.seatMatch.m, res: out.seatMatch.res, label: out.seatMatch.title ? 'TITLE MATCH' : 'SATURDAY NIGHT' }]); return; } if (out.seatMatch.list) { watchSeat(out.seatMatch.list.map(x => ({ m: x.m, res: x.res, label: 'YOUR CLIENT' }))); return; } }
+    if (S.pending.length) { UI.modal = { kind: 'event' }; SFX.play('phone'); break; }
+    if (out.timeline.length) { SFX.play('news'); if (skip) break; }
+    if (S.over) break;
+    if (out.report && skip && S.seat === 'promoter') { toast(`Week: net ${money(out.report.net)}`); }
+  } while (skip && n < tune.autoSkipMax);
+  if (!skip && !UI.modal) SFX.play('page');
+  renderUI();
+}
+function watchSeat(list) { go('match'); watchMatches(list, { tier: 3 }, () => { go('play'); }); }
+function seatTrain() {
+  const me = S.wrestlers[S.me]; if (!me) return;
+  const a = S.flags.today || 'rest';
+  if (a === 'gym') { gainXP(me, 'str', 0.8); gainXP(me, 'stamina', 0.6); me.fatigue = clamp(me.fatigue + 8, 0, 100); }
+  if (a === 'ring') { gainXP(me, 'tech', 0.7); gainXP(me, 'agi', 0.5); gainXP(me, 'psychology', 0.4); S.promo.cash -= 10; me.fatigue = clamp(me.fatigue + 6, 0, 100);
+    if (chance(0.06)) { const l = learnable(me).filter(m => m.tier <= 2 + Math.floor(me.stats.tech / 30)); if (l.length) { const mv = pick(l); me.moves.push({ id: mv.id, m: 40 }); addNews(`You picked up the ${mv.name} in the ring today!`, 'good'); if (mv.finisher && !moveOf(me.finisher || '').finisher) me.finisher = mv.id; } } }
+  if (a === 'promo') gainXP(me, 'charisma', 0.7);
+  if (a === 'party') { me.morale = clamp(me.morale + 6, 0, 100); me.hidden.drink = clamp(me.hidden.drink + 0.5, 0, 100); if (chance(me.hidden.drink / 900)) { S.flags.officeHeat = (S.flags.officeHeat || 0) + 15; addNews('You got arrested after a bar fight. The office is NOT happy.', 'bad'); S.promo.cash -= 200; } }
+  if (a === 'rest') me.fatigue = clamp(me.fatigue - 10, 0, 100);
+}
+
+function act(a, arg, el) {
+  SFX.play('click');
+  const P = S && S.promo;
+  switch (a) {
+    case 'go': UI.screen = arg; UI.modal = null; break;
+    case 'next': advance(false); return;
+    case 'skip': advance(true); return;
+    case 'save': saveGame(); break;
+    case 'load': loadGame(); return;
+    case 'mute': setMuted(!muted); break;
+    case 'quit': go('title'); return;
+    case 'close': UI.modal = null; break;
+    case 'prof': UI.modal = { kind: 'prof', id: arg }; UI.learnPick = ''; break;
+    case 'sort': UI.sort.roster = arg; break;
+    case 'event': UI.modal = { kind: 'event' }; break;
+    case 'choose': { const e = S.pending[0]; if (!e) break; const log = resolveEvent(e, +arg); SFX.play(log.join(' ').includes('-$') ? 'bad' : 'cash');
+      UI.modal = S.pending.length ? { kind: 'event' } : { kind: 'result', html: `<h2>${esc(fillText(e.title, e))}</h2><p>${esc(log.filter(Boolean).join(' ') || 'Done.')}</p>` }; break; }
+    case 'watch': {
+      const sh = UI.modal.show; UI.modal = null;
+      if (arg === 'none') { UI.modal = { kind: 'showres', show: sh }; SFX.play('cash'); break; }
+      const list = (arg === 'main' ? sh.results.slice(-1) : sh.results).map((r, i, arr) => ({ m: r.m, res: r.res, label: arg === 'main' || i === arr.length - 1 ? 'MAIN EVENT' : `MATCH ${i + 1}` }));
+      go('match'); watchMatches(list, sh, () => { go('play'); UI.modal = { kind: 'showres', show: sh }; SFX.play('cash'); renderUI(); });
+      return;
+    }
+    case 'replay': { const sh = S.lastShows[+arg]; go('match'); watchMatches(sh.results.slice(-1).map(r => ({ m: r.m, res: JSON.parse(JSON.stringify(r.res)), label: 'REPLAY' })), sh, () => go('play')); return; }
+    case 'showres': UI.modal = { kind: 'showres', show: S.lastShows[+arg] }; break;
+    case 'scout': { const w = S.wrestlers[arg]; const c = Math.round(25 * inflate(S.day)); if (P.cash >= c) { spend(c, 'misc', `Scouting ${w.name}`); w.scouted = true; } break; }
+    case 'turn': { const w = S.wrestlers[arg]; w.align = w.align === 'face' ? 'heel' : 'face'; w.heat = clamp((w.heat || 0) + 10, 0, 100); w.momentum = Math.round(w.momentum / 2); addNews(`${w.name} turned ${w.align} on TV.`, 'info'); break; }
+    case 'raise': { const w = S.wrestlers[arg]; w.contract.perShow = Math.round(w.contract.perShow * 1.15); w.morale = clamp(w.morale + 12, 0, 100); w.hidden.loyalty = clamp(w.hidden.loyalty + 4, 0, 100); toast(`${w.name} now makes ${money(w.contract.perShow)}.`); break; }
+    case 'release': release(S.wrestlers[arg]); UI.modal = null; break;
+    case 'learn': { const w = S.wrestlers[arg]; const mv = MOVE_BY_ID[UI.learnPick]; if (!mv) { toast('Pick a move first.'); break; } const err = startLearning(w, mv); toast(err || `${w.name} starts training the ${mv.name}.`); break; }
+    case 'autobook': curCard().matches = autoBook(bookable(), P.home); toast('The office booked a card.'); break;
+    case 'addmatch': curCard().matches.push(newMatch('singles')); break;
+    case 'addtag': curCard().matches.push(newMatch('tag')); break;
+    case 'mup': { const ms = curCard().matches, i = +arg; if (i > 0) [ms[i - 1], ms[i]] = [ms[i], ms[i - 1]]; break; }
+    case 'mdown': { const ms = curCard().matches, i = +arg; if (i < ms.length - 1) [ms[i + 1], ms[i]] = [ms[i], ms[i + 1]]; break; }
+    case 'mdel': curCard().matches.splice(+arg, 1); break;
+    case 'cardmode': UI.cardMode = arg; UI.screen = 'booking'; break;
+    case 'ladd': { const t = S.regions[P.home].towns.find(x => !S.loop.some(e => e.town === x.id)) || S.regions[P.home].towns[0]; S.loop.push({ dow: (S.loop.length * 2 + 1) % 7, town: t.id, tier: Math.min(repTierMax(), t.maxTier), price: venueOf(Math.min(repTierMax(), t.maxTier)).ticket[1] }); break; }
+    case 'ldel': S.loop.splice(+arg, 1); break;
+    case 'scnew': {
+      const tid = UI.scTown || (S.loop[0] && S.loop[0].town) || S.regions[P.home].towns[0].id; const town = townOf(tid); const tier = Math.min(repTierMax(), town.maxTier);
+      S.supercard = { day: S.day + (+UI.scDays || 21), town: tid, tier, price: Math.round(venueOf(tier).ticket[1] * 1.5 * inflate(S.day)), promo: 300, card: { matches: JSON.parse(JSON.stringify(S.card.matches)), attraction: false }, title: 'Supercard' };
+      UI.cardMode = 'super'; UI.screen = 'booking'; addNews(`SUPERCARD announced: ${town.name}, ${dateStr(S.supercard.day)}!`, 'good'); break;
+    }
+    case 'scdel': S.supercard = null; UI.cardMode = 'weekly'; break;
+    case 'tvon': { if (P.office < 1) break; P.tv[arg] = true; addNews(`${P.name} is on TV in the ${S.regions[arg].name}! ${money(tvCost(arg))} a week.`, 'good'); SFX.play('news'); break; }
+    case 'tvoff': P.tv[arg] = false; break;
+    case 'expand': { const c = expandCost(arg); if (P.cash < c) { toast('Not enough cash.'); break; } spend(c, 'misc', `Opening the ${S.regions[arg].name}`); P.open[arg] = true; S.regions[arg].fans.player = Math.max(S.regions[arg].fans.player, 2); addNews(`${P.name} is running shows in the ${S.regions[arg].name}. ${S.regions[arg].rivalId ? S.rivals[S.regions[arg].rivalId].owner + ' is NOT pleased.' : ''}`, 'info'); const rv = S.rivals[S.regions[arg].rivalId]; if (rv) rv.aggression = clamp(rv.aggression + 0.15, 0, 1); break; }
+    case 'offer': UI.modal = { kind: 'offer', id: arg }; UI.offerAmt = 0; break;
+    case 'dooffer': { const w = S.wrestlers[arg]; const raid = w.employer && w.employer !== 'player'; const amt = UI.offerAmt || Math.round(askingPrice(w) * (raid ? 1.4 : 1));
+      let r;
+      if (raid) { const ask = askingPrice(w) * 1.4; const p = clamp(0.15 + (amt / ask - 1) * 1.8 + P.rep / 300 - w.hidden.loyalty / 300, 0, 0.9); if (roster().length >= rosterCap()) r = { ok: false, why: 'Roster full.' }; else if (chance(p)) { const rv = S.rivals[w.employer]; if (rv) rv.aggression = clamp(rv.aggression + 0.1, 0, 1); w.employer = 'player'; w.contract = { perShow: amt, until: irnd(180, 365) }; addNews(`${P.name} RAIDED ${w.name} from ${rv ? rv.name : 'the competition'}!`, 'good'); r = { ok: true }; } else r = { ok: false, why: `${w.name} stayed loyal.` }; }
+      else r = signOffer(w, amt);
+      UI.modal = { kind: 'result', html: `<h2>${r.ok ? 'SIGNED!' : 'NO DEAL'}</h2><p>${esc(r.ok ? `${w.name} is on the roster at ${money(amt)} a show.` : r.why)}</p>` }; SFX.play(r.ok ? 'good' : 'bad'); break; }
+    case 'mgrhire': { const m = S.managers[arg]; m.employer = 'player'; addNews(`Hired ${m.name}.`, 'good'); break; }
+    case 'mgrfire': { const m = S.managers[arg]; m.employer = null; roster().forEach(w => { if (w.manager === arg) w.manager = null; }); break; }
+    case 'newfeud': { if (UI.feudA && UI.feudB && UI.feudA !== UI.feudB && !feudOf(UI.feudA, UI.feudB)) { S.feuds.push({ a: UI.feudA, b: UI.feudB, heat: 12, matches: 0, start: S.day, done: false }); addNews(`On TV: ${wName(UI.feudA)} and ${wName(UI.feudB)} have to be pulled apart. A program is born.`, 'info'); } break; }
+    case 'office': { const c = officeCost(P.office + 1); if (P.cash < c) { toast('Not enough cash.'); break; } spend(c, 'misc', 'Office upgrade'); P.office++; addNews(`${P.name} moved into a ${OFFICE[P.office].name}.`, 'good'); SFX.play('good'); break; }
+    case 'ring': if (P.cash >= tune.ringBuyCost) { spend(tune.ringBuyCost, 'misc', 'Bought a ring and truck'); P.ownRing = true; } else toast('Not enough cash.'); break;
+    case 'school': { const c = Math.round(2000 * inflate(S.day)); if (P.cash >= c) { spend(c, 'misc', 'Opened a wrestling school'); P.school = true; } else toast('Not enough cash.'); break; }
+    case 'refs': P.refs++; break;
+    case 'alliance': if (P.alliance) { P.alliance = false; addNews(`${P.name} quit the ${S.alliance.name}.`, 'info'); } else if (P.rep >= S.alliance.repNeeded) { P.alliance = true; P.rep = clamp(P.rep + 3, 0, 100); addNews(`${P.name} has been admitted to the ${S.alliance.name}!`, 'good'); } break;
+    case 'seat': UI.setup.seat = arg; renderUI(); return;
+    case 'color': UI.setup.color = arg; renderUI(); return;
+    case 'begin': startCareer(); return;
+    case 'approach': S.flags.approach = arg; break;
+    case 'today': S.flags.today = arg; break;
+    case 'client': { const w = S.wrestlers[arg]; if (chance(0.3 + S.mgr.charisma / 200 - w.pop / 250)) { S.mgr.clients.push(arg); addNews(`${w.name} hired you as his manager!`, 'good'); } else toast(`${w.name} isn't interested. Yet.`); break; }
+    case 'drop': S.mgr.clients = S.mgr.clients.filter(x => x !== arg); break;
+  }
+  renderUI();
+}
+function setVal(key, arg, v, el) {
+  const P = S && S.promo;
+  switch (key) {
+    case 'payPolicy': P.payPolicy = v; break;
+    case 'promoBudget': P.promoBudget = +v; break;
+    case 'superPromo': if (S.supercard) S.supercard.promo = +v; break;
+    case 'attraction': curCard().attraction = el.checked; break;
+    case 'mw': { const [i, sd, k] = arg.split(':'); const m = curMatch(i); m[sd][+k] = v; break; }
+    case 'mf': { const [i, f] = arg.split(':'); const m = curMatch(i); m[f] = v || (f === 'belt' ? null : v); break; }
+    case 'lf': { const [i, f] = arg.split(':'); const e = S.loop[+i]; e[f] = f === 'town' ? v : +v; if (f === 'town') { const t = townOf(v); e.tier = Math.min(e.tier, t.maxTier, repTierMax()); } if (f === 'tier') e.price = venueOf(+v).ticket[1]; break; }
+    case 'scpick': if (arg === 'town') UI.scTown = v; else UI.scDays = +v; return;
+    case 'tvf': S.card.tv.feature[+arg] = v; break;
+    case 'tvangle': S.card.tv.angle = v; break;
+    case 'tf': UI.talentFilter[arg] = v; break;
+    case 'offerAmt': UI.offerAmt = +v; break;
+    case 'manager': S.wrestlers[arg].manager = v || null; break;
+    case 'finisher': S.wrestlers[arg].finisher = v; break;
+    case 'learnpick': UI.learnPick = v; break;
+    case 'feudpick': if (arg === '0') UI.feudA = v; else UI.feudB = v; return;
+    case 'setupname': if (UI.setup.seat === 'promoter') UI.setup.name = v; else UI.setup.wname = v; return;
+    case 'setupregion': UI.setup.region = v; break;
+    case 'plan': S.flags.plan = S.flags.plan || {}; S.flags.plan[arg] = v; return;
+  }
+  renderUI();
+}
+uiEl.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) { startAudio(); act(b.dataset.act, b.dataset.arg, b); } });
+uiEl.addEventListener('change', e => { const t = e.target; if (t.dataset && t.dataset.set) setVal(t.dataset.set, t.dataset.arg, t.type === 'checkbox' ? t.checked : t.value, t); });
+uiEl.addEventListener('input', e => { const t = e.target; if (t.dataset && t.dataset.set && (t.type === 'range')) { setVal(t.dataset.set, t.dataset.arg, t.value, t); } });
+uiEl.addEventListener('mousemove', e => { const c = e.target; if (c.id === 'mapc') { const r = c.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; let best = null, bd = 0.08; regionIds().forEach(id => { const R = S.regions[id]; const d = Math.hypot(R.x - x, R.y - y); if (d < bd) { bd = d; best = id; } }); if (best && best !== UI.mapSel) { UI.mapSel = best; drawMap(c, best); } } });
+
+// ---- Loop -------------------------------------------------------------------------------
+function step() {
+  if (pressed('KeyM') && !typing()) { setMuted(!muted); hit.delete('KeyM'); if (scene === 'play') renderUI(); }
+  scenes[scene].update(STEP); hit.clear();
+}
+let last, acc = 0, ALPHA = 1;
+function tick() {
+  const now = clock.now();
+  acc += Math.min(now - last, 0.25); last = now;
+  while (acc >= STEP) { step(); acc -= STEP; }
+  ALPHA = acc / STEP;
+  drawFrame();
+}
+let lastToast = 0;
+function drawFrame() { scenes[scene].draw(); if (UI.toast.length && performance.now() - lastToast > 500 && scene === 'play') { lastToast = performance.now(); const now = performance.now(); if (UI.toast.some(x => x.until < now)) renderUI(); } }
+function frame() { tick(); requestAnimationFrame(frame); }
+function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
+
+// ---- What a check can read and drive ----
+window.game = {
+  get scene() { return scene; },
+  get state() { return state; },
+  get world() { return S; },
+  press(code) { hit.add(code); },
+  hold(code, on) { on ? down.add(code) : down.delete(code); },
+  get events() { return events; },
+  step(n = 1, draw = true, alpha = 1) {
+    for (let i = 0; i < n; i++) step();
+    if (draw) { ALPHA = alpha; drawFrame(); }
+  },
+};
+
+reset();
+indexData();
+UI.setup = defaultSetup();
+scene = params.get('scene') || 'title';
+if (scene === 'play' || scene === 'match') { UI.setup = defaultSetup(); startCareer(); }
+renderUI();
+last = clock.now();
+if (params.get('manual') === '1') drawFrame();
+else { requestAnimationFrame(frame); setInterval(timer, 50); }
+</script>
+</body>
+</html>

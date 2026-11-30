@@ -1,0 +1,138 @@
+time	2026-11-30 11:46:19
+keep	lines	0	pinned	0
+briefword	early	unlisted
+checklist	L1	unlisted	-	Look: early-90s arcade, cartoony 16-bit: chunky pixel wrestlers with thick dark outlines, exaggerated muscle and big heads, loud gimmick colours on a dark night-show background; ring in an angled 3/4 arcade view with a blue mat, red/white/blue ropes and turnbuckle pads, a dark crowd of drawn heads and flashbulb pops. Menus look like a 1984 promoter's office: wood-panel desk, newsprint posters, VHS-label typography, CRT scanline TV for the TV taping. Signature detail: hand-lettered "TONIGHT!" fight-poster for every card you book.	
+checklist	L2	unlisted	-	References: early-90s arcade wrestling (WrestleFest-era): the 3/4 ring, chunky outlined sprites, big impact frames — style only, never its characters, names or screens.	
+checklist	L3	unlisted	-	View: 2D · Camera: static 3/4 ring view for matches; static screens for the office.	
+checklist	L4	unlisted	-	Every figure drawn: no emoji, no plain circles.	
+checklist	F1	unlisted	-	Promoter career: days/weeks/months from 1981, auto-skip quiet days	
+checklist	F2	unlisted	-	Deep wrestler stats (in-ring, charisma, psychology, stamina, toughness, reputation, heat, morale, loyalty, vices) and personalities	
+checklist	F3	unlisted	-	Booking a card: match types, finishes (clean, DQ, count-out, screwjob), angles, ticket price, promo budget	
+checklist	F4	unlisted	-	Simulated match engine (shine, heat, comeback, finish) shown in a 3/4 arcade ring with drawn sprites	
+checklist	F5	unlisted	-	Move learning: moves catalogue, training, finishers earned	
+checklist	F6	unlisted	-	Venue tiers: backyard → barn → VFW hall → armory → civic center → arena	
+checklist	F7	unlisted	-	Territories map with rival promotions, TV deals, talent raids, national invasion from 1984	
+checklist	F8	unlisted	-	Money: gate, merch, TV, payroll, payoffs, travel; weekly ledger	
+checklist	F9	unlisted	-	Events: scandals, injuries, no-shows, locker room politics, commission	
+checklist	F10	unlisted	-	Manager and Wrestler seats (thin stand-in)	
+checklist	F11	unlisted	-	Save/load	
+checklist	S1	unlisted	-	promoter career · in the slice	
+checklist	S2	unlisted	-	wrestler stats and move learning · in the slice	
+checklist	S3	unlisted	-	simulated matches · in the slice	
+checklist	S4	unlisted	-	territories and national invasion · in the slice	
+checklist	S5	unlisted	-	scandals and bankruptcy · in the slice	
+checklist	S6	unlisted	-	wrestler seat · thin stand-in	
+checklist	S7	unlisted	-	manager seat · thin stand-in	
+checklist	M1	unlisted	-	Title → choose Promoter → name your promotion and pick a starting region.	
+checklist	M2	unlisted	-	The office opens on Day 1, 1981: $2,500 in the cigar box, a roster of 6 local hopefuls, a backyard booked for Saturday.	
+checklist	M3	unlisted	-	A note on the desk walks you through booking 3 matches for Saturday's show.	
+checklist	M4	unlisted	-	You advance days (quiet ones auto-skip), Saturday arrives, the poster shows, and the opener plays out in the arcade ring: shine, heat, a near-fall, the finish.	
+checklist	M5	unlisted	-	The gate ticks in, payroll ticks out, and your first wrestler's heat jumps because you booked him right.	
+checklist	C1	unlisted	-	Weeks 1-4: money is tight, every show must clear payroll and the venue.	
+checklist	C2	unlisted	-	By month 2 a rival promoter in the region raids a wrestler and runs opposite your dates.	
+checklist	C3	unlisted	-	A bad card (stale matchups, mismatched styles, no-shows, a heel who won't do the job) burns heat and gate.	
+checklist	C4	unlisted	-	Scandals (arrests, shoot fights, a blown kayfabe, drug busts) and the commission hit randomly.	
+checklist	C5	unlisted	-	Cash < -$2,000 for 4 weeks = bankruptcy.	
+checklist	C6	unlisted	-	Around 1984 the national invasion starts buying TV slots and raiding your top guys.	
+browser	HeadlessChrome/158.0.0.0
+scene	play	0	title
+scene	play	1	setup
+scene	play	5	play
+digits	log	bold 26px "Courier New", monospace	tabular	0
+digits	log	bold 16px "Courier New", monospace	tabular	0
+digits	log	bold 14px Impact, Haettenschweiler, "Arial Black", sans-serif	tabular	0
+measure	step-time	play	0.389	30.200	170
+lane	play	stop	2.8	309
+uncaught	play	0
+text	play	html	10,12,356,32	24.0	10.66	inside	Backwoods Championship Wrestling
+text	play	html	314,14,439,29	18.0	14.44	inside	Sat Jan 10, 1981
+text	play	html	453,14,492,29	18.0	17.84	inside	CASH
+text	play	html	492,14,539,29	18.0	14.12	inside	$2,395
+text	play	html	553,14,584,29	18.0	17.84	inside	REP
+text	play	html	652,14,660,29	18.0	17.84	inside	3
+text	play	html	674,14,736,29	18.0	17.84	inside	SCANDAL
+text	play	html	804,14,812,29	18.0	17.84	inside	0
+text	play	html	826,14,880,29	18.0	17.84	inside	FANS 3%
+text	play	html	964,15,1050,30	18.0	17.47	inside	Next day ▸
+text	play	html	1050,18,1080,29	15.0	6.28	inside	SPACE
+text	play	html	1124,15,1249,30	18.0	21.00	inside	Skip to news ▸▸
+text	play	html	1249,18,1255,29	15.0	7.37	inside	N
+text	play	html	14,68,20,79	15.0	1.00	inside	1
+text	play	html	20,65,75,80	18.0	1.01	inside	Office
+text	play	html	14,103,20,114	15.0	6.23	inside	2
+text	play	html	20,100,75,115	18.0	16.54	inside	Roster
+text	play	html	14,138,20,149	15.0	6.23	inside	3
+text	play	html	20,135,82,150	18.0	16.54	inside	Booking
+text	play	html	14,173,20,184	15.0	6.23	inside	4
+text	play	html	20,170,98,185	18.0	16.54	inside	Town Loop
+text	play	html	14,208,20,219	15.0	6.23	inside	5
+text	play	html	20,205,106,220	18.0	16.54	inside	Television
+text	play	html	14,243,20,254	15.0	6.23	inside	6
+text	play	html	20,240,114,255	18.0	16.54	inside	Territories
+text	play	html	14,278,20,289	15.0	6.23	inside	7
+text	play	html	20,275,75,290	18.0	16.54	inside	Talent
+text	play	html	14,313,20,324	15.0	6.23	inside	8
+text	play	html	20,310,121,325	18.0	16.54	inside	Titles/Feuds
+text	play	html	14,348,20,359	15.0	6.23	inside	9
+text	play	html	20,345,75,360	18.0	16.54	inside	Ledger
+text	play	html	14,383,20,394	15.0	6.23	inside	0
+text	play	html	20,380,82,395	18.0	16.54	inside	Almanac
+text	play	html	14,660,40,672	16.5	16.54	inside	Save
+text	play	html	84,660,110,672	16.5	16.54	inside	Load
+text	play	html	14,692,40,704	16.5	16.54	inside	Mute
+text	play	html	84,692,110,704	16.5	16.54	inside	Quit
+text	play	html	174,69,221,85	19.5	13.23	inside	GOALS
+text	play	html	179,96,199,108	16.5	10.75	inside	Now
+text	play	html	204,94,633,109	18.0	16.45	inside	Book this week's card (Booking tab), or hit Auto-book.
+text	play	html	179,116,238,128	16.5	10.75	inside	This year
+text	play	html	174,114,680,147	18.0	16.45	inside	Move into a Storefront Office ($1,500): 4 loop towns, 2 regi
+text	play	html	179,155,225,167	16.5	10.75	inside	By 1990
+text	play	html	174,153,652,185	18.0	16.45	inside	Dominate 3 regions (≥40% share). Now: 0. The Behemoth Wrestl
+text	play	html	174,219,259,235	19.5	13.23	inside	THIS WEEK
+text	play	html	178,246,200,260	16.5	10.73	inside	Day
+text	play	html	224,246,252,260	16.5	10.73	inside	Town
+text	play	html	360,246,417,260	16.5	10.73	inside	Building
+text	play	html	462,246,541,260	16.5	10.73	inside	Proj. house
+text	play	html	589,246,661,260	16.5	10.73	inside	Proj. gate
+text	play	html	178,267,201,282	18.0	16.45	inside	Sat
+text	play	html	224,267,309,282	18.0	16.45	inside	New Orleans
+text	play	html	360,267,422,282	18.0	16.45	inside	Backyard
+text	play	html	462,267,493,282	18.0	16.45	inside	0/80
+text	play	html	589,267,604,282	18.0	16.45	inside	$0
+text	play	html	174,291,502,306	18.0	16.45	inside	Week so far: gate $0 · payoffs $0 · 0 paid
+text	play	html	174,341,494,357	19.5	13.23	inside	LAST SHOW — New Orleans Jan 10 '81
+text	play	html	174,366,377,381	18.0	16.45	inside	0/80 paid · gate $0 · net
+text	play	html	377,366,416,381	18.0	6.49	inside	-$105
+text	play	html	185,392,286,406	16.5	16.12	inside	Watch the tape
+text	play	html	316,392,402,406	16.5	16.12	inside	Full results
+text	play	html	733,69,855,85	19.5	13.23	inside	THE NEWS WIRE
+text	play	html	740,96,806,108	16.5	10.73	inside	Jan 10 '81
+text	play	html	740,94,1251,126	18.0	6.49	inside	New Orleans Backyard: 0 paid, $0 gate, card rated 0.00★. Net
+text	play	html	740,134,799,146	16.5	4.42	inside	Jan 6 '81
+text	play	html	740,132,1255,217	18.0	6.78	inside	The Superstation Goes Coast to Coast: A scrappy Atlanta UHF 
+text	play	html	740,225,799,237	16.5	10.73	inside	Jan 5 '81
+text	play	html	740,223,1244,273	18.0	13.02	inside	Backwoods Championship Wrestling is open for business in the
+text	play	html	485,129,744,149	24.0	12.73	inside	SHOW NIGHT — New Orleans
+text	play	html	485,156,679,170	16.5	8.40	inside	Backyard · Sat Jan 10, 1981
+text	play	html	485,185,618,200	18.0	15.82	inside	The house is in:
+text	play	html	618,185,625,200	18.0	15.82	inside	0
+text	play	html	500,224,656,239	18.0	18.62	inside	Watch the main event
+text	play	html	694,224,850,239	18.0	15.50	inside	Watch the whole card
+text	play	html	888,224,981,239	18.0	15.50	inside	Results only
+text	play	html	485,261,953,275	16.5	8.40	inside	Tip: SPACE skips a spot, F fast-forwards, S jumps to the res
+screen	play	drawn
+shot	play	prototypes/kayfabe-kings/evidence/play.png
+responds	changed	8
+overlap	play	Backwoods Championship Wrestling	Sat Jan 10, 1981
+overlap	play	This year	Move into a Storefront Office ($1,500): 4 loop towns, 2 regi
+overlap	play	Move into a Storefront Office ($1,500): 4 loop towns, 2 regi	SHOW NIGHT — New Orleans
+overlap	play	By 1990	Dominate 3 regions (≥40% share). Now: 0. The Behemoth Wrestl
+overlap	play	Dominate 3 regions (≥40% share). Now: 0. The Behemoth Wrestl	Backyard · Sat Jan 10, 1981
+overlap	play	$0	Tip: SPACE skips a spot, F fast-forwards, S jumps to the res
+overlap	play	Jan 10 '81	New Orleans Backyard: 0 paid, $0 gate, card rated 0.00★. Net
+overlap	play	Jan 6 '81	The Superstation Goes Coast to Coast: A scrappy Atlanta UHF 
+overlap	play	Jan 5 '81	Backwoods Championship Wrestling is open for business in the
+overlap	play	Jan 5 '81	Watch the whole card
+overlap	play	Backwoods Championship Wrestling is open for business in the	Watch the whole card
+overlap	play	Backwoods Championship Wrestling is open for business in the	Results only
+overlap	play	Backwoods Championship Wrestling is open for business in the	Tip: SPACE skips a spot, F fast-forwards, S jumps to the res

@@ -1,0 +1,178 @@
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kayfabe Kings - sprite sheet</title>
+<style>
+  html, body { margin: 0; background: #14101c; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1760" height="3140"></canvas>
+<script src="sprites.js"></script>
+<script>
+(function () {
+  var cv = document.getElementById('c'), ctx = cv.getContext('2d');
+  var T = 1.3;                       // fixed animation time so the screenshot is repeatable
+  ctx.fillStyle = '#241c34'; ctx.fillRect(0, 0, cv.width, cv.height);
+  function label(s, x, y) { ctx.save(); ctx.font = 'bold 13px monospace'; ctx.fillStyle = '#ffd23a'; ctx.textAlign = 'left'; ctx.fillText(s, x, y); ctx.restore(); }
+  function small(s, x, y) { ctx.save(); ctx.font = '10px monospace'; ctx.fillStyle = '#cfc8e8'; ctx.textAlign = 'center'; ctx.fillText(s, x, y); ctx.restore(); }
+  function cell(x, y, w, h) { ctx.fillStyle = '#34294a'; ctx.fillRect(x, y, w, h); }
+  function mk(o) { return Object.assign({ body: 'lean', skin: '#e0a878', hair: 'short', hairColor: '#3a2410', beard: 'none', mask: null, facepaint: null, gear: 'trunks', gearColor: '#e02020', gearColor2: '#ffffff', boots: '#202020', acc: 'none' }, o); }
+
+  var looks = [
+    mk({ body: 'lean', hair: 'long', hairColor: '#e8c040', gearColor: '#e02020', gearColor2: '#ffd000', acc: 'headband' }),
+    mk({ body: 'muscle', skin: '#8a5a38', hair: 'mohawk', hairColor: '#e02080', beard: 'goatee', gear: 'singlet', gearColor: '#20c0a0', boots: '#ffffff', acc: 'sunglasses' }),
+    mk({ body: 'heavy', skin: '#e8b890', hairColor: '#7a3a18', beard: 'full', gear: 'overalls', gearColor: '#3a60b0', gearColor2: '#ffd000', boots: '#4a2a10', acc: 'cowboyhat' }),
+    mk({ body: 'giant', skin: '#d8a070', hair: 'bald', hairColor: '#222222', beard: 'handlebar', facepaint: 'skull', gear: 'tights', gearColor: '#202020', gearColor2: '#e0e000', boots: '#c01010', acc: 'chain' }),
+    mk({ body: 'stocky', hair: 'flattop', hairColor: '#202020', beard: 'moustache', facepaint: 'warpaint', gear: 'kilt', gearColor: '#1a8a3a', gearColor2: '#ffd000', acc: 'armband' }),
+    mk({ body: 'fat', skin: '#f0c0a0', hair: 'afro', hairColor: '#202020', beard: 'stubble', gear: 'longjohns', gearColor: '#d02020', acc: 'crown' }),
+    mk({ body: 'muscle', mask: { color: '#c00010', color2: '#ffd000', style: 'full' }, gearColor: '#2050e0', boots: '#ffffff', acc: 'kneepads' }),
+    mk({ body: 'lean', skin: '#7a4a30', hair: 'pompadour', hairColor: '#101010', mask: { color: '#10a0e0', color2: '#ffffff', style: 'eyes' }, gearColor: '#a020e0', gearColor2: '#ffe040', boots: '#ffffff', acc: 'feathers' })
+  ];
+  var extra = [
+    mk({ body: 'stocky', skin: '#d8a070', hair: 'ponytail', hairColor: '#3a2410', beard: 'moustache', mask: { color: '#101010', color2: '#ff3030', style: 'half' }, gear: 'singlet', gearColor: '#ff7a10', gearColor2: '#101010', boots: '#101010', acc: 'bandana' }),
+    mk({ body: 'heavy', skin: '#c89068', hair: 'curly', hairColor: '#4a2a10', facepaint: 'stripes', gearColor: '#ffd000', gearColor2: '#d02020', boots: '#d02020', acc: 'tophat' }),
+    mk({ body: 'lean', skin: '#f0c8a0', hair: 'mullet', hairColor: '#b87820', beard: 'moustache', facepaint: 'star', gear: 'tights', gearColor: '#ff40a0', gearColor2: '#40e0ff', boots: '#40e0ff', acc: 'helmet' })
+  ];
+  var allLooks = looks.concat(extra);
+
+  // ---------------------------------------------------------------- 1. eight very different looks
+  label('1. EIGHT SAMPLE LOOKS (stand, scale 1.6, alternating facing)', 14, 22);
+  for (var i = 0; i < 8; i++) {
+    var gx = 110 + i * 205;
+    cell(gx - 98, 34, 196, 216);
+    SPRITES.wrestler(ctx, looks[i], 'stand', gx, 232, 1.6, i % 2 ? -1 : 1, T + i * 0.3);
+    small(looks[i].body + ' / ' + looks[i].gear + ' / ' + looks[i].acc, gx, 246);
+  }
+
+  // ---------------------------------------------------------------- 2. every pose
+  label('2. ONE LOOK IN EVERY POSE (scale 1.15)', 14, 278);
+  var poses = ['stand', 'walk', 'punch', 'chop', 'kick', 'grapple', 'lift', 'slam', 'down', 'pin', 'pinned', 'fly', 'climb', 'hold', 'held', 'dropkick', 'elbowdrop', 'stomp', 'taunt', 'hurt', 'sell'];
+  poses.forEach(function (p, k) {
+    var col = k % 11, row = (k / 11) | 0, px = 82 + col * 158, py = 408 + row * 168;
+    cell(px - 76, py - 116, 152, 156);
+    SPRITES.wrestler(ctx, looks[1], p, px, py, 1.15, 1, T);
+    small(p, px, py + 32);
+  });
+  label('2b. BODY TYPES: lean / muscle / heavy / giant / stocky / fat  (stand, then taunt)', 14, 626);
+  ['lean', 'muscle', 'heavy', 'giant', 'stocky', 'fat'].forEach(function (b, k) {
+    var l = mk({ body: b, hair: 'short', hairColor: '#e8c040', gearColor: '#e02020', gearColor2: '#ffd000' });
+    cell(14 + k * 142, 636, 136, 150);
+    SPRITES.wrestler(ctx, l, 'stand', 82 + k * 142, 774, 1.0, 1, T);
+    small(b, 82 + k * 142, 784);
+    var l2 = mk({ body: b, hair: 'mohawk', hairColor: '#20c0ff', gear: 'singlet', gearColor: '#a020e0', gearColor2: '#ffffff', skin: '#c88858' });
+    cell(884 + k * 142, 636, 136, 150);
+    SPRITES.wrestler(ctx, l2, 'taunt', 952 + k * 142, 774, 1.0, 1, T);
+  });
+
+  // ---------------------------------------------------------------- 3. portraits
+  label('3. PORTRAITS by mood: neutral, angry, smug, hurt, happy', 14, 812);
+  ['neutral', 'angry', 'smug', 'hurt', 'happy'].forEach(function (m, k) { SPRITES.portrait(ctx, looks[[1, 6, 7, 2, 5][k]], 20 + k * 138, 824, 128, m); small(m, 84 + k * 138, 968); });
+  label('portraits: more looks', 740, 812);
+  for (i = 0; i < 6; i++) SPRITES.portrait(ctx, allLooks[i], 740 + i * 142, 824, 132, ['angry', 'smug', 'happy', 'neutral', 'hurt', 'angry'][i]);
+  for (i = 0; i < 5; i++) SPRITES.portrait(ctx, allLooks[6 + i], 740 + i * 142, 966, 132, ['angry', 'smug', 'happy', 'hurt', 'neutral'][i]);
+  // same face in all five moods, big
+  label('one face, five moods (size 96)', 14, 996);
+  ['neutral', 'angry', 'smug', 'hurt', 'happy'].forEach(function (m, k) { SPRITES.portrait(ctx, looks[3], 20 + k * 106, 1006, 96, m); });
+
+  // ---------------------------------------------------------------- 4. referee + managers
+  label('4. REFEREE (stand, count, dq, raise) and MANAGERS (suit, cane, fur, military, wizard)', 14, 1130);
+  ['stand', 'count', 'dq', 'raise'].forEach(function (p, k) { cell(14 + k * 120, 1140, 114, 142); SPRITES.referee(ctx, p, 71 + k * 120, 1270, 1.1, 1, T); small(p, 71 + k * 120, 1280); });
+  ['suit', 'cane', 'fur', 'military', 'wizard'].forEach(function (m, k) { cell(510 + k * 140, 1140, 134, 142); SPRITES.manager(ctx, m, 577 + k * 140, 1270, 1.1, k % 2 ? -1 : 1, T); small(m, 577 + k * 140, 1280); });
+
+  // ---------------------------------------------------------------- 5. ring scenes
+  label('5. RING + TWO WRESTLERS + REF + CROWD + IMPACT (venue tier 3 behind, toScreen markers magenta)', 14, 1310);
+  var RX = 14, RY = 1320, RW = 840, RH = 500;
+  ctx.save(); ctx.beginPath(); ctx.rect(RX, RY, RW, RH); ctx.clip();
+  ctx.save(); ctx.translate(RX, RY); SPRITES.venue(ctx, 3, RW, RH, T); ctx.restore();
+  SPRITES.crowd(ctx, RX, RY + 14, RW, 130, 0.9, 0.8, T);
+  var ring = SPRITES.ring(ctx, RX + 20, RY + 110, RW - 40, 370, { matColor: '#2f5fd4', apronText: 'KAYFABE' });
+  var a = ring.toScreen(0.3, 0.66), b = ring.toScreen(0.68, 0.62), r = ring.toScreen(0.5, 0.44);
+  SPRITES.wrestler(ctx, looks[6], 'punch', a[0], a[1], 1.5, 1, T);
+  SPRITES.wrestler(ctx, looks[2], 'sell', b[0], b[1], 1.5, -1, T);
+  SPRITES.referee(ctx, 'stand', r[0] + 8, r[1], 1.25, -1, T);
+  var cc = ring.toScreen(0.5, 0.56); SPRITES.impact(ctx, cc[0], cc[1] - 120, 66, T);
+  ring.drawFront(ctx);
+  ctx.fillStyle = '#ff40ff';
+  [[0.02, 0.98], [0.98, 0.02], [0.5, 0.5]].forEach(function (uv) { var q = ring.toScreen(uv[0], uv[1]); ctx.fillRect(q[0] - 2, q[1] - 2, 4, 4); });
+  ctx.restore();
+
+  label('red mat arena scene: climb / fly / pinned + pin / referee count', 880, 1310);
+  var RX2 = 880, RY2 = 1320, RW2 = 866, RH2 = 500;
+  ctx.save(); ctx.beginPath(); ctx.rect(RX2, RY2, RW2, RH2); ctx.clip();
+  ctx.save(); ctx.translate(RX2, RY2); SPRITES.venue(ctx, 5, RW2, RH2, T); ctx.restore();
+  SPRITES.crowd(ctx, RX2, RY2 + 40, RW2, 110, 0.7, 0.4, T);
+  var ring2 = SPRITES.ring(ctx, RX2 + 30, RY2 + 110, RW2 - 60, 370, { matColor: '#c0283c' });
+  var cp = ring2.toScreen(1.0, 0.0);
+  SPRITES.wrestler(ctx, looks[7], 'climb', cp[0] + 4, cp[1] - 112, 1.2, -1, T);
+  var fp = ring2.toScreen(0.34, 0.5); SPRITES.wrestler(ctx, looks[1], 'fly', fp[0], fp[1] - 4, 1.25, 1, T);
+  var pp = ring2.toScreen(0.56, 0.7); SPRITES.wrestler(ctx, looks[5], 'pinned', pp[0], pp[1], 1.25, 1, T);
+  SPRITES.wrestler(ctx, looks[4], 'pin', pp[0] + 6, pp[1], 1.25, 1, T);
+  var rp = ring2.toScreen(0.84, 0.8); SPRITES.referee(ctx, 'count', rp[0], rp[1], 1.25, -1, T);
+  ring2.drawFront(ctx);
+  ctx.restore();
+
+  // ---------------------------------------------------------------- 6/7. venues + offices
+  label('6. VENUE tiers 0-5 (backyard, barn, VFW hall, armory, civic center, arena)', 14, 1850);
+  for (i = 0; i < 6; i++) {
+    var vx = 14 + (i % 3) * 586, vy = 1860 + ((i / 3) | 0) * 214;
+    ctx.save(); ctx.translate(vx, vy); ctx.beginPath(); ctx.rect(0, 0, 570, 200); ctx.clip(); SPRITES.venue(ctx, i, 570, 200, T); ctx.restore();
+    ctx.strokeStyle = '#1a0f1e'; ctx.lineWidth = 2; ctx.strokeRect(vx, vy, 570, 200);
+    small('tier ' + i, vx + 285, vy + 212);
+  }
+  label('7. OFFICE tiers 0-3 (trailer table, small office, nicer office, corner office)', 14, 2316);
+  for (i = 0; i < 4; i++) {
+    var ox = 14 + (i % 2) * 874, oy = 2326 + ((i / 2) | 0) * 252;
+    ctx.save(); ctx.translate(ox, oy); ctx.beginPath(); ctx.rect(0, 0, 860, 240); ctx.clip(); SPRITES.office(ctx, 860, 240, i, T); ctx.restore();
+    ctx.strokeStyle = '#1a0f1e'; ctx.lineWidth = 2; ctx.strokeRect(ox, oy, 860, 240);
+  }
+})();
+</script>
+<script>
+// Second sheet (same page): poster, icons, belt, impact, map.
+(function () {
+  var cv = document.createElement('canvas'); cv.width = 1760; cv.height = 1120; document.body.appendChild(cv);
+  var ctx = cv.getContext('2d'), T = 1.3;
+  ctx.fillStyle = '#241c34'; ctx.fillRect(0, 0, cv.width, cv.height);
+  function label(s, x, y) { ctx.save(); ctx.font = 'bold 13px monospace'; ctx.fillStyle = '#ffd23a'; ctx.fillText(s, x, y); ctx.restore(); }
+  function small(s, x, y) { ctx.save(); ctx.font = '10px monospace'; ctx.fillStyle = '#cfc8e8'; ctx.textAlign = 'center'; ctx.fillText(s, x, y); ctx.restore(); }
+  function mk(o) { return Object.assign({ body: 'lean', skin: '#e0a878', hair: 'short', hairColor: '#3a2410', beard: 'none', mask: null, facepaint: null, gear: 'trunks', gearColor: '#e02020', gearColor2: '#ffffff', boots: '#202020', acc: 'none' }, o); }
+  var A = { name: 'Iron Mike Murdock', look: mk({ body: 'muscle', beard: 'moustache', gearColor2: '#ffd000' }) };
+  var B = { name: 'The Masked Menace', look: mk({ body: 'giant', hair: 'bald', skin: '#8a5a38', mask: { color: '#7a10b0', color2: '#ffd000', style: 'full' }, gear: 'singlet', gearColor: '#202020' }) };
+  var C = { name: 'Billy Bob Barnes', look: mk({ body: 'heavy', hair: 'long', hairColor: '#7a3a18', beard: 'full', gear: 'overalls', gearColor: '#3a60b0', acc: 'cowboyhat' }) };
+  var D = { name: 'Sheik Hassan', look: mk({ body: 'stocky', hair: 'curly', hairColor: '#101010', beard: 'handlebar', skin: '#c89068', gear: 'tights', gearColor: '#10a060', acc: 'bandana' }) };
+  var E = { name: 'Lady Killer Lenny', look: mk({ hair: 'pompadour', hairColor: '#e8c040', gearColor: '#ff40a0', acc: 'sunglasses' }) };
+  var F = { name: 'Big Tiny Tom', look: mk({ body: 'fat', hair: 'afro', hairColor: '#202020', skin: '#7a4a30', gear: 'singlet', gearColor: '#2050e0', acc: 'headband' }) };
+
+  label('8. POSTER (4-match card, and a 2-match card)', 14, 22);
+  SPRITES.poster(ctx, 14, 32, 380, 560, { promo: 'Mid-South Mayhem Wrestling', venue: 'VFW Hall #3341', town: 'Shreveport, LA', date: 'Sat. Oct 17', matches: [{ a: A, b: B, title: 'Heavyweight Title' }, { a: C, b: D }, { a: E, b: F, title: 'Tag Title' }, { a: D, b: E }] });
+  SPRITES.poster(ctx, 410, 32, 260, 380, { promo: 'Big Valley Wrestling', venue: 'Barn', town: 'Cedar Fork', date: 'Fri. Jun 5', matches: [{ a: E, b: C }, { a: A, b: F }] });
+
+  label('9. ICONS (48 px and 24 px)', 700, 22);
+  var icons = ['cash', 'belt', 'mic', 'heat', 'injury', 'star', 'calendar', 'tv', 'bus', 'contract', 'skull', 'handcuffs', 'pill', 'bottle', 'phone', 'trophy', 'arrowUp', 'arrowDown'];
+  icons.forEach(function (n, k) {
+    var ix = 704 + (k % 9) * 114, iy = 40 + ((k / 9) | 0) * 100;
+    ctx.fillStyle = '#34294a'; ctx.fillRect(ix - 4, iy - 4, 104, 90);
+    SPRITES.icon(ctx, n, ix + 4, iy, 48); SPRITES.icon(ctx, n, ix + 62, iy + 4, 24); small(n, ix + 48, iy + 76);
+  });
+
+  label('10. BELT (3 strap colours) + IMPACT starburst (3 sizes)', 700, 260);
+  SPRITES.belt(ctx, 704, 272, 300, '#1a1210'); SPRITES.belt(ctx, 1024, 272, 300, '#8a1020'); SPRITES.belt(ctx, 1344, 272, 300, '#1a3a8a');
+  SPRITES.impact(ctx, 790, 470, 130, 0.4); SPRITES.impact(ctx, 960, 470, 90, 1.1); SPRITES.impact(ctx, 1090, 470, 56, 2.0);
+  SPRITES.belt(ctx, 1200, 430, 180, '#2a1a10');
+
+  label('11. MAP: 10 dummy regions, "south" highlighted (also small map, 5 regions)', 14, 626);
+  var cols = ['#e03030', '#3070e8', '#ffd23a', '#30c060', '#e87a20', '#a050e0', '#20c0c0', '#ff60a0', '#c0c0c0', '#8a5a30'];
+  var names = ['Pacific NW', 'California', 'Rockies', 'Southwest', 'Mid-South', 'Midwest', 'Great Lakes', 'New England', 'Mid-Atlantic', 'Georgia'];
+  var pts = [[0.07, 0.12], [0.06, 0.45], [0.27, 0.3], [0.27, 0.7], [0.55, 0.65], [0.5, 0.3], [0.66, 0.24], [0.93, 0.18], [0.84, 0.36], [0.74, 0.66]];
+  var regs = names.map(function (n, k) { return { id: k === 4 ? 'south' : 'r' + k, name: n, x: pts[k][0], y: pts[k][1], ownerColor: cols[k] }; });
+  SPRITES.map(ctx, 14, 636, 800, 460, regs, 'south');
+  SPRITES.map(ctx, 840, 636, 420, 250, regs, null);
+  SPRITES.map(ctx, 1290, 636, 440, 262, regs.slice(0, 5), 'r1');
+})();
+</script>
+</body>
+</html>
