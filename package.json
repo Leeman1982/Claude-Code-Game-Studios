@@ -1,0 +1,19 @@
+{
+ "name": "deadshire",
+ "version": "0.4.0",
+ "private": true,
+ "type": "module",
+ "scripts": {
+  "build": "node tools/build.mjs",
+  "build:debug": "node tools/build.mjs --debug build/Deadshire.debug.html",
+  "test": "npm run build:debug && node --test \"tests/unit/*.test.mjs\" \"tests/integration/*.test.mjs\"",
+  "smoke": "npm run build:debug && node --test tests/integration/smoke.test.mjs",
+  "test:unit": "node --test \"tests/unit/*.test.mjs\""
+ },
+ "dependencies": {
+  "@fontsource/bebas-neue": "5.3.1",
+  "@fontsource/ibm-plex-mono": "5.3.2",
+  "three": "0.170.0",
+  "esbuild": "0.28.2"
+ }
+}

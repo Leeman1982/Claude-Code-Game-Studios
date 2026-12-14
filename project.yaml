@@ -25,3 +25,15 @@ framework:
 # here. `/project-settings --local <key>=<value>` writes there; `/project-settings <key>=<value>`
 # edits this file. See `.claude/docs/config-resolution.md` for the full
 # precedence order.
+
+# Deadshire: a single-file browser game. Three.js 0.170.0 bundled by esbuild into
+# release/Deadshire.html (fonts and licences inlined, plays offline from disk).
+engine:
+  name: "Web"
+  version: "three 0.170.0"
+  language: "JavaScript"
+
+commands:
+  build: "npm run build"
+  test: "npm test"
+  smoke: "npm run smoke"
