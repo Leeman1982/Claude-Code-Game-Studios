@@ -1,6 +1,8 @@
 import * as T from 'three';
 import { FlowField, rectGrid, NAV } from './nav.js';
 import { placeLabel } from './labels.js';
+import { SFX, BEDS, BED_NAMES, bedLevels } from './sounds.js';
+import { CLIP_BYTES, CLIP_INFO } from './sfx-data.js';
 import { FLOORS, upperRoom, stairOf, toLocal, toWorld, elevation, stairBlocked, settleLevel } from './floors.js';
 const $ = (id) => document.getElementById(id),
   V = $('view'),
@@ -3472,7 +3474,7 @@ function eat() {
   P.hp = min(100, P.hp + 9);
   P.stam = 100;
   notify('Ate one tin   /   Energy restored');
-  tone(296, 0.24, 0.08);
+  if (!sfx('slurp', { rate: 0.95 + rand() * 0.1 })) tone(296, 0.24, 0.08);
   save();
 }
 function startSiege() {
@@ -3574,6 +3576,8 @@ function siege(dt) {
     if (s.spawned == 1) {
       lightning = 0.6;
       noise(2.3, 0.62, 137);
+      // The siren at RAF Barrow, across the fields, as each wave comes.
+      sfx('alarm', { lowpass: 2400, pan: 0.6, vol: 0.9 });
     }
   }
   if (s.spawned == n && !zombies.some((q) => q.siege && q.hp > 0)) {
@@ -3615,6 +3619,8 @@ function entryAI(q, dt) {
         q.bite = 0.65;
         assault.guard -= 11;
         noise(0.4, 0.42, 318);
+        if (AC && AC.currentTime > screamAt && sfx('scream', { pan: panTo(family[0]), vol: 0.85, rate: 0.95 + rand() * 0.1 }))
+          screamAt = AC.currentTime + BEDS.screamGap;
         shake = 0.14;
       }
       return { wait: true };
@@ -3643,12 +3649,14 @@ function entryAI(q, dt) {
       q.bite = 0.65;
       if (strength(b, j) > 0) {
         P.planks[key]--;
-        noise(0.25, 0.36, 620);
-        tone(112, 0.31, 0.26, 0, 35);
+        if (!sfx('crack', { pan: panTo(p), vol: cl(2.5 / (1 + dist(P, p) / 3), 0.15, 1), rate: 0.85 + rand() * 0.3 })) {
+          noise(0.25, 0.36, 620);
+          tone(112, 0.31, 0.26, 0, 35);
+        }
         if (!P.planks[key]) notify('Boards down  /  ' + openings[j + 1], 1.75);
       } else {
         P.broken[key] = 1;
-        noise(0.68, 0.42, 4400);
+        if (!sfx('smash', { pan: panTo(p), vol: cl(2.5 / (1 + dist(P, p) / 3), 0.2, 1) })) noise(0.68, 0.42, 4400);
         notify('Window smashed', 1.35);
       }
     }
@@ -3961,7 +3969,7 @@ function resolveBlow(dt) {
       hitStamp = 0.185;
       shake = 0.117 + 0.035 * id;
       tone(w.sound, 0.21 + id * 0.046, 0.23, 0, w.sound * 0.32);
-      noise(0.095, 0.35, 2350);
+      if (!sfx('hit', { rate: 0.8 + rand() * 0.35, vol: 0.85 })) noise(0.095, 0.35, 2350);
       noise(0.42, 0.3, 290);
       if (id == 1 || id == 2) tone(w.sound * 1.75, 0.275, 0.048, 0.012, w.sound * 1.58, 'triangle');
     } else if (collision(P.x + sin(P.a) * 1.16, P.z + cos(P.a) * 1.16, 0.13)) {
@@ -4440,7 +4448,7 @@ function lookForAction() {
           P.a = viewYaw = c.a;
           pitch = 0;
           notify('W S   throttle / reverse     A D   steer     SPACE   brake');
-          tone(69, 0.7, 0.135);
+          tone(69, 0.7, 0.135, sfx('keys') ? 0.45 : 0);
         },
       });
   for (let l of loot)
@@ -4536,8 +4544,10 @@ function shoot() {
     P.ammo--;
     recoil = 0.23;
     shake = 0.145;
-    noise(0.53, 0.67, 1800);
-    tone(127, 0.34, 0.35, 0, 31);
+    if (!sfx('gun', { rate: 0.95 + rand() * 0.1 })) {
+      noise(0.53, 0.67, 1800);
+      tone(127, 0.34, 0.35, 0, 31);
+    }
   } else {
     P.stam -= 7;
     noise(0.17, 0.15, 430);
@@ -4574,7 +4584,10 @@ function harm(n) {
   shake = 0.18;
   noise(0.27, 0.22, 610);
   tone(125, 0.32, 0.15, 0, 55);
-  if (P.hp <= 0) panelMode('dead');
+  if (P.hp <= 0) {
+    sfx('death');
+    panelMode('dead');
+  }
 }
 // Pathing for the dead: a flow field toward the player that leads round
 // buildings, walls and parked cars. Boarded doors count as open ground here;
@@ -4697,7 +4710,10 @@ function think(dt) {
     if (d < (ride ? 2.37 : 1.18) && abs(elev(q) - elev(P)) < 1.1 && clearLine(q, P, ride)) {
       if (!ride || abs(ride.v) < 2) {
         if (!q.bite && hurt <= 0) q.bite = 0.66;
-        if (q.bite > 0.26 && q.bite < 0.42) harm(ride ? 6 : 13);
+        if (q.bite > 0.26 && q.bite < 0.42) {
+          if (hurt <= 0) sfx('bite', { pan: panTo(q), rate: 0.9 + rand() * 0.2 });
+          harm(ride ? 6 : 13);
+        }
       }
       continue;
     }
@@ -4779,6 +4795,80 @@ function gain(v, dest) {
   g.connect(dest);
   return g;
 }
+// Recorded clips (0.6). Each one-shot returns false until decoded, so callers keep their synth sound.
+let clips = {},
+  beds = {},
+  doorAt = 0,
+  lastRoom = 'none',
+  lastSpot = { x: 0, z: 0 },
+  driveAt = BEDS.drivebyFirst,
+  screamAt = 0;
+/** Decode every clip; each bed starts, silent, as soon as it is ready. */
+function loadClips() {
+  for (let [name, bytes] of Object.entries(CLIP_BYTES))
+    AC.decodeAudioData(bytes.slice().buffer).then(
+      (buf) => {
+        clips[name] = buf;
+        if (BED_NAMES.includes(name)) startBed(name);
+      },
+      () => {},
+    );
+}
+function startBed(name) {
+  let s = AC.createBufferSource(),
+    info = CLIP_INFO[name],
+    f = filter('lowpass', 16000),
+    g = gain(0, f);
+  f.connect(fx[SFX[name].bus]);
+  s.buffer = clips[name];
+  s.loop = true;
+  s.loopStart = 0;
+  s.loopEnd = info.samples / info.rate;
+  s.connect(g);
+  s.start(0, rand() * s.loopEnd);
+  beds[name] = { g, f };
+}
+/**
+ * Play a recorded clip once on its bus.
+ * @param {string} name a key of SFX
+ * @param {{vol?: number, pan?: number, sweep?: number, rate?: number, lowpass?: number, delay?: number}} [o]
+ *   pan, and optionally sweep to another pan over the clip; lowpass in Hz muffles it
+ * @returns {boolean} false if the clip is not ready
+ */
+function sfx(name, { vol = 1, pan = 0, sweep, rate = 1, lowpass = 0, delay = 0 } = {}) {
+  if (!AC || !clips[name]) return false;
+  let at = AC.currentTime + delay,
+    s = AC.createBufferSource(),
+    dest = fx[SFX[name].bus];
+  if (lowpass) {
+    let f = filter('lowpass', lowpass);
+    f.connect(dest);
+    dest = f;
+  }
+  if (AC.createStereoPanner) {
+    let p = AC.createStereoPanner();
+    p.pan.setValueAtTime(cl(pan, -1, 1), at);
+    if (sweep !== undefined) p.pan.linearRampToValueAtTime(cl(sweep, -1, 1), at + clips[name].duration / rate);
+    p.connect(dest);
+    dest = p;
+  }
+  s.buffer = clips[name];
+  s.playbackRate.value = rate;
+  s.connect(gain(SFX[name].gain * vol, dest));
+  s.start(at);
+  return true;
+}
+/** Distance to the nearest lit hearth among the furnished rooms, counting walls and floors as extra distance. */
+function hearthDistance() {
+  let here = roomAt(),
+    best = Infinity;
+  for (let b of interiors) {
+    if (b.site || !(b.home || b.id % 3 != 0)) continue;
+    let p = toWorld(b, 0, -(b.d / 2 - 0.18) + 0.5);
+    best = min(best, dist(P, p) * (here === b && !P.lvl ? 1 : BEDS.fireWall));
+  }
+  return best;
+}
 function initSound() {
   if (AC) {
     AC.resume();
@@ -4829,6 +4919,7 @@ function initSound() {
     engineGain = gain(0, fx.Effects);
     engine.connect(engineGain);
     engine.start();
+    loadClips();
   } catch (err) {
     console.warn('Unable to start audio', err);
     if (AC) AC.close();
@@ -5028,7 +5119,7 @@ function atmosphere(t, cover, trees, wetness, night) {
           ? (trees ? 0.056 : 0.018) * (0.4 + gust)
           : key == 'gust'
             ? 0.047 * gust * air
-            : 0.084 * wetness;
+            : 0.084 * wetness * (beds.rain ? 0.3 : 1);
     let hz =
       key == 'air'
         ? 260 + gust * 300
@@ -5050,7 +5141,42 @@ function audio(dt) {
   engineGain.gain.setTargetAtTime(ride && active ? 0.21 : 0, t, 0.09);
   engine.frequency.setTargetAtTime(43 + abs(ride?.v || 0) * 3.3, t, 0.08);
   atmosphere(t, cover, forest(P.x, P.z) && !town(P.x, P.z), wet, night);
+  if (BED_NAMES.some((n) => beds[n])) {
+    let title = mode == 'title',
+      lv = bedLevels({
+        title,
+        night,
+        indoor: !!cover,
+        town: town(P.x, P.z),
+        wet,
+        hp: P.hp,
+        dead: zombies.filter((q) => q.hp > 0).map((q) => dist(P, q)),
+        fire: hearthDistance(),
+      });
+    for (let n of BED_NAMES)
+      if (beds[n]) beds[n].g.gain.setTargetAtTime(lv[n] * SFX[n].gain * (active || title ? 1 : 0.3), t, n == 'horde' ? 0.4 : 0.8);
+    beds.horde?.f.frequency.setTargetAtTime(cover ? 700 : 16000, t, 0.3);
+    beds.rain?.f.frequency.setTargetAtTime(cover ? 900 : 16000, t, 0.3);
+  }
   if (!active) return;
+  // A front door creaks as you walk through it (not on a teleport, a car or upstairs).
+  let here = ride ? 'car' : roomAt();
+  if (here !== lastRoom) {
+    if (here != 'car' && lastRoom != 'car' && lastRoom != 'none' && dist(P, lastSpot) < 3 && !P.lvl && t > doorAt) {
+      sfx('door', { rate: 0.9 + rand() * 0.2, vol: 0.85 });
+      doorAt = t + BEDS.doorGap;
+    }
+    lastRoom = here;
+  }
+  lastSpot = { x: P.x, z: P.z };
+  // Now and then a car passes somewhere out in the fog.
+  if ((driveAt -= dt) < 0) {
+    driveAt = BEDS.drivebyEvery * (0.5 + rand());
+    if (!cover && !town(P.x, P.z)) {
+      let side = rand() < 0.5 ? -1 : 1;
+      sfx('driveby', { pan: -0.9 * side, sweep: 0.9 * side, lowpass: 1300, vol: 0.6 + rand() * 0.4, rate: 0.9 + rand() * 0.15 });
+    }
+  }
   if (nextBeat < t - 0.1) nextBeat = t + 0.05;
   while (nextBeat < t + 0.29) {
     score(nextBeat, beat++, night);
@@ -5070,7 +5196,15 @@ function audio(dt) {
         closest = dist(P, q);
       }
     groan = 2.6 + rand() * 4.2;
-    if (target) moan(t, closest * (cover ? 1.7 : 1), panTo(target));
+    if (target) {
+      let voice = rand() < 0.5 ? 'groan' : 'moan',
+        d = closest * (cover ? 1.7 : 1);
+      if (
+        rand() > BEDS.moanClips ||
+        !sfx(voice, { pan: panTo(target), vol: cl(1.5 / (1 + d * 0.35), 0.05, 1), rate: 0.8 + rand() * 0.3, lowpass: cover ? 900 : 0 })
+      )
+        moan(t, d, panTo(target));
+    }
   }
   if ((ambience -= dt) < 0) {
     ambience = 6 + rand() * 14;
@@ -5215,8 +5349,10 @@ function update(dt) {
   lightning = max(0, lightning - dt * 1.9);
   if (weather == 3 && rand() < dt * 0.09) {
     lightning = 0.83;
-    noise(2.7, 0.71, 140);
-    tone(46, 2.48, 0.41, 0, 22);
+    if (!sfx('thunder', { vol: 0.7 + rand() * 0.3, rate: 0.85 + rand() * 0.2, lowpass: roomAt() || ride ? 700 : 0 })) {
+      noise(2.7, 0.71, 140);
+      tone(46, 2.48, 0.41, 0, 22);
+    }
   }
   swing = max(0, swing - dt);
   resolveBlow(dt);
@@ -6445,6 +6581,7 @@ function action(k) {
   if (k == 'KeyF') {
     P.torch = !P.torch;
     notify('Torch ' + (P.torch ? 'on' : 'off'), 1);
+    sfx('click', { rate: P.torch ? 1 : 0.85 });
   }
   if (k == 'KeyH' && P.hp < 100 && P.med > 0) {
     P.med--;
@@ -6486,6 +6623,7 @@ H.addEventListener('pointerdown', (e) => {
   if (e.pointerType == 'touch') hasTouch = true;
   let b = buttons.find((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h);
   if (b && (!started || mode != 'play' || hasTouch)) {
+    sfx('press', { rate: 0.95 + rand() * 0.1 });
     b.fn(x, y);
     return;
   }

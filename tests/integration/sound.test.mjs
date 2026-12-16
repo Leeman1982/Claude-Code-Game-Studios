@@ -1,0 +1,54 @@
+// 0.6 recorded sound: every clip decodes from the single-file build, and the
+// game's events play the right ones. A spy on sfx() records what was played.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { launch, newGame, step } from './harness.mjs';
+
+async function withSound(seed) {
+  const g = await launch({ seed });
+  await newGame(g.ev);
+  await g.ev(`(() => { initSound(); globalThis.played = []; const real = sfx;
+    sfx = (n, o) => (played.push(n), real(n, o)); return 1; })()`);
+  await g.page.waitForFunction(() => globalThis.__DS.ev('Object.keys(clips).length') >= 23, null, { timeout: 20000 });
+  return g;
+}
+
+test('all 23 recorded clips decode and the six beds start', async () => {
+  const g = await withSound(61);
+  try {
+    const r = await g.ev(`({ clips: Object.keys(clips).sort(), beds: Object.keys(beds).sort(),
+      each: Object.keys(CLIP_BYTES).filter((n) => !sfx(n, { vol: 0 })) })`);
+    assert.equal(r.clips.length, 23);
+    assert.deepEqual(r.beds, ['crickets', 'dread', 'drizzle', 'fire', 'horde', 'rain']);
+    assert.deepEqual(r.each, [], 'every clip plays');
+    assert.deepEqual(g.errors, []);
+  } finally {
+    await g.close();
+  }
+});
+
+test('game events play their clips', async () => {
+  const g = await withSound(62);
+  try {
+    const played = async (src) => g.ev(`(() => { played = []; ${src}; return played; })()`);
+    assert.deepEqual(await played(`P.food = 2; P.energy = 10; eat()`), ['slurp']);
+    assert.deepEqual(await played(`P.gun = true; P.useGun = true; P.ammo = 3; swing = 0; shoot()`), ['gun']);
+    // Walk in through a front door.
+    await g.ev(`(() => { globalThis.D = buildings.find((b) => !b.site && !b.shop && town(b.x, b.z) && abs(b.x) < 90 && abs(b.z) < 90);
+      let p = toWorld(D, 0, D.d / 2 + 2); P.x = p.x; P.z = p.z; P.lvl = 0; zombies = []; populate = () => {}; return 1; })()`);
+    await step(g.ev, 0.2);
+    const door = await g.ev(`(() => { played = []; let t = toWorld(D, 0, 0);
+      for (let i = 0; i < 400 && roomAt() !== D; i++) { P.a = viewYaw = angle(P, t); keys.KeyW = 1; update(0.02); audio(0.02); }
+      keys = {}; return { inside: roomAt() === D, played }; })()`);
+    assert.equal(door.inside, true);
+    assert.ok(door.played.includes('door'), 'door creak: ' + door.played);
+    // The dead's voices use the recordings most of the time.
+    const voices = await g.ev(`(() => { played = []; zombies = [newDead(P.x + 3, P.z)];
+      for (let i = 0; i < 40; i++) { groan = -1; audio(0.02); } return played.filter((n) => n == 'groan' || n == 'moan').length; })()`);
+    assert.ok(voices >= 15, 'recorded moans in 40 tries: ' + voices);
+    assert.deepEqual(await played(`hurt = 0; P.hp = 5; harm(20)`), ['death']);
+    assert.deepEqual(g.errors, []);
+  } finally {
+    await g.close();
+  }
+});

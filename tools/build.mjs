@@ -20,7 +20,15 @@ if (debug) {
 }
 let result;
 try {
-  result = await build({ entryPoints: [entry], minify: !debug, bundle: true, write: false, logLevel: 'error' });
+  result = await build({
+    entryPoints: [entry],
+    minify: !debug,
+    bundle: true,
+    write: false,
+    logLevel: 'error',
+    // Recorded sound effects are inlined as Uint8Arrays (src/sfx-data.js).
+    loader: { '.opus': 'binary' },
+  });
 } finally {
   if (debug) rmSync(entry);
 }

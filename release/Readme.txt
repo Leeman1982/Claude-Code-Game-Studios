@@ -1,5 +1,5 @@
 DEADSHIRE    /    THE LONG ROAD HOME
-West Mercia    •    31 October 1993    •    Version 0.5.1
+West Mercia    •    31 October 1993    •    Version 0.6
 Single player    •    Graphic violence, flashing lights and loud sounds
 
 PLAY OFFLINE
@@ -116,13 +116,29 @@ for you and can still snag. The family and most survivors stay at their sites.
 The radio messages are text with sound cues. Keyboard and mouse are recommended.
 Touch controls are experimental.
 
-The optional Deadshire_Audio.mp3 is a listening sample. The game synthesises
-its own score and effects. The source is in the project repository: src holds
+The optional Deadshire_Audio.mp3 is a listening sample. The score and most
+effects are synthesised; recorded effects from SoundBible are built in for
+the dead's voices, weapons, weather, doors, fires and more (credits in
+assets/audio/sfx/CREDITS.md in the repository). If your browser cannot play
+them, the synthesised versions are used instead. The source is in the project repository: src holds
 the editable JavaScript and the HTML template. To rebuild, install a recent
 Node.js LTS, open a terminal in the repository root, run npm ci and then
 npm run build. The build writes release/Deadshire.html. It embeds Three.js,
 the fonts and their licence notices. npm test runs the automated checks
 (they need Playwright with Chromium installed).
+
+WHAT CHANGED IN 0.6
+
+Recorded sound. The dead groan and moan with real voices, and a low crowd
+murmur swells the more of them there are around you. The shotgun, melee hits,
+bites, breaking boards and smashed windows, keys in the ignition, eating,
+the torch, menu buttons and dying all have recorded sounds. Rain, thunder,
+crickets on dry country nights, light rain with crickets, fires crackling in
+hearths, and front doors creaking as you pass through. A slow, uneasy music
+bed sits under the score, louder at night, indoors and when you are hurt.
+Now and then a car passes somewhere out in the fog. During the siege the
+siren at RAF Barrow sounds as each wave comes. All of it follows the Sound
+levels menu.
 
 WHAT CHANGED IN 0.5.1
 

@@ -1,0 +1,140 @@
+{
+  "click": {
+    "samples": 15840,
+    "rate": 48000,
+    "loop": false,
+    "source": "SoundBible_-_Button_click_on.opus"
+  },
+  "press": {
+    "samples": 15840,
+    "rate": 48000,
+    "loop": false,
+    "source": "SoundBible_-_Button_press_1.opus"
+  },
+  "crack": {
+    "samples": 24960,
+    "rate": 48000,
+    "loop": false,
+    "source": "SoundBible_-_Branch_wood_stress_cracking.opus"
+  },
+  "door": {
+    "samples": 124800,
+    "rate": 48000,
+    "loop": false,
+    "source": "SoundBible_-_Creaking_door_spooky.opus"
+  },
+  "death": {
+    "samples": 101280,
+    "rate": 48000,
+    "loop": false,
+    "source": "SoundBible_-_Death.opus"
+  },
+  "driveby": {
+    "samples": 412800,
+    "rate": 48000,
+    "loop": false,
+    "source": "SoundBible_-_Car_drive_by.opus"
+  },
+  "hit": {
+    "samples": 11040,
+    "rate": 48000,
+    "loop": false,
+    "source": "SoundBible_-_Eye_poke.opus"
+  },
+  "bite": {
+    "samples": 32160,
+    "rate": 48000,
+    "loop": false,
+    "source": "SoundBible_-_Vampire_bite.opus"
+  },
+  "gun": {
+    "samples": 122400,
+    "rate": 48000,
+    "loop": false,
+    "source": "SoundBible_-_Gun_shot.opus"
+  },
+  "groan": {
+    "samples": 129600,
+    "rate": 48000,
+    "loop": false,
+    "source": "SoundBible_-_Groan.opus"
+  },
+  "moan": {
+    "samples": 58560,
+    "rate": 48000,
+    "loop": false,
+    "source": "SoundBible_-_Zombie_moan.opus"
+  },
+  "keys": {
+    "samples": 29280,
+    "rate": 48000,
+    "loop": false,
+    "source": "SoundBible_-_Keys_in_ignition.opus"
+  },
+  "slurp": {
+    "samples": 47040,
+    "rate": 48000,
+    "loop": false,
+    "source": "SoundBible_-_Slurping_2.opus"
+  },
+  "scream": {
+    "samples": 59520,
+    "rate": 48000,
+    "loop": false,
+    "source": "SoundBible_-_Screaming.opus"
+  },
+  "alarm": {
+    "samples": 263040,
+    "rate": 48000,
+    "loop": false,
+    "source": "SoundBible_-_Strange_alarm.opus"
+  },
+  "smash": {
+    "samples": 67200,
+    "rate": 48000,
+    "loop": false,
+    "source": "SoundBible_-_Molotov_cocktail_bomb.opus"
+  },
+  "thunder": {
+    "samples": 494400,
+    "rate": 48000,
+    "loop": false,
+    "source": "SoundBible_-_Rain_02.opus"
+  },
+  "fire": {
+    "samples": 158400,
+    "rate": 48000,
+    "loop": true,
+    "source": "SoundBible_-_Crackle.opus"
+  },
+  "crickets": {
+    "samples": 297600,
+    "rate": 48000,
+    "loop": true,
+    "source": "SoundBible_-_Crickets.opus"
+  },
+  "drizzle": {
+    "samples": 619200,
+    "rate": 48000,
+    "loop": true,
+    "source": "SoundBible_-_Light_rain_and_crickets.opus"
+  },
+  "rain": {
+    "samples": 1680000,
+    "rate": 48000,
+    "loop": true,
+    "source": "SoundBible_-_Rain_02.opus"
+  },
+  "horde": {
+    "samples": 357599,
+    "rate": 48000,
+    "loop": true,
+    "source": "SoundBible_-_Demon_zombie_ambiance.opus"
+  },
+  "dread": {
+    "samples": 2928000,
+    "rate": 48000,
+    "loop": true,
+    "source": "SoundBible_-_Creepy_background.opus"
+  }
+}
