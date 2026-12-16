@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bedLevels, BEDS, SFX, BED_NAMES } from '../../src/sounds.js';
+import { bedLevels, BEDS, SFX, BED_NAMES, BLOWS, blowClips } from '../../src/sounds.js';
 
 // A dry afternoon on an empty road in the country, unless a test says otherwise.
 const scene = (o = {}) => ({ night: false, indoor: false, town: false, wet: 0, dead: [], fire: Infinity, hp: 100, ...o });
@@ -44,13 +44,46 @@ test('the hearth crackles up close and fades with distance', () => {
   assert.equal(bedLevels(scene({ fire: BEDS.fireReach })).fire, 0);
 });
 
-test('dread is louder at night, indoors and when hurt, never above 1, and alone on the title screen', () => {
-  const day = bedLevels(scene()).dread,
-    night = bedLevels(scene({ night: true })).dread;
+test('the music bed is louder at night, indoors and when hurt, never above 1, and alone on the title screen', () => {
+  const music = (o) => {
+    const l = bedLevels(scene(o));
+    return l.dread + l.horror;
+  };
+  const day = music(),
+    night = music({ night: true });
   assert.ok(night > day);
-  assert.ok(bedLevels(scene({ night: true, indoor: true, hp: 10 })).dread <= 1);
-  assert.ok(bedLevels(scene({ hp: 10 })).dread > day, 'hurt');
+  assert.ok(music({ night: true, indoor: true, hp: 10 }) <= 1);
+  assert.ok(music({ hp: 10 }) > day, 'hurt');
   assert.deepEqual(bedLevels(scene({ title: true, night: true, dead: [0], wet: 1 })), {
-    horde: 0, crickets: 0, drizzle: 0, rain: 0, fire: 0, dread: BEDS.dreadTitle,
+    horde: 0, crickets: 0, drizzle: 0, rain: 0, fire: 0, dread: BEDS.dreadTitle, horror: 0,
   });
+});
+
+test('the horror recording plays outdoors and the dread recording indoors, never both', () => {
+  const out = bedLevels(scene({ night: true })),
+    inside = bedLevels(scene({ night: true, indoor: true }));
+  assert.ok(out.horror > 0);
+  assert.equal(out.dread, 0);
+  assert.ok(inside.dread > 0);
+  assert.equal(inside.horror, 0);
+});
+
+test('every melee weapon has a recorded impact, its layers exist, and pitch stays within the spread', () => {
+  assert.equal(BLOWS.kit.length, 5);
+  for (let id = 0; id < 5; id++)
+    for (const r of [0, 0.5, 0.999]) {
+      const b = blowClips(id, r);
+      assert.ok(SFX[b.clip], `${id} ${b.clip}`);
+      for (const [n] of b.under) assert.ok(SFX[n], n);
+      const base = BLOWS.kit[id].rate;
+      assert.ok(b.rate >= base * (1 - BLOWS.spread) - 1e-9 && b.rate <= base * (1 + BLOWS.spread) + 1e-9);
+    }
+});
+
+test('blades cut and blunt tools thud: the machete never plays a punch, the bat never a stab', () => {
+  for (const r of [0, 0.3, 0.6, 0.99]) {
+    assert.ok(['stab', 'slash'].includes(blowClips(2, r).clip));
+    assert.ok(blowClips(0, r).clip.startsWith('deep'));
+  }
+  assert.notEqual(blowClips(2, 0.1).clip, blowClips(2, 0.9).clip, 'blade alternates');
 });

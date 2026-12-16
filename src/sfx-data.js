@@ -7,7 +7,16 @@ import crack from '../assets/audio/sfx/crack.opus';
 import smash from '../assets/audio/sfx/smash.opus';
 import door from '../assets/audio/sfx/door.opus';
 import death from '../assets/audio/sfx/death.opus';
-import hit from '../assets/audio/sfx/hit.opus';
+import punch from '../assets/audio/sfx/punch.opus';
+import flesh from '../assets/audio/sfx/flesh.opus';
+import stab from '../assets/audio/sfx/stab.opus';
+import slash from '../assets/audio/sfx/slash.opus';
+import thud from '../assets/audio/sfx/thud.opus';
+import deep1 from '../assets/audio/sfx/deep1.opus';
+import deep2 from '../assets/audio/sfx/deep2.opus';
+import deep3 from '../assets/audio/sfx/deep3.opus';
+import fall from '../assets/audio/sfx/fall.opus';
+import gore from '../assets/audio/sfx/gore.opus';
 import bite from '../assets/audio/sfx/bite.opus';
 import gun from '../assets/audio/sfx/gun.opus';
 import keys from '../assets/audio/sfx/keys.opus';
@@ -24,9 +33,10 @@ import drizzle from '../assets/audio/sfx/drizzle.opus';
 import rain from '../assets/audio/sfx/rain.opus';
 import horde from '../assets/audio/sfx/horde.opus';
 import dread from '../assets/audio/sfx/dread.opus';
+import horror from '../assets/audio/sfx/horror.opus';
 import manifest from '../assets/audio/sfx/manifest.json';
 
 /** Encoded bytes of each clip. */
-export const CLIP_BYTES = { click, press, crack, smash, door, death, hit, bite, gun, keys, slurp, scream, groan, moan, alarm, thunder, driveby, fire, crickets, drizzle, rain, horde, dread };
+export const CLIP_BYTES = { click, press, crack, smash, door, death, punch, flesh, stab, slash, thud, deep1, deep2, deep3, fall, gore, bite, gun, keys, slurp, scream, groan, moan, alarm, thunder, driveby, fire, crickets, drizzle, rain, horde, dread, horror };
 /** Exact length and loop flag of each clip, from tools/prep-sfx.py. */
 export const CLIP_INFO = manifest;

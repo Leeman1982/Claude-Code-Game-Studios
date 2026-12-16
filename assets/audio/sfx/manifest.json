@@ -35,11 +35,65 @@
     "loop": false,
     "source": "SoundBible_-_Car_drive_by.opus"
   },
-  "hit": {
-    "samples": 11040,
+  "punch": {
+    "samples": 31680,
     "rate": 48000,
     "loop": false,
-    "source": "SoundBible_-_Eye_poke.opus"
+    "source": "universfield-punch-impact-hit-567196.mp3"
+  },
+  "flesh": {
+    "samples": 17760,
+    "rate": 48000,
+    "loop": false,
+    "source": "u_xjrmmgxfru-flesh-impact-266316.mp3"
+  },
+  "stab": {
+    "samples": 24960,
+    "rate": 48000,
+    "loop": false,
+    "source": "olivia_parker-sword-stab-flesh-demo-310504.mp3"
+  },
+  "slash": {
+    "samples": 20640,
+    "rate": 48000,
+    "loop": false,
+    "source": "olivia_parker-sword-stab-flesh-demo-310504.mp3"
+  },
+  "thud": {
+    "samples": 24960,
+    "rate": 48000,
+    "loop": false,
+    "source": "universfield-impact-thud-291047.mp3"
+  },
+  "deep1": {
+    "samples": 17280,
+    "rate": 48000,
+    "loop": false,
+    "source": "freesound_community-deep-thud-punch-47221.mp3"
+  },
+  "deep2": {
+    "samples": 12480,
+    "rate": 48000,
+    "loop": false,
+    "source": "freesound_community-deep-thud-punch-47221.mp3"
+  },
+  "deep3": {
+    "samples": 15360,
+    "rate": 48000,
+    "loop": false,
+    "source": "freesound_community-deep-thud-punch-47221.mp3"
+  },
+  "fall": {
+    "samples": 65760,
+    "rate": 48000,
+    "loop": false,
+    "source": "universfield-heavy-body-fall-636880.mp3"
+  },
+  "gore": {
+    "samples": 88800,
+    "rate": 48000,
+    "loop": false,
+    "source": "ragecore29-htf-head-or-body-rips-apart-481466.mp3"
   },
   "bite": {
     "samples": 32160,
@@ -136,5 +190,11 @@
     "rate": 48000,
     "loop": true,
     "source": "SoundBible_-_Creepy_background.opus"
+  },
+  "horror": {
+    "samples": 2400000,
+    "rate": 48000,
+    "loop": true,
+    "source": "universfield-horror-background-atmosphere-156462.mp3"
   }
 }

@@ -1,5 +1,5 @@
 DEADSHIRE    /    THE LONG ROAD HOME
-West Mercia    •    31 October 1993    •    Version 0.6
+West Mercia    •    31 October 1993    •    Version 0.6.1
 Single player    •    Graphic violence, flashing lights and loud sounds
 
 PLAY OFFLINE
@@ -117,7 +117,7 @@ The radio messages are text with sound cues. Keyboard and mouse are recommended.
 Touch controls are experimental.
 
 The optional Deadshire_Audio.mp3 is a listening sample. The score and most
-effects are synthesised; recorded effects from SoundBible are built in for
+effects are synthesised; recorded effects from SoundBible and Pixabay are built in for
 the dead's voices, weapons, weather, doors, fires and more (credits in
 assets/audio/sfx/CREDITS.md in the repository). If your browser cannot play
 them, the synthesised versions are used instead. The source is in the project repository: src holds
@@ -126,6 +126,16 @@ Node.js LTS, open a terminal in the repository root, run npm ci and then
 npm run build. The build writes release/Deadshire.html. It embeds Three.js,
 the fonts and their licence notices. npm test runs the automated checks
 (they need Playwright with Chromium installed).
+
+WHAT CHANGED IN 0.6.1
+
+Melee sounds properly now. The bat lands with deep thuds, the crowbar with a
+hard punch, the machete and the axe cut, and the sledgehammer comes down with
+a heavy thud. A wet slap of flesh sits under every blow, and the old
+synthesised whack is gone wherever the recordings can play. Taking a head
+off tears, and the body hits the ground a moment later, from whichever side
+it fell. Outdoors, the uneasy music bed is a new horror atmosphere; indoors
+it is still the old one, and the two cross-fade at the door.
 
 WHAT CHANGED IN 0.6
 

@@ -12,7 +12,16 @@ export const SFX = {
   smash: { bus: 'Effects', gain: 0.8 },
   door: { bus: 'Effects', gain: 0.5 },
   death: { bus: 'Effects', gain: 0.9 },
-  hit: { bus: 'Effects', gain: 0.75 },
+  punch: { bus: 'Effects', gain: 0.8 },
+  flesh: { bus: 'Effects', gain: 0.6 },
+  stab: { bus: 'Effects', gain: 0.8 },
+  slash: { bus: 'Effects', gain: 0.8 },
+  thud: { bus: 'Effects', gain: 0.8 },
+  deep1: { bus: 'Effects', gain: 0.85 },
+  deep2: { bus: 'Effects', gain: 0.85 },
+  deep3: { bus: 'Effects', gain: 0.85 },
+  fall: { bus: 'Effects', gain: 0.6 },
+  gore: { bus: 'Effects', gain: 0.7 },
   bite: { bus: 'Effects', gain: 0.85 },
   gun: { bus: 'Effects', gain: 0.95 },
   keys: { bus: 'Effects', gain: 0.6 },
@@ -29,10 +38,11 @@ export const SFX = {
   rain: { bus: 'Weather', gain: 0.6 },
   horde: { bus: 'Dead', gain: 0.5 },
   dread: { bus: 'Music', gain: 0.35 },
+  horror: { bus: 'Music', gain: 0.35 },
 };
 
 /** The clips that loop as beds under the scene. */
-export const BED_NAMES = ['horde', 'crickets', 'drizzle', 'rain', 'fire', 'dread'];
+export const BED_NAMES = ['horde', 'crickets', 'drizzle', 'rain', 'fire', 'dread', 'horror'];
 
 /** How the beds and occasional sounds respond to the scene, in metres and seconds. */
 export const BEDS = {
@@ -78,7 +88,44 @@ export const BEDS = {
 };
 
 /**
- * Target levels, 0 to 1, for the four looping beds.
+ * The melee blow. Each weapon has an impact (one of its clips at random, so
+ * repeated blows differ) with quieter layers under it: a wet flesh slap for
+ * every tool, and a low thud for the heavy ones. Indexed like `kit` in src/main.js.
+ */
+export const BLOWS = {
+  kit: [
+    { name: 'Cricket bat', clips: ['deep1', 'deep2', 'deep3'], rate: 1.0, under: [['flesh', 0.5]] },
+    { name: 'Crowbar', clips: ['punch'], rate: 1.1, under: [['flesh', 0.45]] },
+    { name: 'Machete', clips: ['stab', 'slash'], rate: 1.0, under: [['flesh', 0.5]] },
+    { name: 'Fire axe', clips: ['stab', 'slash'], rate: 0.85, under: [['thud', 0.6], ['flesh', 0.5]] },
+    { name: 'Sledgehammer', clips: ['thud'], rate: 0.85, under: [['deep1', 0.7], ['flesh', 0.6]] },
+  ],
+  /** Random pitch spread either side, so repeated blows differ. */
+  spread: 0.08,
+  /** A kill that takes the head plays the gore clip, at most this often (s). */
+  goreGap: 0.35,
+  /** The body hits the ground this long after the killing blow (s). */
+  fallDelay: 0.45,
+  /** At most one body fall this often (s), so a double kill is not doubled. */
+  fallGap: 0.3,
+};
+
+/**
+ * The clips for one melee blow.
+ * @param {number} id weapon index (0-4)
+ * @param {number} r a random number in [0, 1)
+ * @param {typeof BLOWS} [k]
+ * @returns {{clip: string, rate: number, under: [string, number][]}}
+ */
+export function blowClips(id, r, k = BLOWS) {
+  const w = k.kit[id] ?? k.kit[0];
+  const clip = w.clips[Math.min(w.clips.length - 1, Math.floor(r * w.clips.length))];
+  return { clip, rate: w.rate * (1 - k.spread + 2 * k.spread * r), under: w.under };
+}
+
+/**
+ * Target levels, 0 to 1, for the looping beds. The uneasy music bed is two
+ * recordings: `horror` outdoors and `dread` indoors and on the title screen.
  * @param {object} s the scene
  * @param {boolean} s.night
  * @param {boolean} s.indoor inside a building or a car
@@ -89,10 +136,10 @@ export const BEDS = {
  * @param {boolean} [s.title] on the title screen
  * @param {number} [s.hp] player health
  * @param {typeof BEDS} [k] tuning
- * @returns {{horde: number, crickets: number, drizzle: number, rain: number, fire: number, dread: number}}
+ * @returns {{horde: number, crickets: number, drizzle: number, rain: number, fire: number, dread: number, horror: number}}
  */
 export function bedLevels(s, k = BEDS) {
-  if (s.title) return { horde: 0, crickets: 0, drizzle: 0, rain: 0, fire: 0, dread: k.dreadTitle };
+  if (s.title) return { horde: 0, crickets: 0, drizzle: 0, rain: 0, fire: 0, dread: k.dreadTitle, horror: 0 };
   let crowd = 0;
   for (const d of s.dead) if (d < k.hordeReach) crowd += 1 / (1 + (d / k.hordeHalf) ** 2);
   const horde = Math.min(1, crowd / k.hordeFull) * (s.indoor ? k.hordeIndoor : 1);
@@ -103,9 +150,9 @@ export function bedLevels(s, k = BEDS) {
   const heavy = country ? Math.max(0, (s.wet - k.drizzlePeak) / (1 - k.drizzlePeak)) : s.wet;
   const rain = Math.min(1, heavy) * (s.indoor ? k.rainIndoor : 1);
   const fire = s.fire < k.fireReach ? 1 / (1 + (s.fire / k.fireHalf) ** 2) : 0;
-  const dread = Math.min(
+  const music = Math.min(
     1,
     (s.night ? k.dreadNight : k.dreadDay) + (s.indoor ? k.dreadIndoor : 0) + ((s.hp ?? 100) < k.hurtBelow ? k.dreadHurt : 0),
   );
-  return { horde, crickets, drizzle, rain, fire, dread };
+  return { horde, crickets, drizzle, rain, fire, dread: s.indoor ? music : 0, horror: s.indoor ? 0 : music };
 }

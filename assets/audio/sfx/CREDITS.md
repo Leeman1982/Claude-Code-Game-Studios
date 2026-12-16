@@ -1,7 +1,7 @@
 # Recorded sound effects: sources
 
-All 23 clips come from 22 recordings downloaded from SoundBible (soundbible.com)
-and supplied by the project owner. They were trimmed, levelled, looped and
+Clips come from recordings downloaded from SoundBible (soundbible.com) and
+Pixabay (pixabay.com), supplied by the project owner. They were trimmed, levelled, looped and
 re-encoded by `tools/prep-sfx.py`; the original files are not in the repository.
 
 **Licences are not verified.** The files carried no licence or author tags.
@@ -19,7 +19,6 @@ any clip whose terms do not allow a public release.
 | door | Creaking Door Spooky | ? | ? |
 | death | Death | ? | ? |
 | driveby | Car Drive By | ? | ? |
-| hit | Eye Poke | ? | ? |
 | bite | Vampire Bite | ? | ? |
 | gun | Gun Shot | ? | ? |
 | groan | Groan | ? | ? |
@@ -37,4 +36,23 @@ any clip whose terms do not allow a public release.
 | horde | Demon Zombie Ambiance | ? | ? |
 | dread | Creepy Background | ? | ? |
 
-Not used: Buzz Saw (nothing in the game it fits).
+Not used: Buzz Saw, Eye Poke (dropped in 0.6.1 for the Pixabay melee clips).
+
+## Pixabay (added 0.6.1)
+
+Pixabay's Content License allows use in a game without attribution, but not
+redistribution of a file on its own or unaltered [check the current licence
+at pixabay.com/service/license-summary]. These are trimmed, levelled and
+re-encoded, and ship inside the game. The uploader name and file number are as
+in the downloaded file names; credit is given anyway.
+
+| Clip | Pixabay file | Uploader |
+|---|---|---|
+| punch | punch-impact-hit-567196 | Universfield |
+| thud | impact-thud-291047 | Universfield |
+| fall | heavy-body-fall-636880 | Universfield |
+| horror | horror-background-atmosphere-156462 | Universfield |
+| deep1, deep2, deep3 | deep-thud-punch-47221 | freesound_community |
+| flesh | flesh-impact-266316 | u_xjrmmgxfru |
+| stab, slash | sword-stab-flesh-demo-310504 | olivia_parker |
+| gore | htf-head-or-body-rips-apart-481466 | ragecore29 |

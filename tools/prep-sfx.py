@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Trim, level, loop and re-encode the game's recorded sound effects.
 
-Usage: python3 tools/prep-sfx.py <folder with the original SoundBible .opus files>
+Usage: python3 tools/prep-sfx.py <folder with the original .opus / .mp3 files>
 
 Writes assets/audio/sfx/<name>.opus (mono Opus, small) and
 assets/audio/sfx/manifest.json (exact sample lengths, used for seamless loops).
@@ -31,7 +31,18 @@ CLIPS = {
     'door': ('Creaking_door_spooky', 'shot', 0, None, -19, 0, 40),
     'death': ('SoundBible_-_Death', 'shot', 0, None, -17, 0, 40),
     'driveby': ('Car_drive_by', 'shot', 1.0, 9.6, -19, 0, 40),
-    'hit': ('Eye_poke', 'shot', 0, None, -16, 0, 40),
+    # 0.6.1 melee: Pixabay clips (see CREDITS.md).
+    'punch': ('punch-impact-hit', 'shot', 0, 0.7, -14, 0, 40),
+    'flesh': ('flesh-impact', 'shot', 0, 0.45, -15, 0, 40),
+    'stab': ('sword-stab-flesh', 'shot', 0.08, 0.6, -14, 0, 40),
+    'slash': ('sword-stab-flesh', 'shot', 0.62, 1.05, -14, 0, 40),
+    'thud': ('impact-thud', 'shot', 0.07, 0.7, -14, 0, 40),
+    # deep-thud-punch holds eight separate thuds; three are cut as variants.
+    'deep1': ('deep-thud-punch', 'shot', 1.82, 2.3, -14, 0, 40),
+    'deep2': ('deep-thud-punch', 'shot', 3.32, 3.8, -14, 0, 40),
+    'deep3': ('deep-thud-punch', 'shot', 6.67, 7.15, -14, 0, 40),
+    'fall': ('heavy-body-fall', 'shot', 0.03, 1.6, -15, 0, 40, 0.004, 0.25),
+    'gore': ('rips-apart', 'shot', 0.03, 1.9, -15, 0, 40, 0.005, 0.5),
     'bite': ('Vampire_bite', 'shot', 0, None, -15, 0, 40),
     'gun': ('Gun_shot', 'shot', 0, 2.7, -13, 0, 48),
     'groan': ('SoundBible_-_Groan', 'shot', 0, None, -18, 0, 40),
@@ -51,6 +62,7 @@ CLIPS = {
     'rain': ('Rain_02', 'loop', 25.5, 62.5, -22, 2.0, 32),
     'horde': ('Demon_zombie_ambiance', 'loop', 0.3, 8.95, -20, 1.2, 40),
     'dread': ('Creepy_background', 'loop', 0, 64.0, -22, 3.0, 32),
+    'horror': ('horror-background-atmosphere', 'loop', 5.0, 58.0, -22, 3.0, 32),
 }
 
 
@@ -115,7 +127,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     manifest = {}
     for name, (frag, kind, start, end, target, xf, kbps, *fade) in CLIPS.items():
-        found = sorted(p for p in src.glob('*.opus') if frag in p.name)
+        found = sorted(p for p in src.iterdir() if p.suffix in ('.opus', '.mp3') and frag in p.name)
         if not found:
             sys.exit(f'no file matching {frag!r} in {src}')
         x = decode(found[0])

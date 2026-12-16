@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { FlowField, rectGrid, NAV } from './nav.js';
 import { placeLabel } from './labels.js';
-import { SFX, BEDS, BED_NAMES, bedLevels } from './sounds.js';
+import { SFX, BEDS, BED_NAMES, bedLevels, BLOWS, blowClips } from './sounds.js';
 import { CLIP_BYTES, CLIP_INFO } from './sfx-data.js';
 import { FLOORS, upperRoom, stairOf, toLocal, toWorld, elevation, stairBlocked, settleLevel } from './floors.js';
 const $ = (id) => document.getElementById(id),
@@ -3968,10 +3968,12 @@ function resolveBlow(dt) {
       impactFreeze = 0.041 + 0.012 * id;
       hitStamp = 0.185;
       shake = 0.117 + 0.035 * id;
-      tone(w.sound, 0.21 + id * 0.046, 0.23, 0, w.sound * 0.32);
-      if (!sfx('hit', { rate: 0.8 + rand() * 0.35, vol: 0.85 })) noise(0.095, 0.35, 2350);
-      noise(0.42, 0.3, 290);
-      if (id == 1 || id == 2) tone(w.sound * 1.75, 0.275, 0.048, 0.012, w.sound * 1.58, 'triangle');
+      if (!meleeSound(id)) {
+        tone(w.sound, 0.21 + id * 0.046, 0.23, 0, w.sound * 0.32);
+        noise(0.095, 0.35, 2350);
+        noise(0.42, 0.3, 290);
+        if (id == 1 || id == 2) tone(w.sound * 1.75, 0.275, 0.048, 0.012, w.sound * 1.58, 'triangle');
+      }
     } else if (collision(P.x + sin(P.a) * 1.16, P.z + cos(P.a) * 1.16, 0.13)) {
       noise(0.133, 0.2, 1700);
       shake = 0.048;
@@ -4516,6 +4518,29 @@ function leave() {
   }
   notify('Both sides blocked. Move the car.');
 }
+/** The recorded melee blow for weapon `id` (see BLOWS in src/sounds.js); false if the clips are not loaded. */
+function meleeSound(id) {
+  let b = blowClips(id, rand());
+  if (!sfx(b.clip, { rate: b.rate, vol: 0.95 })) return false;
+  for (let [name, vol] of b.under) sfx(name, { rate: b.rate * (0.95 + rand() * 0.1), vol });
+  return true;
+}
+/** Gore as a head comes off, and the body hitting the ground a moment later, panned to where it falls. */
+function deathSound(q) {
+  if (!AC || !clips.fall) return false;
+  let t = AC.currentTime,
+    pan = panTo(q),
+    vol = cl(1.4 - dist(P, q) / 14, 0.25, 1);
+  if (q.head && t > goreAt) {
+    sfx('gore', { pan, vol, rate: 0.92 + rand() * 0.16 });
+    goreAt = t + BLOWS.goreGap;
+  }
+  if (t > fallAt) {
+    sfx('fall', { pan, vol: vol * 0.9, rate: 0.9 + rand() * 0.2, delay: BLOWS.fallDelay * (0.8 + rand() * 0.4) });
+    fallAt = t + BLOWS.fallGap;
+  }
+  return true;
+}
 function hit(q, power) {
   q.hp -= power;
   q.angry = 15;
@@ -4525,12 +4550,14 @@ function hit(q, power) {
     q.head = power > 1 || rand() < 0.64;
     if (q.head) chunkOff(q, true);
     splat(q, 65, true);
+    if (deathSound(q)) return;
   } else {
     if (!q.arm && (rand() < 0.56 || q.hp == 1)) {
       q.arm = rand() < 0.5 ? -1 : 1;
       chunkOff(q, false);
     }
     splat(q, 22);
+    if (clips.flesh) return;
   }
   noise(0.195, 0.32, 650);
   tone(85, 0.22, 0.125, 0, 28);
@@ -4802,7 +4829,9 @@ let clips = {},
   lastRoom = 'none',
   lastSpot = { x: 0, z: 0 },
   driveAt = BEDS.drivebyFirst,
-  screamAt = 0;
+  screamAt = 0,
+  goreAt = 0,
+  fallAt = 0;
 /** Decode every clip; each bed starts, silent, as soon as it is ready. */
 function loadClips() {
   for (let [name, bytes] of Object.entries(CLIP_BYTES))
