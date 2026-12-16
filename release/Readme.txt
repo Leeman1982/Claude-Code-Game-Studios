@@ -1,5 +1,5 @@
 DEADSHIRE    /    THE LONG ROAD HOME
-West Mercia    •    31 October 1993    •    Version 0.4
+West Mercia    •    31 October 1993    •    Version 0.5
 Single player    •    Graphic violence, flashing lights and loud sounds
 
 PLAY OFFLINE
@@ -8,18 +8,23 @@ Extract the ZIP and open Deadshire.html in Chrome or Edge on your PC. You can
 also play the HTML file on its own. It needs WebGL 2 and hardware acceleration.
 No installer, server, online account or separate soundtrack is required.
 
-Press Enter to begin and Enter again to put the answerphone down. Click in the
+Press Enter to begin and Enter again to put the car phone down. Click in the
 game to capture the mouse. If capture is blocked, hold and drag to look around.
 F11 switches full screen. Press P to save and pause. Choose Picture to switch
-between 486p with cast shadows and a lighter 300p mode. The Sound levels menu
+between PS1 240p with cast shadows and a lighter 200p mode. The Sound levels menu
 controls music, weather, footsteps, the dead and effects independently.
 
 GET HOME
 
-Your wife Kate and your children Tom and Ellie are at Woodbine Cottage. Follow
-the gold marker or take the road for about 2.85 km. The first car is ahead on
-your left, facing south. Walk to the side of it and press E. Go south through
-Blackthorn and past Greenacre Dairy. Slow down before the Waterworks junction.
+You hit one of the dead on the B-road a kilometre north of Blackthorn and the
+car went into the verge. You climb out hurt. Your wife Kate and your children
+Tom and Ellie are at Woodbine Cottage, about 4.1 km away by road. Follow the
+gold marker or walk south. The road is quiet at first. The dead get thicker
+the closer you get to town, and Blackthorn is as crowded as ever. The wreck
+and the cars near it will not start. Inside Blackthorn the parked cars do:
+several stand in the side streets just inside the north edge, and one waits
+on the main road at the centre, facing south. Walk to the side of one and
+press E. Go south through Blackthorn and past Greenacre Dairy. Slow down before the Waterworks junction.
 Turn left to head east along Barrow Road. Stay left past the parked cars.
 Drive past RAF Barrow. The cottage is on your right. Brake, get out and go in.
 
@@ -41,6 +46,10 @@ Green SALVAGE cases contain boards, food and sometimes first aid. Search with E.
 Each case can be searched once. Talk to locals with E for their one-time gifts.
 Eat with T to restore energy and a little health. Low energy slows recovery.
 Hold Shift to run. Running and repeated swings use stamina.
+
+Most buildings have a staircase to a first floor with a bedroom. About one
+in three has first aid or a tonic on the landing. The dead follow you up, so
+the first floor is not a hiding place. Boarding is done from the ground floor.
 
 Every building has a ground-floor entrance. Stand just inside the front door
 or by either front window. Press B to add a board and V to take one down.
@@ -84,6 +93,8 @@ SAVING AND UPDATING
 
 There is one local save slot. Use the same browser, profile and file location
 to continue. A 0.2 save in the same slot loads with the family story active.
+A 0.3 or 0.4 save loads where you left off, skipping the crash, with the county
+at full numbers and the new outer map open.
 Keeping the old file path matters. A renamed download or a different folder
 may get separate storage. Private browsing, clearing data or blocked browser
 storage can erase progress. The game saves on pause, periodically and at key
@@ -92,9 +103,11 @@ Wandering enemies, temporary effects and timed job encounters reset on reload.
 
 SCOPE AND SOURCE
 
-The map is about 3.46 km per side. The 455 buildings include 26 named radio
-sites and Woodbine. Buildings use repeated furnished ground-floor layouts.
-Upper storeys are scenery. Small props can be walked through. Cars use arcade
+The map is about 4.74 km per side. The 494 buildings include the named radio
+sites, four outlying hamlets and Woodbine. Buildings use repeated furnished
+layouts, and every first floor uses the same bedroom layout. The church, the
+mill, Woodbine and low buildings have no upstairs. Small props can be walked
+through. Cars use arcade
 handling. There is no civilian traffic. Within about 40 m of you the dead
 route round buildings, walls and parked cars to reach you, so a building
 is no longer a safe wall to hide behind. Further out they head straight
@@ -109,6 +122,16 @@ Node.js LTS, open a terminal in the repository root, run npm ci and then
 npm run build. The build writes release/Deadshire.html. It embeds Three.js,
 the fonts and their licence notices. npm test runs the automated checks
 (they need Playwright with Chromium installed).
+
+WHAT CHANGED IN 0.5
+
+The picture looks like a 1990s console game: 240-line resolution, wobbling
+vertices, warping textures, 15-bit colour with dithering and close fog. A new
+opening starts you at a car crash a kilometre north of town, with few dead on
+the road and more as you near Blackthorn. The map is wider, with four hamlets
+past the old edge: Hollin End to the north, Kestrel Green to the east,
+Fenwick to the south and Salter's Cross to the west. You can go upstairs in
+most buildings.
 
 WHAT CHANGED IN 0.4
 

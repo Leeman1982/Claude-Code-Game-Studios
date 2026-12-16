@@ -1,5 +1,7 @@
 import * as T from 'three';
 import { FlowField, rectGrid, NAV } from './nav.js';
+import { placeLabel } from './labels.js';
+import { FLOORS, stairOf, toLocal, toWorld, elevation, stairBlocked, settleLevel } from './floors.js';
 const $ = (id) => document.getElementById(id),
   V = $('view'),
   H = $('hud'),
@@ -582,7 +584,9 @@ seed = worldSeed;
 
 const atlas = new T.CanvasTexture(A);
 atlas.magFilter = T.NearestFilter;
-atlas.minFilter = T.NearestMipmapLinearFilter;
+// PS1 look: no texture filtering and no mipmaps, so distant textures crawl.
+atlas.minFilter = T.NearestFilter;
+atlas.generateMipmaps = false;
 // Local directional shadows. The held item is excluded from the shadow map.
 const depthPass = new T.WebGLRenderTarget(1024, 1024, {
   minFilter: T.NearestFilter,
@@ -658,20 +662,30 @@ const U = {
   target: { value: new T.Vector3() },
   flash: { value: 0 },
   storm: { value: 0 },
+  // PS1 look: vertices snap to the 240p pixel grid (half the render size in
+  // NDC units) and textures map affinely, without perspective correction.
+  snap: { value: new T.Vector2(213, 120) },
+  affine: { value: 1 },
 };
 const mat = new T.ShaderMaterial({
   side: T.DoubleSide,
   uniforms: U,
   vertexShader: `
-attribute vec3 tint;attribute float tileId; varying vec3 loc,viewPos,col;varying vec2 st;varying float tid;
+uniform vec2 snap;
+attribute vec3 tint;attribute float tileId; varying vec3 loc,viewPos,col,stw;varying vec2 st;varying float tid;
 void main(){st=uv;tid=tileId;col=tint;vec4 w=modelMatrix*vec4(position,1.);loc=w.xyz;vec4 v=viewMatrix*w;viewPos=v.xyz;gl_Position=projectionMatrix*v;
-gl_Position.xy=floor(gl_Position.xy/gl_Position.w*vec2(370.,245.)+.5)*gl_Position.w/vec2(370.,245.);}
+gl_Position.xy=floor(gl_Position.xy/gl_Position.w*snap+.5)*gl_Position.w/snap;
+float k=max(gl_Position.w,.05);stw=vec3(uv*k,k);}
 `,
   fragmentShader: `
 uniform sampler2D tex;
 uniform mat4 lightSpace;uniform sampler2D shadeTex;uniform vec3 lightDir;uniform float shadows,indoor;uniform vec4 room,beams;
-uniform vec3 mist,lamp,target;uniform float sun,reach,wet,torch,clock,flash,storm;
-varying vec3 loc,viewPos,col;varying vec2 st;varying float tid;
+uniform vec3 mist,lamp,target;uniform float sun,reach,wet,torch,clock,flash,storm,affine;
+varying vec3 loc,viewPos,col,stw;varying float tid;
+varying vec2 st;
+// 4x4 ordered dither, as the PS1 GPU applied when it cut colour to 15 bits.
+float bayer2(vec2 a){a=floor(a);return fract(a.x*.5+a.y*a.y*.75);}
+float bayer4(vec2 a){return bayer2(a*.5)*.25+bayer2(a);}
 vec4 sampleTile(float i,vec2 uv){
  vec2 base=vec2(mod(i,16.),15.-floor(i/16.));
  vec2 h=(base+.015+.97*fract(uv))/16.;
@@ -688,7 +702,9 @@ void main(){
  skyCol+=(cloud-.48)*(.25+sun*.64)*sky;
  float disk=distance(dir,normalize(vec3(-.25,.265,-1.)));
  skyCol+=vec3(1.,.71,.43)*(1.-wet*.73)*(.2*exp(-disk*6.)+step(disk,.049)*.66);
- gl_FragColor=vec4(skyCol+(noise-.5)*.037+storm*.34,1.);return;}
+ // PS1 look: the fog swallows the sky too, thinning only near the zenith.
+ skyCol=mix(skyCol,mist,.62+.33*(1.-sky));
+ gl_FragColor=vec4(floor((skyCol+storm*.34)*31.+bayer4(gl_FragCoord.xy))/31.,1.);return;}
  vec4 p;vec2 a=abs(loc.xz),m=min(abs(mod(a+32.,64.)-32.)+step(257.,a)*2000.,abs(mod(a+320.,640.)-320.));
  bool town=max(a.x,a.y)<274.;
  if(!town)m=abs(mod(a+320.,640.)-320.);
@@ -705,7 +721,7 @@ void main(){
  }else if(town&&lane<6.65){p=sampleTile(${pave}.,uv*.84);if(lane<4.16)p.rgb+=.13;if(lane>6.)p.rgb*=.80;}
  else{p=sampleTile(${grass}.,uv*.72);p.rgb*=.73+.58*sampleTile(${clouds}.,uv*.045).r;
  if(!town&&lane<5.2)p.rgb*=vec3(1.26,1.1,1.2);}
- }else{p=sampleTile(mod(i,256.),st);if(p.a<.39)discard;}
+ }else{p=sampleTile(mod(i,256.),mix(st,stw.xy/stw.z,affine));if(p.a<.39)discard;}
  vec3 c=p.rgb*col;
  vec3 normal=normalize(cross(dFdx(loc),dFdy(loc)));
  if(dot(normal,dir)>0.)normal=-normal;
@@ -756,7 +772,8 @@ void main(){
  c=max(vec3(0.),(c-.093)*1.092+.087);
  c+=vec3(.033,.019,.003)*(1.-sun)*hot;
  c+=.021*(hash(gl_FragCoord.xy+floor(clock*12.))-.5);
- gl_FragColor=vec4(floor(c*48.+noise)/48.,1.);}
+ // 15-bit colour: 32 levels a channel, ordered dither.
+ gl_FragColor=vec4(floor(c*31.+bayer4(gl_FragCoord.xy))/31.,1.);}
 
 `,
 });
@@ -883,7 +900,8 @@ function segment(x, y, z) {
 box(0, -115, 0, 230, 230, 230, 0xffffff, -2);
 let sky = mesh();
 scene.add(sky);
-const LIMIT = 1730,
+// 0.5: the county reaches 640 m further on every side (3.46 km → 4.74 km).
+const LIMIT = 2370,
   sites = [],
   buildings = [],
   cars = [],
@@ -1038,6 +1056,59 @@ for (let i = -4; i < 4; i++)
 build(1570, 1293, -1, null, 12, 11);
 Object.assign(buildings.at(-1), { home: true, name: 'WOODBINE COTTAGE', t: brick, h: 6.5 });
 
+// 0.5: new ground beyond the 0.4 county. It is generated after everything 0.4
+// built, from its own seed, so 0.4 saves (cars, buildings and sites stored by
+// index) still line up and the rest of the county is unchanged.
+const countySeed = seed;
+seed = 9093;
+/** Hamlets on the new outer crossroads: name, crossroads x and z, kind. */
+const hamlets = [
+  ['HOLLIN END', 0, -1920, 'pub'],
+  ['KESTREL GREEN', 1920, 0, 'farm'],
+  ['FENWICK', 0, 1920, 'lodge'],
+  ['SALTER’S CROSS', -1920, 0, 'pub'],
+];
+for (let [name, cx, cz, kind] of hamlets) {
+  // The named building, with a rest box, sits on the north-east corner.
+  build(cx + 15, cz - 13, 1, site(name, cx + 15, cz - 13, 1, kind, rnd() < 0.5, true), 12);
+  for (let [qx, qz] of [
+    [1, -1],
+    [-1, -1],
+    [1, 1],
+    [-1, 1],
+  ])
+    for (let k = 0; k < 3; k++) {
+      let x = cx + qx * (15 + 13 * k),
+        z = cz + qz * 13;
+      if ((qx > 0 && qz < 0 && k == 0) || rnd() < 0.2) continue;
+      build(x, z, -qz, null, pick([10, 11.7, 9]), pick([10, 11]));
+    }
+  vehicle(cx + 30, cz - 2.45, pi / 2);
+  vehicle(cx - 6.2, cz + 26, pi);
+}
+// The wreck you climb out of, nose-first in the verge of the B-road, 966 m
+// north of the edge of Blackthorn.
+const crash = { x: 1.3, z: -1240, a: 0.18 };
+vehicle(5.15, -1233.5, 0.62);
+Object.assign(cars.at(-1), { wreck: true, roll: 0.14 });
+const wreck = cars.at(-1);
+/** The walk in from the crash: how quiet the road is and how it fills toward town. */
+const INTRO = {
+  /** Health after the crash. */
+  startHp: 78,
+  /** Fewest dead kept around you on the empty B-road. */
+  quietFloor: 3,
+  /** Distance from the edge of Blackthorn over which numbers rise to normal, in metres. */
+  rampDistance: 1000,
+  /** County cars this close to the crash have flat batteries until you reach town, so the walk in is a walk. */
+  flatRadius: 400,
+};
+wreck.stuck = ['Wreck', 'The engine is dead and the bonnet is folded. Walk south to Blackthorn.'];
+for (let c of cars)
+  if (c !== wreck && dist(c, crash) < INTRO.flatRadius)
+    c.stuck = ['Dead car', 'Flat battery. It will not turn over. Walk south to Blackthorn.', true];
+seed = countySeed;
+
 function town(x, z) {
   return max(abs(x), abs(z)) < 274;
 }
@@ -1080,8 +1151,8 @@ for (let w of woods) {
   bin(w.x, w.z, 't', w);
   wall(w.x, w.z, 0.43, 0.43);
 }
-for (let i = -28; i < 28; i++)
-  for (let j = -28; j < 28; j++) {
+for (let i = -38; i < 38; i++)
+  for (let j = -38; j < 38; j++) {
     let x = i * 64,
       z = j * 64;
     bin(x, z, 'g', null);
@@ -1162,8 +1233,34 @@ for (let i = -27; i < 27; i++)
       wall(x, z, 4, 2.26);
     }
   }
+// 0.5: hedges and bales on the new outer ring, from their own seed (see hamlets).
+{
+  let keep = seed;
+  seed = 4211;
+  for (let i = -37; i < 37; i++)
+    for (let j = -37; j < 37; j++) {
+      if (i >= -27 && i < 27 && j >= -27 && j < 27) continue;
+      let x = i * 64 + 32,
+        z = j * 64 + 32;
+      if (
+        forest(x, z) ||
+        max(abs(x - round(x / 640) * 640), abs(z - round(z / 640) * 640)) < 72 ||
+        hamlets.some(([, hx, hz]) => max(abs(x - hx), abs(z - hz)) < 90)
+      )
+        continue;
+      if (rnd() < 0.23) {
+        let a = rnd() < 0.5;
+        bin(x, z, 'hedge', a);
+        wall(x, z, a ? 1.1 : 36, a ? 36 : 1.1);
+      } else if (rnd() < 0.145) {
+        bin(x, z, 'bales');
+        wall(x, z, 4, 2.26);
+      }
+    }
+  seed = keep;
+}
 // Woodbine Cottage, down the lane past RAF Barrow
-const home = buildings.at(-1);
+const home = buildings.find((b) => b.home);
 const localPoint = (b, u, v) => ({ x: b.x + b.s * u, z: b.z + b.s * v });
 const boundary = (b, j) => localPoint(b, j * b.w * 0.265, b.d / 2);
 const roomIndex = new Map();
@@ -1191,6 +1288,21 @@ for (let b of buildings) {
       if (!roomIndex.has(i)) roomIndex.set(i, new Set());
       roomIndex.get(i).add(b);
     }
+}
+// 0.5: upstairs. Every building with a usable upper floor gets a staircase.
+for (let b of buildings) b.stair = stairOf(b);
+// A few upper floors hold a case of their own, from a separate seed so the
+// rest of the county's loot keeps its 0.4 ids.
+{
+  let keep = seed;
+  seed = 5501;
+  for (let b of buildings)
+    if (b.stair && rnd() < 0.3) {
+      // On the landing behind the top step, where you see it as you arrive.
+      let p = toWorld(b, b.stair.side * (b.w / 2 - 0.95), -b.d / 2 + 0.85);
+      Object.assign(addLoot(p.x, p.z, pick(['First aid', 'Tonic', 'Tonic'])), { lvl: 1, ub: b.id });
+    }
+  seed = keep;
 }
 function roomAt(o = P) {
   for (let b of roomIndex.get(area(o.x, o.z)) || [])
@@ -1331,7 +1443,22 @@ function shell(b) {
     box(j * 1.14, 0, f, 0.115, 2.27, 0.36, 0x453528, wood);
   }
   box(0, 2.18, f, 2.36, 0.87, 0.35, 0x523d2d, wood);
-  box(0, 3, 0, w, h - 3, d, tone, t, 2.35);
+  if (b.stair) {
+    // 0.5: a hollow upper storey: four walls, a ceiling and a floor open over the stairs.
+    let st = b.stair,
+      y = 3,
+      k = FLOORS.rise - y,
+      cw = st.x1 - st.x0;
+    for (let j of [-1, 1]) {
+      box(0, y, j * f, w, h - y, 0.3, tone, t, 2.35);
+      box(j * a, y, 0, 0.3, h - y, d, tone, t, 2.35);
+    }
+    box(0, h - 0.22, 0, w, 0.22, d, tone, t, 2.35);
+    box((st.x0 - a) / 2, y, 0, st.x0 + a, k, d, tone, t, 2.35);
+    box((st.x1 + a) / 2, y, 0, a - st.x1, k, d, tone, t, 2.35);
+    box(st.cx, y, (st.zt - f) / 2, cw, k, st.zt + f, tone, t, 2.35);
+    box(st.cx, y, (st.zb + f) / 2, cw, k, f - st.zb, tone, t, 2.35);
+  } else box(0, 3, 0, w, h - 3, d, tone, t, 2.35);
   flat(0, 0.04, 0, w, d, b.shop || b.id % 5 == 2 ? pave : wood, 0xab947d, 4, 3);
   if (b.home) {
     panel(0, 2.24, f + 0.204, 2.16, 0.44, glen + 256);
@@ -1352,7 +1479,8 @@ function dressRoom(b) {
   panel(0, 0.1, -f, w - 0.34, 2.9, paper, 0xe7dfd8, 5, 1.4);
   panel(0, 0.05, -f + 0.017, w - 0.3, 0.81, wood, 0x856c5c, 6, 1);
   box(0, 2.84, -f + 0.04, w - 0.34, 0.14, 0.13, 0x84725b);
-  flat(0, 2.986, 0, w - 0.35, d - 0.35, rough, 0xb1a38e, 4, 4);
+  if (b.stair) upstairs(b, paper, a, f);
+  else flat(0, 2.986, 0, w - 0.35, d - 0.35, rough, 0xb1a38e, 4, 4);
   for (let j of [-1, 1]) {
     let xx = j * a;
     quad([xx, 0.09, -f], [xx, 0.09, f], [xx, 2.96, f], [xx, 2.96, -f], paper, 0xe2d9c9, 5, 1.5);
@@ -1423,6 +1551,65 @@ function dressRoom(b) {
   tube([0, 2.49, -0.7], [0, 2.99, -0.7], 0.011, 0.011, 0x372a21, 0, 4);
   tube([0, 2.24, -0.7], [0, 2.55, -0.7], 0.37, 0.14, 0xe7a360, rough + 256, 9);
   tube([0, 2.19, -0.7], [0, 2.25, -0.7], 0.087, 0.09, 0xffdfa1, 256);
+}
+/**
+ * The staircase, the ground-floor ceiling around its stairwell, and the
+ * furnished upper room. Drawn in dressRoom's local frame (a and f are the
+ * room's inner half-width and half-depth).
+ */
+function upstairs(b, paper, a, f) {
+  let { w, d, h } = b,
+    st = b.stair,
+    up = FLOORS.rise,
+    run = st.zb - st.zt,
+    cw = st.x1 - st.x0,
+    inner = st.side > 0 ? st.x0 : st.x1,
+    // The four pieces of a ceiling or floor round the stairwell, at height y.
+    around = (y, tex, c) => {
+      flat((st.x0 - a) / 2, y, 0, st.x0 + a, 2 * f, tex, c, 2, 4);
+      flat((st.x1 + a) / 2, y, 0, a - st.x1, 2 * f, tex, c, 1, 4);
+      flat(st.cx, y, (st.zt - f) / 2, cw, st.zt + f, tex, c, 1, 2);
+      flat(st.cx, y, (st.zb + f) / 2, cw, f - st.zb, tex, c, 1, 1);
+    };
+  around(2.986, rough, 0xb1a38e);
+  // Fifteen steps, closed underneath on the room side, with a handrail.
+  let n = 15;
+  for (let k = 0; k < n; k++) {
+    let z1 = st.zb - (run * k) / n,
+      z2 = st.zb - (run * (k + 1)) / n,
+      y = (up * (k + 1)) / n;
+    box(st.cx, y - 0.05, (z1 + z2) / 2, cw, 0.05, z1 - z2 + 0.03, 0x8a6a4c, wood);
+    box(st.cx, y - up / n, z1 - 0.015, cw, up / n, 0.03, 0x5e4532, wood);
+    box(inner, 0, (z1 + z2) / 2, 0.06, y, z1 - z2, 0xd8cfc0, paper, 1.5);
+  }
+  tube([inner, 0.95, st.zb], [inner, up + 0.95, st.zt], 0.03, 0.03, 0x4b3221, wood, 5);
+  // Upper room: boards, wallpaper, ceiling, windows, a bed and a wardrobe.
+  around(up + 0.004, wood, 0x9c8068);
+  let top = h - 0.23,
+    wall = top - up;
+  panel(0, up, -f, w - 0.34, wall, paper, 0xd9d0c4, 5, 1.2);
+  panel(0, up, f, -(w - 0.34), wall, paper, 0xd9d0c4, 5, 1.2);
+  for (let j of [-1, 1])
+    quad([j * a, up, -f], [j * a, up, f], [j * a, top, f], [j * a, top, -f], paper, 0xd2c8b9, 5, 1.2);
+  flat(0, top, 0, w - 0.35, d - 0.35, rough, 0xa89a86, 4, 4);
+  for (let j of [-1, 1]) panel(j * w * 0.244, up + 0.62, f - 0.012, -1.3, 1.42, win, 0x9e978c);
+  panel(0, up + 0.62, -f + 0.012, 1.3, 1.42, win, 0x9e978c);
+  // Banister round the stairwell.
+  for (let k = 0; k <= 4; k++) {
+    let z = st.zt + (run * k) / 4;
+    tube([inner, up, z], [inner, up + 0.95, z], 0.035, 0.035, 0x4b3221, wood, 4);
+  }
+  tube([inner, up + 0.95, st.zt], [inner, up + 0.95, st.zb], 0.035, 0.035, 0x4b3221, wood, 4);
+  let bx = -st.side * (a - 0.82),
+    bz = -f + 1.15;
+  box(bx, up, bz, 1.5, 0.34, 2.15, 0x4b3525, wood);
+  box(bx, up + 0.34, bz + 0.03, 1.38, 0.2, 2.02, 0xd3c6ad, textile);
+  box(bx, up + 0.54, bz - 0.8, 1.1, 0.13, 0.42, 0xe8ddc8, textile);
+  if (b.id % 4 == 1) flat(bx, up + 0.555, bz + 0.3, 1.2, 1.3, blood);
+  box(-st.side * (a - 0.33), up, 1.6, 0.62, 2.05, 1.3, 0x5d4330, wood);
+  // A bare bulb on a flex.
+  tube([0, top - 0.35, -0.4], [0, top, -0.4], 0.011, 0.011, 0x372a21, 0, 4);
+  tube([0, top - 0.43, -0.4], [0, top - 0.33, -0.4], 0.06, 0.06, 0xffdfa1, 256);
 }
 const interiors = new Set();
 function nearbyRooms() {
@@ -2258,7 +2445,7 @@ function undead(q, far = false) {
     lag = q.lag ?? 1;
   let c = [0x858373, 0x898579, 0x575e65, 0x876951, 0x566466, 0x917568, 0x5f5144, 0x909388][type],
     tr = q.trouser;
-  let h = height(x, z);
+  let h = height(x, z) + elev(q);
   origin(x, h + 0.041 + (q.crossing && q.lane ? 0.58 * sin(min(1, q.crossing / 1.38) * pi) : 0), z, a);
   flat(0, -0.004, -fall * 0.45, 0.91 + fall * 0.31, 0.96 + fall * 1.52, shadow);
   if (dead) flat(0, 0.025, -0.39, 1.49, 2.26, blood);
@@ -2491,7 +2678,7 @@ function chunkOff(q, head) {
   limbs.push({
     x: q.x,
     z: q.z,
-    y: height(q.x, q.z) + (head ? 1.64 : 1.22),
+    y: height(q.x, q.z) + elev(q) + (head ? 1.64 : 1.22),
     r: a,
     head,
     style: q.hair,
@@ -2505,7 +2692,7 @@ function chunkOff(q, head) {
   limbs = limbs.slice(-48);
 }
 function splat(q, n, heavy = false) {
-  let y = height(q.x, q.z);
+  let y = height(q.x, q.z) + elev(q);
   for (let j = 0; j < n; j++) {
     let a = rand() * pi * 2,
       v = rand() * (heavy ? 4.4 : 2.5);
@@ -2957,12 +3144,12 @@ function acceptStory() {
 }
 function opening() {
   tale(
-    'Leave a message',
-    '“Love, it’s Kate. I’ve got Tom and Ellie in the back room. Someone’s been standing by the gate since four. I think it’s Mr Ellis. We buried him on Tuesday.”\n\nThere’s a long pause. Then she whispers, “Please come home.”',
-    'ANSWERPHONE    /    WOODBINE COTTAGE    /    17:12',
-    'Get home',
+    'The B-road',
+    'Something walked out of the fog and you didn’t brake in time. The car is nose-down in the verge and the engine won’t catch. Whatever you hit is lying in the road.\n\nThe car phone has one message. “Love, it’s Kate. I’ve got Tom and Ellie in the back room. Someone’s been standing by the gate since four. I think it’s Mr Ellis. We buried him on Tuesday.” A long pause. “Please come home.”',
+    'CAR PHONE    /    ONE KILOMETRE NORTH OF BLACKTHORN    /    17:12',
+    'Walk home',
     () => {
-      notify('Head south past the dairy. Turn east at the waterworks.', 6);
+      notify('Walk south into Blackthorn. Then past the dairy to the waterworks.', 7);
       save();
     },
   );
@@ -3105,6 +3292,10 @@ function nearestPort() {
 }
 function board(take = false) {
   if (actionCD > 0) return;
+  if (P.lvl || elev(P) > 0.4) {
+    notify('Board the openings from the ground floor');
+    return;
+  }
   let port = nearestPort();
   if (!port) {
     notify('Stand inside beside a front window or the door');
@@ -3214,6 +3405,8 @@ function restartSiege() {
   P.ammo = s.ammo;
   P.x = home.x;
   P.z = home.z;
+  P.lvl = 0;
+  P.ub = undefined;
   viewYaw = P.a = pi;
   pitch = -0.05;
   for (let j of [-1, 0, 1]) {
@@ -3606,6 +3799,7 @@ function strike() {
 }
 function reachTarget(q, r) {
   if (clearLine(P, q)) return true;
+  if (P.lvl || q.lvl) return false;
   let b = roomAt();
   if (!b) return false;
   let j = cl(round(((q.x - b.x) * b.s) / (b.w * 0.265)), -1, 1),
@@ -3789,10 +3983,11 @@ function gripModel() {
 
 function fresh() {
   P = {
-    x: 0,
-    z: 2.6,
-    a: pi,
-    hp: 100,
+    // 0.5: you start beside the wreck on the B-road, facing south toward Blackthorn.
+    x: crash.x,
+    z: crash.z,
+    a: crash.a,
+    hp: INTRO.startHp,
     stam: 100,
     med: 2,
     ammo: 0,
@@ -3806,7 +4001,8 @@ function fresh() {
     base: 0,
     kills: 0,
     pin: null,
-    version: 3,
+    version: 4,
+    arrived: false,
     chapter: 0,
     planks: {},
     broken: {},
@@ -3868,15 +4064,52 @@ function collision(x, z, r, ignore = null) {
     }
   return false;
 }
+/** The building whose staircase or upper floor a body (or point) is in, if any. */
+function stairHost(o) {
+  if (o.lvl) return buildings[o.ub];
+  let b = roomAt(o);
+  return b?.stair ? b : null;
+}
+/** Height of a body above the ground floor under it (0 downstairs, FLOORS.rise upstairs). */
+function elev(o) {
+  let b = stairHost(o);
+  if (!b) return 0;
+  let [lx, lz] = toLocal(b, o.x, o.z);
+  return elevation(b.stair, o.lvl || 0, lx, lz);
+}
+/** Collision for a body that may be on the stairs or the upper floor. */
+function blocked(o, x, z, r, ignore) {
+  let b = o.lvl ? buildings[o.ub] : roomAt({ x, z }) || roomAt(o);
+  if (b?.stair) {
+    let [ax, az] = toLocal(b, o.x, o.z),
+      [bx, bz] = toLocal(b, x, z);
+    if (stairBlocked(b.stair, b, o.lvl || 0, ax, az, bx, bz, r)) return true;
+    // Upstairs, the ground floor's furniture and door are beneath you.
+    if (o.lvl) return false;
+  }
+  return collision(x, z, r, ignore);
+}
 function travel(o, x, z, r = 0.29, ignore = null) {
   let hit = false;
-  if (!collision(o.x + x, o.z, r, ignore)) o.x += x;
+  if (!blocked(o, o.x + x, o.z, r, ignore)) o.x += x;
   else hit = true;
-  if (!collision(o.x, o.z + z, r, ignore)) o.z += z;
+  if (!blocked(o, o.x, o.z + z, r, ignore)) o.z += z;
   else hit = true;
+  let b = stairHost(o);
+  if (b) {
+    let [lx, lz] = toLocal(b, o.x, o.z),
+      l = settleLevel(b.stair, o.lvl || 0, lx, lz);
+    if (l !== (o.lvl || 0)) {
+      o.lvl = l;
+      o.ub = l ? b.id : undefined;
+    }
+  }
   return hit;
 }
 function clearLine(a, b, ignore = null) {
+  // Floors: nothing passes between levels, and an upper room is one open space.
+  if (abs(elev(a) - elev(b)) > 1.2) return false;
+  if (a.lvl && b.lvl) return a.ub === b.ub;
   let n = dist(a, b) / 0.15;
   for (let i = 1; i < n; i++)
     if (collision(mix(a.x, b.x, i / n), mix(a.z, b.z, i / n), 0.018, ignore)) return false;
@@ -3891,10 +4124,24 @@ function spawnAt(o, lo, hi) {
     if (!collision(x, z, 0.38) && !roomAt({ x, z }) && hypot(x - P.x, z - P.z) > 5) return newDead(x, z);
   }
 }
+/**
+ * How many dead to keep around the player. Until the player first reaches
+ * Blackthorn, the count falls away with distance from the town edge.
+ */
+function wantedDead(x, z) {
+  let wanted = town(x, z) ? 42 : forest(x, z) ? 24 : 17;
+  if (P.arrived) return wanted;
+  let f = cl(1 - (max(abs(x), abs(z)) - 274) / INTRO.rampDistance);
+  return max(INTRO.quietFloor, round(wanted * f * f));
+}
 function populate() {
   zombies = zombies.filter((q) => dist(q, P) < 106 && (q.hp > 0 || q.decay < 40));
   if (assault) return;
-  let wanted = town(P.x, P.z) ? 42 : forest(P.x, P.z) ? 24 : 17;
+  if (!P.arrived && town(P.x, P.z)) {
+    P.arrived = true;
+    notify('Blackthorn   /   The dead are thick in town. Keep moving south.', 5);
+  }
+  let wanted = wantedDead(P.x, P.z);
   for (let j = 0; j < 4 && zombies.length < wanted; j++) spawnAt(P, ride ? 30 : 23, 78);
 }
 function begin(restore = false) {
@@ -3904,15 +4151,21 @@ function begin(restore = false) {
   if (restore && resumeData) {
     let d = JSON.parse(JSON.stringify(resumeData));
     P = { ...P, ...d.P };
-    track = d.P.version === 3 ? d.track : -2;
+    track = d.P.version >= 3 ? d.track : -2;
+    // Saves from before 0.5 began in town: the quiet road is behind them.
+    if (!(d.P.version >= 4)) P.arrived = true;
     weather = d.weather;
     weatherTime = d.weatherTime;
     d.cars.forEach((v, i) => Object.assign(cars[i], v, { v: 0 }));
     ride = cars[d.ride] || null;
   } else {
-    newDead(1.05, -6.8);
-    newDead(-5, -14);
-    newDead(8, -2);
+    // The one you hit, dead in the road in front of the wreck, and one more in the fog.
+    let q = newDead(wreck.x - 2.6, wreck.z + 6.1);
+    q.hp = 0;
+    q.head = true;
+    q.a = 2.2;
+    splat(q, 65, true);
+    newDead(-7, crash.z + 38);
   }
   viewYaw = P.a;
   pitch = -0.04;
@@ -4038,15 +4291,18 @@ function updateJob(dt) {
   }
 }
 function lookForAction() {
-  let special = siteAction();
+  let up = P.lvl || elev(P) > 0.4;
+  let special = !up && siteAction();
   if (special) return special;
   if (ride) return { label: 'Leave car', f: leave };
   let o = goal();
   if (track >= 0 && o && dist(P, o) < 1.75 && !taskTimer && clearLine(P, o))
     return { label: objective(), f: jobAction };
   let opts = [];
-  for (let c of cars)
-    if (dist(c, P) < 3.35 && clearLine(P, c, c))
+  for (let c of up ? [] : cars)
+    if (c.stuck && !(c.stuck[2] && P.arrived) && dist(c, P) < 3.35)
+      opts.push({ d: dist(c, P), label: c.stuck[0], f: () => notify(c.stuck[1], 4) });
+    else if (dist(c, P) < 3.35 && clearLine(P, c, c))
       opts.push({
         d: dist(c, P),
         label: 'Drive',
@@ -4065,7 +4321,7 @@ function lookForAction() {
         },
       });
   for (let l of loot)
-    if (!P.taken.includes(l.id) && dist(l, P) < 1.95 && clearLine(P, l)) {
+    if (!P.taken.includes(l.id) && (l.lvl || 0) == (P.lvl || 0) && dist(l, P) < 1.95 && clearLine(P, l)) {
       let label =
         l.type == 'Rest'
           ? 'Rest 6 hours & save'
@@ -4172,7 +4428,9 @@ function shoot() {
       if (
         d < (gun ? 28 : 2.57) &&
         a < (gun ? 0.091 + 0.36 / d : 0.98) &&
-        (!gun || abs(pitch - atan2(height(q.x, q.z) - height(P.x, P.z) - 0.35, d)) < 0.075 + 0.65 / d) &&
+        (!gun ||
+          abs(pitch - atan2(height(q.x, q.z) + elev(q) - height(P.x, P.z) - elev(P) - 0.35, d)) <
+            0.075 + 0.65 / d) &&
         clearLine(P, q)
       )
         victims.push(q);
@@ -4248,6 +4506,25 @@ function route(q, dt) {
   }
   return q.way;
 }
+/**
+ * Where a chasing body should walk to change floors toward the player, or null
+ * when it is already on the player's floor or not in the player's building.
+ */
+function stairAim(q) {
+  let ql = q.lvl || 0,
+    pl = P.lvl || 0;
+  if (ql && pl && q.ub !== P.ub) return null;
+  let b = ql ? buildings[q.ub] : buildings[P.ub];
+  if (!b?.stair) return null;
+  let st = b.stair,
+    [lx, lz] = toLocal(b, q.x, q.z),
+    on = lx >= st.x0 - 0.1 && lx <= st.x1 + 0.1 && lz >= st.zt && lz <= st.zb;
+  // Level flips halfway up; until off the run keep heading for the far end, or it presses into the stairwell side.
+  if (ql === pl) return on ? toWorld(b, st.cx, pl ? st.zt - 0.7 : st.zb + 0.3) : null;
+  if (!ql && roomAt(q) !== b) return null;
+  if (!ql) return toWorld(b, st.cx, on ? st.zt - 0.7 : st.zb - 0.25);
+  return toWorld(b, st.cx, on ? st.zb + 0.3 : st.zt + 0.2);
+}
 function think(dt) {
   navUpdate(dt);
   for (let q of zombies) {
@@ -4275,7 +4552,7 @@ function think(dt) {
     let chase = q.angry > 0 || q.siege;
     let aim = chase && entryAI(q, dt);
     if (aim?.wait) continue;
-    let target = aim?.aim || (chase && route(q, dt)) || P;
+    let target = (chase && stairAim(q)) || aim?.aim || (chase && !q.lvl && route(q, dt)) || P;
     if (!chase) q.way = null;
     q.a = chase
       ? q.a + cl(wrap(angle(q, target) - q.a), -dt * 2.4, dt * 2.4)
@@ -4294,7 +4571,7 @@ function think(dt) {
       shake = 0.09;
       continue;
     }
-    if (d < (ride ? 2.37 : 1.18) && clearLine(q, P, ride)) {
+    if (d < (ride ? 2.37 : 1.18) && abs(elev(q) - elev(P)) < 1.1 && clearLine(q, P, ride)) {
       if (!ride || abs(ride.v) < 2) {
         if (!q.bite && hurt <= 0) q.bite = 0.66;
         if (q.bite > 0.26 && q.bite < 0.42) harm(ride ? 6 : 13);
@@ -4776,6 +5053,8 @@ function respawn() {
   ride = null;
   P.x = b.x;
   P.z = b.z;
+  P.lvl = 0;
+  P.ub = undefined;
   P.hp = 100;
   P.stam = 100;
   P.med = max(1, P.med);
@@ -4947,9 +5226,10 @@ function drawWorld(title) {
     evening = 1 - abs(day - 0.5) * 2;
   let deep = forest(P.x, P.z) && !town(P.x, P.z),
     fog = weather == 2 ? 0.56 : weather == 3 ? 0.69 : weather == 1 ? 0.79 : 1;
+  // PS1 look: close fog hides the edge of the world, as in Silent Hill.
   let radius = title
-    ? 106
-    : (town(P.x, P.z) ? 110 : deep ? 121 : 164) * fog * (deep ? 0.44 + 0.56 * day : 0.65 + 0.35 * day);
+    ? 62
+    : (town(P.x, P.z) ? 58 : deep ? 46 : 78) * fog * (deep ? 0.6 + 0.4 * day : 0.75 + 0.25 * day);
   let w = title ? 0.59 : wet;
   U.sun.value = day * (1 - w * 0.22);
   U.clock.value = clock + menuTime;
@@ -4976,7 +5256,7 @@ function drawWorld(title) {
   } else {
     cam.position.set(
       P.x,
-      height(P.x, P.z) + 1.59 + (walking ? 0.038 * sin(step * 2) : 0.006 * sin(clock * 2.1)),
+      height(P.x, P.z) + elev(P) + 1.59 + (walking ? 0.038 * sin(step * 2) : 0.006 * sin(clock * 2.1)),
       P.z,
     );
     cam.rotation.set(
@@ -5057,7 +5337,7 @@ function drawWorld(title) {
     }
     for (let l of loot) {
       if (P.taken.includes(l.id) || dist(l, P) > 49) continue;
-      origin(l.x, height(l.x, l.z) + 0.08, l.z, l.site?.s < 0 ? pi : 0);
+      origin(l.x, height(l.x, l.z) + elev(l) + 0.08, l.z, l.site?.s < 0 ? pi : 0);
       let r = l.type == 'Rest',
         g = l.type == 'Armoury';
       box(0, 0, 0, r ? 1.2 : 0.65, g ? 1.53 : 0.51, 0.54, r ? 0x4c644e : g ? 0x384044 : 0xa24332, rough);
@@ -5080,8 +5360,9 @@ function drawWorld(title) {
 }
 function resize() {
   let a = innerWidth / innerHeight,
-    h = quality ? 486 : 300;
+    h = quality ? 240 : 200;
   R.setSize(round(h * a), h, false);
+  U.snap.value.set(round(h * a) / 2, h / 2);
   cam.aspect = a;
   cam.updateProjectionMatrix();
   H.height = 720;
@@ -5364,7 +5645,7 @@ function otherMenu() {
       ['Controls', () => (mode = 'guide')],
       [mute ? 'Sound levels / muted' : 'Sound levels', () => (mode = 'mix')],
       [
-        'Picture  /  ' + (quality ? '486p' : '300p'),
+        'Picture  /  ' + (quality ? 'PS1 240p + shadows' : 'Fast 200p'),
         () => {
           quality = 1 - quality;
           resize();
@@ -5533,9 +5814,11 @@ function playerArrow(x, y, a, r = 9) {
   );
   G.restore();
 }
+/** County map width in metres: the whole county plus a small margin. */
+const MAPW = 2 * LIMIT + 20;
 let maps = [];
 function prepareMaps() {
-  for (let width of [3480, 568]) {
+  for (let width of [MAPW, 568]) {
     let cv = document.createElement('canvas');
     cv.width = cv.height = 1040;
     let g = cv.getContext('2d'),
@@ -5545,8 +5828,8 @@ function prepareMaps() {
     g.translate(520, 520);
     g.scale(s, s);
     if (width > 1000)
-      for (let x = -1740; x < 1740; x += 16)
-        for (let z = -1740; z < 1740; z += 16) {
+      for (let x = -MAPW / 2; x < MAPW / 2; x += 16)
+        for (let z = -MAPW / 2; z < MAPW / 2; z += 16) {
           g.fillStyle = forest(x, z) ? '#293e32' : height(x, z) > 12 ? '#55503a' : '#484838';
           g.fillRect(x, z, 17, 17);
         }
@@ -5557,9 +5840,9 @@ function prepareMaps() {
       g.fillRect(i * 64 - 4, -272, 8, 544);
       g.fillRect(-272, i * 64 - 4, 544, 8);
     }
-    for (let i = -2; i <= 2; i++) {
-      g.fillRect(i * 640 - 5, -1740, 10, 3480);
-      g.fillRect(-1740, i * 640 - 5, 3480, 10);
+    for (let i = -3; i <= 3; i++) {
+      g.fillRect(i * 640 - 5, -MAPW / 2, 10, MAPW);
+      g.fillRect(-MAPW / 2, i * 640 - 5, MAPW, 10);
     }
     for (let b of buildings) {
       g.fillStyle = b.site ? '#d6b675' : '#302c2b';
@@ -5575,7 +5858,7 @@ function chart() {
     v = 186,
     X = u + d / 2,
     Z = v + d / 2,
-    s = d / (mapZoom ? 568 : 3480),
+    s = d / (mapZoom ? 568 : MAPW),
     o = goal();
   G.drawImage(maps[mapZoom], u, v, d, d);
   buttons.push({
@@ -5588,11 +5871,27 @@ function chart() {
       play();
     },
   });
+  // County labels avoid each other, the dots, BLACKTHORN and HOME; the town view keeps its fixed layout.
+  let taken = [
+    [X - 50, Z - 57, 100, 16],
+    [X + home.x * s - 20, Z + home.z * s + 11, 40, 14],
+    [X + home.x * s - 6, Z + home.z * s - 6, 12, 12],
+  ];
+  for (let b of sites) if (!mapZoom && !town(b.x, b.z)) taken.push([X + b.x * s - 5, Z + b.z * s - 5, 10, 10]);
   for (let b of sites) {
     if (mapZoom != +town(b.x, b.z)) continue;
     let a = X + b.x * s,
       z = Z + b.z * s;
     disc(a, z, 5, b == o ? amber : b.safe ? '#84eac5' : paper);
+    if (!mapZoom) {
+      G.font = '11px ' + mono;
+      let wide = min(109, G.measureText(b.name).width),
+        // 0.4's side as the first try: names west of -200 read rightward, the rest leftward.
+        // The 7 px gap clears the 5 px dot, so a site's own dot never blocks its label.
+        at = placeLabel(taken, a, z, wide, 12, 7, [u, v, d, d], b.x < -200 ? 'right' : 'left');
+      txt(b.name, at.x, at.y, 11, paper, mono, at.align, 109);
+      continue;
+    }
     let align = mapZoom
       ? b.x < 0
         ? 'right'
@@ -5623,7 +5922,8 @@ function chart() {
     if (track === -2)
       path(
         [
-          [X, Z],
+          // From you when you are still on the road north of town, as at the start.
+          [X, Z + min(0, P.z) * s],
           [X, Z + 1280 * s],
           [px, Z + 1280 * s],
           [px, pz],
@@ -5664,7 +5964,7 @@ function mini() {
   G.clip();
   fill(x - r, y - r, r * 2, r * 2, '#27251c');
   let k = town(P.x, P.z) ? 1 : 0,
-    w = (k ? 568 : 3480) * s;
+    w = (k ? 568 : MAPW) * s;
   G.globalAlpha = 0.87;
   G.drawImage(maps[k], x - w / 2 - P.x * s, y - w / 2 - P.z * s, w, w);
   G.globalAlpha = 1;
