@@ -24,6 +24,9 @@ OUT = ROOT / 'assets' / 'audio' / 'sfx'
 
 # name: (file name fragment, kind, start s, end s or None, target RMS dBFS, crossfade s, kbps[, fade in s, fade out s])
 # kind 'shot' is trimmed to its sound with short fades; 'loop' gets an equal-power crossfade.
+# kind 'steps' (0.6.2): start is a list of footfall times and end the slot length; each
+# footfall is cut, levelled and faded into its own slot, and the slots are packed into
+# one file, so the game plays slot i with start(at, i * slot, slot).
 CLIPS = {
     'click': ('Button_click_on', 'shot', 0, None, -20, 0, 40),
     'press': ('Button_press_1', 'shot', 0, None, -20, 0, 40),
@@ -63,7 +66,24 @@ CLIPS = {
     'horde': ('Demon_zombie_ambiance', 'loop', 0.3, 8.95, -20, 1.2, 40),
     'dread': ('Creepy_background', 'loop', 0, 64.0, -22, 3.0, 32),
     'horror': ('horror-background-atmosphere', 'loop', 5.0, 58.0, -22, 3.0, 32),
+    # 0.6.2 footsteps, footfall times found by onset peaks (Pixabay, see CREDITS.md).
+    'stepwood': ('footsteps-in-a-hallway', 'steps', [0.70, 1.94, 3.12, 4.25, 5.40, 5.87, 7.69, 8.06], 0.42, -20, 0, 40),
+    'stephard': ('concrete-footsteps-1', 'steps', [0.32, 1.07, 1.65, 2.69, 3.19, 4.14, 4.59, 6.09], 0.34, -20, 0, 40),
+    'stepsoft': ('footsteps-on-the-nature-trail', 'steps', [0.10, 0.67, 1.18, 1.76, 2.31, 3.06, 4.18, 4.66, 5.71, 6.47], 0.4, -20, 0, 40),
+    'steprun': ('footsteps-running-away', 'steps', [0.12, 0.40, 0.66, 0.92, 1.22, 1.50], 0.26, -19, 0, 40),
 }
+
+
+def steps(x, onsets, slot):
+    """Each footfall from 15 ms before its onset, levelled and faded, in a slot of its own."""
+    n = int(slot * RATE)
+    out = []
+    for t in onsets:
+        a = max(0, int((t - 0.015) * RATE))
+        y = x[a : a + n]
+        y = np.pad(y, (0, n - len(y)))
+        out.append(fades(level(y, -20), 0.003, slot * 0.35))
+    return np.concatenate(out)
 
 
 def decode(path):
@@ -131,6 +151,13 @@ def main():
         if not found:
             sys.exit(f'no file matching {frag!r} in {src}')
         x = decode(found[0])
+        if kind == 'steps':
+            x = steps(x, start, end) * 10 ** ((target + 20) / 20)
+            encode(x, OUT / f'{name}.opus', kbps)
+            manifest[name] = {'samples': len(x), 'rate': RATE, 'loop': False, 'slot': end, 'count': len(start),
+                              'source': found[0].name.split('-', 1)[-1]}
+            print(f'{name:9s} {len(start)} steps  {(OUT / f"{name}.opus").stat().st_size / 1024:6.1f} KB  <- {manifest[name]["source"]}')
+            continue
         x = x[int(start * RATE) : int(end * RATE) if end else len(x)]
         if kind == 'shot':
             a, b = active(x)

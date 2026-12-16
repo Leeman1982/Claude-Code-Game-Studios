@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { FlowField, rectGrid, NAV } from './nav.js';
 import { placeLabel } from './labels.js';
-import { SFX, BEDS, BED_NAMES, bedLevels, BLOWS, blowClips } from './sounds.js';
+import { SFX, BEDS, BED_NAMES, bedLevels, BLOWS, blowClips, stepPick } from './sounds.js';
 import { CLIP_BYTES, CLIP_INFO } from './sfx-data.js';
 import { FLOORS, upperRoom, stairOf, toLocal, toWorld, elevation, stairBlocked, settleLevel } from './floors.js';
 const $ = (id) => document.getElementById(id),
@@ -4831,7 +4831,8 @@ let clips = {},
   driveAt = BEDS.drivebyFirst,
   screamAt = 0,
   goreAt = 0,
-  fallAt = 0;
+  fallAt = 0,
+  lastStep = {};
 /** Decode every clip; each bed starts, silent, as soon as it is ready. */
 function loadClips() {
   for (let [name, bytes] of Object.entries(CLIP_BYTES))
@@ -4864,7 +4865,11 @@ function startBed(name) {
  *   pan, and optionally sweep to another pan over the clip; lowpass in Hz muffles it
  * @returns {boolean} false if the clip is not ready
  */
-function sfx(name, { vol = 1, pan = 0, sweep, rate = 1, lowpass = 0, delay = 0 } = {}) {
+/**
+ * Play a recorded clip. `slot` plays one footfall of a packed footstep clip
+ * (tools/prep-sfx.py 'steps'). Returns false if the clip is not loaded.
+ */
+function sfx(name, { vol = 1, pan = 0, sweep, rate = 1, lowpass = 0, delay = 0, slot = -1 } = {}) {
   if (!AC || !clips[name]) return false;
   let at = AC.currentTime + delay,
     s = AC.createBufferSource(),
@@ -4884,7 +4889,9 @@ function sfx(name, { vol = 1, pan = 0, sweep, rate = 1, lowpass = 0, delay = 0 }
   s.buffer = clips[name];
   s.playbackRate.value = rate;
   s.connect(gain(SFX[name].gain * vol, dest));
-  s.start(at);
+  let len = CLIP_INFO[name]?.slot;
+  if (slot >= 0 && len) s.start(at, slot * len, len);
+  else s.start(at);
   return true;
 }
 /** Distance to the nearest lit hearth among the furnished rooms, counting walls and floors as extra distance. */
@@ -5008,6 +5015,10 @@ function foot(at, ground, running, pan, scale = 1, drag = false) {
   let v = scale * (0.82 + 0.29 * rand()) * (running ? 1.24 : 1),
     p = 0.92 + 0.16 * rand(),
     bus = drag ? 'Dead' : 'Footsteps';
+  if (!drag && stepClip(at, ground, running, pan, v)) {
+    if (road && wet > 0.08) burst(at + 0.036, 0.31, 0.23 * v * wet, 3500, pan, bus, 0.95, 0.025);
+    return;
+  }
   let hz = wood ? 111 : stone ? 154 : road ? 127 : 80;
   pitchVoice(at, hz * p, hz * 0.52, 0.152, v * (wood ? 0.17 : 0.113), pan, bus, 'sine', 0.004);
   burst(at, 0.16, 0.79 * v, (stone ? 605 : wood ? 340 : road ? 480 : 245) * p, pan, bus, 0.72, 0.003);
@@ -5042,6 +5053,15 @@ function foot(at, ground, running, pan, scale = 1, drag = false) {
     for (let j = 0; j < 5; j++)
       burst(scuff + rand() * 0.084, 0.045, 0.08 * wet * v, 1700 + rand() * 4200, pan, bus, 1.3, 0.002);
   }
+}
+/** One recorded footfall of yours (STEPS in src/sounds.js); false if the clips are not loaded. */
+function stepClip(at, ground, running, pan, v) {
+  let probe = stepPick(ground, running, 1, -1, 0).clip,
+    info = CLIP_INFO[probe];
+  if (!clips[probe] || !info) return false;
+  let p = stepPick(ground, running, info.count, lastStep[probe] ?? -1, rand());
+  lastStep[p.clip] = p.slot;
+  return sfx(p.clip, { slot: p.slot, rate: p.rate, vol: p.vol * v, pan, delay: max(0, at - AC.currentTime) });
 }
 const panTo = (q) => -sin(angle(P, q) - viewYaw);
 function deadStep(q, d) {

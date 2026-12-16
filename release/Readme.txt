@@ -1,5 +1,5 @@
 DEADSHIRE    /    THE LONG ROAD HOME
-West Mercia    •    31 October 1993    •    Version 0.6.1
+West Mercia    •    31 October 1993    •    Version 0.6.2
 Single player    •    Graphic violence, flashing lights and loud sounds
 
 PLAY OFFLINE
@@ -126,6 +126,14 @@ Node.js LTS, open a terminal in the repository root, run npm ci and then
 npm run build. The build writes release/Deadshire.html. It embeds Three.js,
 the fonts and their licence notices. npm test runs the automated checks
 (they need Playwright with Chromium installed).
+
+WHAT CHANGED IN 0.6.2
+
+Your footsteps are recorded now: boards in houses and the pub, hard heels on
+roads and shop tiles, soft steps on grass and through the woods, and a
+quicker running step on hard ground. Each step picks one of several real
+footfalls and never the same one twice in a row. The dead's shuffling is
+still synthesised, so you can tell their feet from yours.
 
 WHAT CHANGED IN 0.6.1
 

@@ -9,16 +9,16 @@ async function withSound(seed) {
   await newGame(g.ev);
   await g.ev(`(() => { initSound(); globalThis.played = []; const real = sfx;
     sfx = (n, o) => (played.push(n), real(n, o)); return 1; })()`);
-  await g.page.waitForFunction(() => globalThis.__DS.ev('Object.keys(clips).length') >= 33, null, { timeout: 20000 });
+  await g.page.waitForFunction(() => globalThis.__DS.ev('Object.keys(clips).length') >= 37, null, { timeout: 20000 });
   return g;
 }
 
-test('all 33 recorded clips decode and the seven beds start', async () => {
+test('all 37 recorded clips decode and the seven beds start', async () => {
   const g = await withSound(61);
   try {
     const r = await g.ev(`({ clips: Object.keys(clips).sort(), beds: Object.keys(beds).sort(),
       each: Object.keys(CLIP_BYTES).filter((n) => !sfx(n, { vol: 0 })) })`);
-    assert.equal(r.clips.length, 33);
+    assert.equal(r.clips.length, 37);
     assert.deepEqual(r.beds, ['crickets', 'dread', 'drizzle', 'fire', 'horde', 'horror', 'rain']);
     assert.deepEqual(r.each, [], 'every clip plays');
     assert.deepEqual(g.errors, []);
@@ -54,6 +54,13 @@ test('game events play their clips', async () => {
     // A kill that takes the head: gore, then the body falls.
     const kill = await played(`let q = newDead(P.x, P.z + 1.5); zombies = [q]; goreAt = fallAt = 0; hit(q, 3)`);
     assert.deepEqual(kill, ['gore', 'fall']);
+    // Your footsteps are recorded, by ground; the dead's stay synthesised.
+    assert.deepEqual(await played(`foot(AC.currentTime, 'boards', false, 0)`), ['stepwood']);
+    assert.deepEqual(await played(`foot(AC.currentTime, 'grass', false, 0)`), ['stepsoft']);
+    assert.deepEqual(await played(`foot(AC.currentTime, 'road', true, 0)`), ['steprun']);
+    assert.deepEqual(await played(`foot(AC.currentTime, 'road', false, 0, 0.5, true)`), []);
+    const walk = await played(`zombies = []; keys.KeyW = 1; for (let i = 0; i < 150; i++) update(0.02); keys = {}`);
+    assert.ok(walk.filter((n) => n.startsWith('step')).length >= 3, 'steps while walking: ' + walk);
     assert.deepEqual(await played(`hurt = 0; P.hp = 5; harm(20)`), ['death']);
     assert.deepEqual(g.errors, []);
   } finally {

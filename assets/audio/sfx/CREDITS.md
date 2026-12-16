@@ -38,7 +38,7 @@ any clip whose terms do not allow a public release.
 
 Not used: Buzz Saw, Eye Poke (dropped in 0.6.1 for the Pixabay melee clips).
 
-## Pixabay (added 0.6.1)
+## Pixabay (added 0.6.1 and 0.6.2)
 
 Pixabay's Content License allows use in a game without attribution, but not
 redistribution of a file on its own or unaltered [check the current licence
@@ -56,3 +56,7 @@ in the downloaded file names; credit is given anyway.
 | flesh | flesh-impact-266316 | u_xjrmmgxfru |
 | stab, slash | sword-stab-flesh-demo-310504 | olivia_parker |
 | gore | htf-head-or-body-rips-apart-481466 | ragecore29 |
+| stepwood | footsteps-in-a-hallway-47842 (8 footfalls) | freesound_community |
+| stephard | concrete-footsteps-1-6265 (8 footfalls) | freesound_community |
+| stepsoft | footsteps-on-the-nature-trail-419017 (10 footfalls) | dragon-studio |
+| steprun | footsteps-running-away-fading-2-103763 (6 footfalls) | freesound_community |

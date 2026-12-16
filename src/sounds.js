@@ -22,6 +22,10 @@ export const SFX = {
   deep3: { bus: 'Effects', gain: 0.85 },
   fall: { bus: 'Effects', gain: 0.6 },
   gore: { bus: 'Effects', gain: 0.7 },
+  stepwood: { bus: 'Footsteps', gain: 0.55 },
+  stephard: { bus: 'Footsteps', gain: 0.5 },
+  stepsoft: { bus: 'Footsteps', gain: 0.55 },
+  steprun: { bus: 'Footsteps', gain: 0.5 },
   bite: { bus: 'Effects', gain: 0.85 },
   gun: { bus: 'Effects', gain: 0.95 },
   keys: { bus: 'Effects', gain: 0.6 },
@@ -109,6 +113,53 @@ export const BLOWS = {
   /** At most one body fall this often (s), so a double kill is not doubled. */
   fallGap: 0.3,
 };
+
+/**
+ * Your footsteps (0.6.2). Each clip packs several single footfalls; one is
+ * picked at random per step, never the same twice running. The dead's
+ * shuffling stays synthesised so you can tell them from yourself.
+ */
+export const STEPS = {
+  /** Ground (from surface() in src/main.js) to the walking clip, its rate and volume. */
+  walk: {
+    boards: { clip: 'stepwood', rate: 1.0, vol: 1 },
+    tile: { clip: 'stephard', rate: 1.12, vol: 0.9 },
+    road: { clip: 'stephard', rate: 0.95, vol: 1 },
+    grass: { clip: 'stepsoft', rate: 1.0, vol: 0.85 },
+    leaves: { clip: 'stepsoft', rate: 0.9, vol: 1 },
+  },
+  /** Running on hard ground uses the running clip; on soft ground the walking one (foot() already plays running steps louder). */
+  run: { hard: ['road', 'tile', 'boards'], clip: 'steprun', rate: 1.0, vol: 1 },
+  /** Random pitch either side per step. */
+  spread: 0.05,
+};
+
+/**
+ * Which recorded footfall to play.
+ * @param {string} ground 'boards' | 'tile' | 'road' | 'grass' | 'leaves'
+ * @param {boolean} running
+ * @param {number} count footfalls in the clip
+ * @param {number} last the footfall played last time (-1 for none)
+ * @param {number} r a random number in [0, 1)
+ * @param {typeof STEPS} [k]
+ * @returns {{clip: string, slot: number, rate: number, vol: number}}
+ */
+export function stepPick(ground, running, count, last, r, k = STEPS) {
+  const w = k.walk[ground] ?? k.walk.grass;
+  const hard = running && k.run.hard.includes(ground);
+  const clip = hard ? k.run.clip : w.clip;
+  // Never repeat the last footfall: pick among the other count - 1.
+  let slot;
+  if (count < 2) slot = 0;
+  else if (last < 0) slot = Math.floor(r * count);
+  else {
+    slot = Math.floor(r * (count - 1));
+    if (slot >= last) slot += 1;
+  }
+  const rate = (hard ? k.run.rate : w.rate) * (1 - k.spread + 2 * k.spread * r);
+  const vol = hard ? k.run.vol : w.vol;
+  return { clip, slot, rate, vol };
+}
 
 /**
  * The clips for one melee blow.

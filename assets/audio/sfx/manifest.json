@@ -196,5 +196,37 @@
     "rate": 48000,
     "loop": true,
     "source": "universfield-horror-background-atmosphere-156462.mp3"
+  },
+  "stepwood": {
+    "samples": 161280,
+    "rate": 48000,
+    "loop": false,
+    "slot": 0.42,
+    "count": 8,
+    "source": "freesound_community-footsteps-in-a-hallway-47842.mp3"
+  },
+  "stephard": {
+    "samples": 130560,
+    "rate": 48000,
+    "loop": false,
+    "slot": 0.34,
+    "count": 8,
+    "source": "freesound_community-concrete-footsteps-1-6265.mp3"
+  },
+  "stepsoft": {
+    "samples": 192000,
+    "rate": 48000,
+    "loop": false,
+    "slot": 0.4,
+    "count": 10,
+    "source": "dragon-studio-footsteps-on-the-nature-trail-419017.mp3"
+  },
+  "steprun": {
+    "samples": 74880,
+    "rate": 48000,
+    "loop": false,
+    "slot": 0.26,
+    "count": 6,
+    "source": "freesound_community-footsteps-running-away-fading-2-103763.mp3"
   }
 }

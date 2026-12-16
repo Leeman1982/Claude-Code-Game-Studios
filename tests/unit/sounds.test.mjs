@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bedLevels, BEDS, SFX, BED_NAMES, BLOWS, blowClips } from '../../src/sounds.js';
+import { bedLevels, BEDS, SFX, BED_NAMES, BLOWS, blowClips, STEPS, stepPick } from '../../src/sounds.js';
 
 // A dry afternoon on an empty road in the country, unless a test says otherwise.
 const scene = (o = {}) => ({ night: false, indoor: false, town: false, wet: 0, dead: [], fire: Infinity, hp: 100, ...o });
@@ -86,4 +86,28 @@ test('blades cut and blunt tools thud: the machete never plays a punch, the bat 
     assert.ok(blowClips(0, r).clip.startsWith('deep'));
   }
   assert.notEqual(blowClips(2, 0.1).clip, blowClips(2, 0.9).clip, 'blade alternates');
+});
+
+test('each ground plays its own footstep clip, and running on hard ground the running clip', () => {
+  assert.equal(stepPick('boards', false, 8, -1, 0.5).clip, 'stepwood');
+  assert.equal(stepPick('road', false, 8, -1, 0.5).clip, 'stephard');
+  assert.equal(stepPick('grass', false, 10, -1, 0.5).clip, 'stepsoft');
+  assert.equal(stepPick('road', true, 6, -1, 0.5).clip, 'steprun');
+  assert.equal(stepPick('leaves', true, 10, -1, 0.5).clip, 'stepsoft', 'no running clip on soft ground');
+  for (const g of Object.keys(STEPS.walk)) assert.ok(SFX[STEPS.walk[g].clip].bus == 'Footsteps', g);
+});
+
+test('a footfall never repeats the one before it, and every footfall can be picked', () => {
+  for (let last = 0; last < 8; last++)
+    for (let i = 0; i < 100; i++) {
+      const s = stepPick('road', false, 8, last, i / 100).slot;
+      assert.notEqual(s, last);
+      assert.ok(s >= 0 && s < 8);
+    }
+  const seen = new Set();
+  for (let i = 0; i < 100; i++) seen.add(stepPick('road', false, 8, -1, i / 100).slot);
+  assert.equal(seen.size, 8, 'with no last step, any of the 8');
+  const after = new Set();
+  for (let i = 0; i < 100; i++) after.add(stepPick('road', false, 8, 0, i / 100).slot);
+  assert.deepEqual([...after].sort(), [1, 2, 3, 4, 5, 6, 7], 'after slot 0, every other slot');
 });

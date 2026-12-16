@@ -16,6 +16,10 @@ import deep1 from '../assets/audio/sfx/deep1.opus';
 import deep2 from '../assets/audio/sfx/deep2.opus';
 import deep3 from '../assets/audio/sfx/deep3.opus';
 import fall from '../assets/audio/sfx/fall.opus';
+import stepwood from '../assets/audio/sfx/stepwood.opus';
+import stephard from '../assets/audio/sfx/stephard.opus';
+import stepsoft from '../assets/audio/sfx/stepsoft.opus';
+import steprun from '../assets/audio/sfx/steprun.opus';
 import gore from '../assets/audio/sfx/gore.opus';
 import bite from '../assets/audio/sfx/bite.opus';
 import gun from '../assets/audio/sfx/gun.opus';
@@ -37,6 +41,6 @@ import horror from '../assets/audio/sfx/horror.opus';
 import manifest from '../assets/audio/sfx/manifest.json';
 
 /** Encoded bytes of each clip. */
-export const CLIP_BYTES = { click, press, crack, smash, door, death, punch, flesh, stab, slash, thud, deep1, deep2, deep3, fall, gore, bite, gun, keys, slurp, scream, groan, moan, alarm, thunder, driveby, fire, crickets, drizzle, rain, horde, dread, horror };
+export const CLIP_BYTES = { click, press, crack, smash, door, death, punch, flesh, stab, slash, thud, deep1, deep2, deep3, fall, gore, stepwood, stephard, stepsoft, steprun, bite, gun, keys, slurp, scream, groan, moan, alarm, thunder, driveby, fire, crickets, drizzle, rain, horde, dread, horror };
 /** Exact length and loop flag of each clip, from tools/prep-sfx.py. */
 export const CLIP_INFO = manifest;
