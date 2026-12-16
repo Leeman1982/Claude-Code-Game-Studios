@@ -1,5 +1,5 @@
 DEADSHIRE    /    THE LONG ROAD HOME
-West Mercia    •    31 October 1993    •    Version 0.5
+West Mercia    •    31 October 1993    •    Version 0.5.1
 Single player    •    Graphic violence, flashing lights and loud sounds
 
 PLAY OFFLINE
@@ -47,8 +47,9 @@ Each case can be searched once. Talk to locals with E for their one-time gifts.
 Eat with T to restore energy and a little health. Low energy slows recovery.
 Hold Shift to run. Running and repeated swings use stamina.
 
-Most buildings have a staircase to a first floor with a bedroom. About one
-in three has first aid or a tonic on the landing. The dead follow you up, so
+Most buildings have a staircase to a first floor: a bedroom, a children's
+room, a bathroom, a box room or a study. About one in three has first aid or
+a tonic on the landing. The dead follow you up, so
 the first floor is not a hiding place. Boarding is done from the ground floor.
 
 Every building has a ground-floor entrance. Stand just inside the front door
@@ -105,7 +106,7 @@ SCOPE AND SOURCE
 
 The map is about 4.74 km per side. The 494 buildings include the named radio
 sites, four outlying hamlets and Woodbine. Buildings use repeated furnished
-layouts, and every first floor uses the same bedroom layout. The church, the
+layouts. First floors use five layouts that repeat across the county. The church, the
 mill, Woodbine and low buildings have no upstairs. Small props can be walked
 through. Cars use arcade
 handling. There is no civilian traffic. Within about 40 m of you the dead
@@ -122,6 +123,13 @@ Node.js LTS, open a terminal in the repository root, run npm ci and then
 npm run build. The build writes release/Deadshire.html. It embeds Three.js,
 the fonts and their licence notices. npm test runs the automated checks
 (they need Playwright with Chromium installed).
+
+WHAT CHANGED IN 0.5.1
+
+First floors have five layouts instead of one: bedroom, children's room,
+bathroom, box room and study. Upstairs floors no longer flicker where the
+floorboards met the building's structure, and the boards run on without a
+visible join.
 
 WHAT CHANGED IN 0.5
 

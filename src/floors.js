@@ -121,3 +121,20 @@ export function settleLevel(st, lvl, lx, lz) {
   if (t < 0) return lvl;
   return t >= 0.5 ? 1 : 0;
 }
+
+/**
+ * First-floor layouts. Each building draws one by id, so the same house always
+ * has the same room; a name listed twice is twice as likely.
+ */
+export const UPPER_ROOMS = ['bedroom', 'bedroom', 'nursery', 'bathroom', 'boxroom', 'study'];
+
+/**
+ * The layout of a building's first floor. A hash of the id, not its parity,
+ * because the stair side already follows the id's parity.
+ * @param {{id: number}} b building
+ * @param {string[]} rooms the layouts to draw from
+ * @returns {string}
+ */
+export function upperRoom(b, rooms = UPPER_ROOMS) {
+  return rooms[(Math.imul(b.id + 1, 2654435761) >>> 16) % rooms.length];
+}

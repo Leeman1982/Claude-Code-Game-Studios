@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { FlowField, rectGrid, NAV } from './nav.js';
 import { placeLabel } from './labels.js';
-import { FLOORS, stairOf, toLocal, toWorld, elevation, stairBlocked, settleLevel } from './floors.js';
+import { FLOORS, upperRoom, stairOf, toLocal, toWorld, elevation, stairBlocked, settleLevel } from './floors.js';
 const $ = (id) => document.getElementById(id),
   V = $('view'),
   H = $('hud'),
@@ -821,6 +821,35 @@ function quad(a, b, c, d, t = 0, h = 0xffffff, u = 1, v = 1, k = 1) {
 function panel(x, y, z, w, h, t, c = 0xffffff, u = 1, v = 1) {
   quad([x - w / 2, y, z], [x + w / 2, y, z], [x + w / 2, y + h, z], [x - w / 2, y + h, z], t, c, u, v);
 }
+/**
+ * A level surface from (x0, z0) to (x1, z1) at height y, cut on a fixed grid
+ * with texture coordinates taken from position, so pieces that meet line up
+ * and the affine texture warp stays small near the camera, as PS1 games did
+ * by subdividing floors.
+ * @param {number} cell grid size in metres
+ * @param {number} repeat metres per texture repeat
+ */
+function floorCells(x0, x1, z0, z1, y, t, h = 0xffffff, cell = 1.33, repeat = 2.65) {
+  if (x1 < x0) [x0, x1] = [x1, x0];
+  if (z1 < z0) [z0, z1] = [z1, z0];
+  let c = rgb(h),
+    cuts = (lo, hi) => {
+      let r = [lo];
+      for (let g = (floor(lo / cell) + 1) * cell; g < hi - 1e-3; g += cell) r.push(g);
+      r.push(hi);
+      return r;
+    },
+    xs = cuts(x0, x1),
+    zs = cuts(z0, z1),
+    at = (x, z) => vertex([x, y, z], x / repeat, -z / repeat, t, c, 1);
+  for (let i = 0; i + 1 < xs.length; i++)
+    for (let j = 0; j + 1 < zs.length; j++) {
+      let [a, b] = [xs[i], xs[i + 1]],
+        [n, m] = [zs[j], zs[j + 1]];
+      at(a, m), at(b, m), at(b, n);
+      at(a, m), at(b, n), at(a, n);
+    }
+}
 function flat(x, y, z, w, d, t, c = 0xffffff, u = 1, v = 1) {
   quad(
     [x - w / 2, y, z + d / 2],
@@ -1445,9 +1474,11 @@ function shell(b) {
   box(0, 2.18, f, 2.36, 0.87, 0.35, 0x523d2d, wood);
   if (b.stair) {
     // 0.5: a hollow upper storey: four walls, a ceiling and a floor open over the stairs.
+    // The slab stops ~5 cm short of the room's ceiling (2.986) and floorboards (rise):
+    // vertex snapping shifts each surface by up to half a pixel, so thinner gaps flicker.
     let st = b.stair,
-      y = 3,
-      k = FLOORS.rise - y,
+      y = 3.035,
+      k = FLOORS.rise - 0.05 - y,
       cw = st.x1 - st.x0;
     for (let j of [-1, 1]) {
       box(0, y, j * f, w, h - y, 0.3, tone, t, 2.35);
@@ -1565,11 +1596,12 @@ function upstairs(b, paper, a, f) {
     cw = st.x1 - st.x0,
     inner = st.side > 0 ? st.x0 : st.x1,
     // The four pieces of a ceiling or floor round the stairwell, at height y.
+    // Cut into small cells with position-based texture coordinates, so boards run on across the seams.
     around = (y, tex, c) => {
-      flat((st.x0 - a) / 2, y, 0, st.x0 + a, 2 * f, tex, c, 2, 4);
-      flat((st.x1 + a) / 2, y, 0, a - st.x1, 2 * f, tex, c, 1, 4);
-      flat(st.cx, y, (st.zt - f) / 2, cw, st.zt + f, tex, c, 1, 2);
-      flat(st.cx, y, (st.zb + f) / 2, cw, f - st.zb, tex, c, 1, 1);
+      floorCells(-a, st.x0, -f, f, y, tex, c);
+      floorCells(st.x1, a, -f, f, y, tex, c);
+      floorCells(st.x0, st.x1, -f, st.zt, y, tex, c);
+      floorCells(st.x0, st.x1, st.zb, f, y, tex, c);
     };
   around(2.986, rough, 0xb1a38e);
   // Fifteen steps, closed underneath on the room side, with a handrail.
@@ -1591,7 +1623,7 @@ function upstairs(b, paper, a, f) {
   panel(0, up, f, -(w - 0.34), wall, paper, 0xd9d0c4, 5, 1.2);
   for (let j of [-1, 1])
     quad([j * a, up, -f], [j * a, up, f], [j * a, top, f], [j * a, top, -f], paper, 0xd2c8b9, 5, 1.2);
-  flat(0, top, 0, w - 0.35, d - 0.35, rough, 0xa89a86, 4, 4);
+  floorCells(-(w - 0.35) / 2, (w - 0.35) / 2, -(d - 0.35) / 2, (d - 0.35) / 2, top, rough, 0xa89a86);
   for (let j of [-1, 1]) panel(j * w * 0.244, up + 0.62, f - 0.012, -1.3, 1.42, win, 0x9e978c);
   panel(0, up + 0.62, -f + 0.012, 1.3, 1.42, win, 0x9e978c);
   // Banister round the stairwell.
@@ -1600,16 +1632,107 @@ function upstairs(b, paper, a, f) {
     tube([inner, up, z], [inner, up + 0.95, z], 0.035, 0.035, 0x4b3221, wood, 4);
   }
   tube([inner, up + 0.95, st.zt], [inner, up + 0.95, st.zb], 0.035, 0.035, 0x4b3221, wood, 4);
-  let bx = -st.side * (a - 0.82),
-    bz = -f + 1.15;
-  box(bx, up, bz, 1.5, 0.34, 2.15, 0x4b3525, wood);
-  box(bx, up + 0.34, bz + 0.03, 1.38, 0.2, 2.02, 0xd3c6ad, textile);
-  box(bx, up + 0.54, bz - 0.8, 1.1, 0.13, 0.42, 0xe8ddc8, textile);
-  if (b.id % 4 == 1) flat(bx, up + 0.555, bz + 0.3, 1.2, 1.3, blood);
-  box(-st.side * (a - 0.33), up, 1.6, 0.62, 2.05, 1.3, 0x5d4330, wood);
+  furnishUpper(b, upperRoom(b), -st.side, a, f, up);
   // A bare bulb on a flex.
   tube([0, top - 0.35, -0.4], [0, top, -0.4], 0.011, 0.011, 0x372a21, 0, 4);
   tube([0, top - 0.43, -0.4], [0, top - 0.33, -0.4], 0.06, 0.06, 0xffdfa1, 256);
+}
+/**
+ * Furniture for a first floor, against the wall away from the stairs (side s,
+ * so x = s * (a - k) is k metres off that wall) and clear of the landing,
+ * where loot can lie. Drawn in dressRoom's local frame at floor height up.
+ * @param {object} b building
+ * @param {string} kind a name from UPPER_ROOMS
+ * @param {number} s the furnished side, -1 or 1
+ * @param {number} a inner half-width
+ * @param {number} f inner half-depth
+ * @param {number} up floor height
+ */
+function furnishUpper(b, kind, s, a, f, up) {
+  const X = (k) => s * (a - k),
+    enamel = 0xe6e1d4;
+  if (kind == 'nursery') {
+    // Two small beds head to the back wall, blue and red, a toy chest and blocks on a rug.
+    for (let [k, quilt] of [
+      [0.62, 0x3f5d86],
+      [2.02, 0xa3433a],
+    ]) {
+      let x = X(k),
+        z = -f + 1;
+      box(x, up, z, 0.92, 0.3, 1.75, 0xd8cfbd, plain);
+      box(x, up, -f + 0.12, 0.92, 0.75, 0.06, 0xd8cfbd, plain);
+      box(x, up + 0.3, z + 0.05, 0.84, 0.14, 1.6, quilt, textile);
+      box(x, up + 0.44, z - 0.6, 0.6, 0.1, 0.3, 0xeee4d0, textile);
+    }
+    box(X(1.32), up, -f + 0.3, 0.42, 0.5, 0.4, 0x7a5a3e, wood);
+    box(X(0.62), up + 0.44, -f + 0.7, 0.22, 0.24, 0.16, 0x8a6240, textile);
+    flat(X(1.3), up + 0.03, 0.7, 2.2, 1.6, rug, 0x6f8fb0);
+    box(X(0.4), up, 1.7, 0.62, 0.48, 1, 0x41608a, wood);
+    box(X(0.4), up + 0.48, 1.7, 0.66, 0.05, 1.04, 0x2f4a6b, wood);
+    for (let n = 0; n < 6; n++)
+      box(X(0.9 + 0.23 * n), up, 0.3 + 0.17 * ((n * 5) % 3), 0.12, 0.12, 0.12, [0xc23b2b, 0xe0b83a, 0x3d6fb0][n % 3], plain);
+  } else if (kind == 'bathroom') {
+    // Tiled floor, a bath along the wall, basin and mirror, toilet by the front.
+    floorCells(X(2.8), X(0), -f + 0.2, f - 0.2, up + 0.025, stone, 0xd9d6cb, 1.33, 0.93);
+    let z = -f + 1;
+    box(X(0.42), up, z, 0.8, 0.56, 1.7, enamel, plain);
+    flat(X(0.42), up + 0.565, z, 0.62, 1.5, rough, b.id % 3 ? 0x59625b : 0x6a2a22);
+    if (!(b.id % 3)) flat(X(0.42), up + 0.57, z + 0.2, 0.55, 0.9, blood);
+    tube([X(0.42), up + 0.56, -f + 0.25], [X(0.42), up + 0.76, -f + 0.25], 0.02, 0.02, 0xb9b4a8, 0, 4);
+    tube([X(0.3), up, 0.3], [X(0.3), up + 0.72, 0.3], 0.09, 0.12, enamel, plain, 7);
+    box(X(0.28), up + 0.72, 0.3, 0.42, 0.16, 0.56, enamel, plain);
+    let m = s * (a - 0.01);
+    quad([m, up + 1.05, 0.02], [m, up + 1.05, 0.58], [m, up + 1.62, 0.58], [m, up + 1.62, 0.02], rough, 0x7f8f8d);
+    tube([X(0.45), up, 1.5], [X(0.45), up + 0.4, 1.5], 0.16, 0.2, enamel, plain, 7);
+    box(X(0.45), up + 0.4, 1.5, 0.4, 0.04, 0.45, 0x5a4636, wood);
+    box(X(0.12), up + 0.4, 1.5, 0.2, 0.42, 0.48, enamel, plain);
+    box(X(0.35), up, 2.5, 0.45, 0.5, 0.45, 0xb3a88a, textile);
+  } else if (kind == 'boxroom') {
+    // Tea chests, cardboard boxes, a suitcase, a rolled carpet and furniture under dust sheets.
+    for (let [k, z, y, w, h, d, c, t] of [
+      [0.42, -f + 0.45, 0, 0.72, 0.62, 0.72, 0x7d5e3c, wood],
+      [0.42, -f + 0.45, 0.62, 0.56, 0.42, 0.5, 0xa38a62, rough],
+      [1.2, -f + 0.45, 0, 0.72, 0.62, 0.72, 0x7d5e3c, wood],
+      [1.25, -f + 0.45, 0.62, 0.7, 0.2, 0.45, 0x5b3a2a, textile],
+      [0.4, -f + 1.3, 0, 0.6, 0.45, 0.8, 0x9c8058, rough],
+      [2, -f + 0.4, 0, 0.5, 0.36, 0.5, 0xa38a62, rough],
+      [0.85, 0.9, 0, 1, 0.55, 1, 0xe2dccd, textile],
+      [0.45, 0.9, 0.55, 0.22, 0.5, 1, 0xe2dccd, textile],
+      [0.35, 2.4, 0, 0.6, 1.9, 0.6, 0xd9d2c2, textile],
+    ])
+      box(X(k), up + y, z, w, h, d, c, t);
+    tube([X(0.25), up + 0.15, 1.5], [X(0.25), up + 0.15, 1.95], 0.15, 0.15, 0x712a24, rug, 7);
+    tube([X(1.5), up, 2.6], [X(1.5), up + 1.45, 2.6], 0.02, 0.02, 0x3a3029, 0, 4);
+    tube([X(1.5), up + 1.4, 2.6], [X(1.5), up + 1.7, 2.6], 0.24, 0.13, 0xb09a72, rough, 7);
+  } else if (kind == 'study') {
+    // Bookcase on the back wall, a desk with a typewriter, a chair and an armchair.
+    let x = X(0.8);
+    box(x, up, -f + 0.3, 1.4, 2, 0.5, 0x69482e, wood);
+    for (let n = 0; n < 4; n++) {
+      let y = up + 0.2 + n * 0.45;
+      panel(x, y, -f + 0.565, 1.25, 0.36, book);
+      box(x, y - 0.05, -f + 0.36, 1.33, 0.06, 0.45, 0x4e3525);
+    }
+    box(X(0.45), up, 0.9, 0.8, 0.74, 1.5, 0x5c412d, wood);
+    box(X(0.45), up + 0.74, 0.8, 0.36, 0.14, 0.4, 0x2a2b2a, rough);
+    flat(X(0.45), up + 0.745, 1.3, 0.3, 0.4, plain, b.id % 4 == 3 ? 0x8a2a20 : 0xe9e2cf);
+    tube([X(0.25), up + 0.74, 1.5], [X(0.25), up + 1.15, 1.5], 0.015, 0.015, 0x2f2a25, 0, 4);
+    tube([X(0.25), up + 1.08, 1.5], [X(0.25), up + 1.25, 1.5], 0.16, 0.07, 0x355a45, rough, 7);
+    box(X(1.15), up, 0.9, 0.5, 0.46, 0.5, 0x4b3525, wood);
+    box(X(1.38), up + 0.46, 0.9, 0.06, 0.5, 0.48, 0x4b3525, wood);
+    for (let n = 0; n < 4; n++) flat(X(1.4 + 0.35 * n), up + 0.03 + n * 0.012, 0.3 + 0.4 * (n % 2), 0.3, 0.4, plain, 0xe6dfcc);
+    box(X(0.6), up, 2.7, 0.9, 0.45, 0.9, 0x6b3b32, textile);
+    box(X(0.2), up + 0.45, 2.7, 0.2, 0.55, 0.9, 0x6b3b32, textile);
+  } else {
+    // Bedroom: a double bed, bloodied in some houses, and a wardrobe.
+    let bx = X(0.82),
+      bz = -f + 1.15;
+    box(bx, up, bz, 1.5, 0.34, 2.15, 0x4b3525, wood);
+    box(bx, up + 0.34, bz + 0.03, 1.38, 0.2, 2.02, 0xd3c6ad, textile);
+    box(bx, up + 0.54, bz - 0.8, 1.1, 0.13, 0.42, 0xe8ddc8, textile);
+    if (b.id % 4 == 1) flat(bx, up + 0.555, bz + 0.3, 1.2, 1.3, blood);
+    box(X(0.33), up, 1.6, 0.62, 2.05, 1.3, 0x5d4330, wood);
+  }
 }
 const interiors = new Set();
 function nearbyRooms() {

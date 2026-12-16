@@ -85,3 +85,27 @@ test('the upper floor has walls where the ground floor has a door', () => {
   assert.equal(out.blocked, true);
   assert.ok(out.z <= house.d / 2 - FLOORS.wallGap - 0.29 + 1e-6);
 });
+
+test('each building keeps one first-floor layout, and every layout is used on both stair sides', async () => {
+  const { upperRoom, UPPER_ROOMS } = await import('../../src/floors.js');
+  const seen = new Map();
+  for (let id = 0; id < 500; id++) {
+    const room = upperRoom({ id });
+    assert.equal(upperRoom({ id }), room, 'stable for id ' + id);
+    assert.ok(UPPER_ROOMS.includes(room));
+    const sides = seen.get(room) || new Set();
+    sides.add(id % 2);
+    seen.set(room, sides);
+  }
+  for (const room of new Set(UPPER_ROOMS)) assert.deepEqual([...(seen.get(room) || [])].sort(), [0, 1], room + ' on both sides');
+});
+
+test('layout shares follow the list: a name listed twice comes up about twice as often', async () => {
+  const { upperRoom, UPPER_ROOMS } = await import('../../src/floors.js');
+  const count = {};
+  for (let id = 0; id < 600; id++) count[upperRoom({ id })] = (count[upperRoom({ id })] || 0) + 1;
+  for (const room of new Set(UPPER_ROOMS)) {
+    const expect = (600 * UPPER_ROOMS.filter((r) => r === room).length) / UPPER_ROOMS.length;
+    assert.ok(Math.abs(count[room] - expect) < expect * 0.35, `${room}: ${count[room]} against ~${expect}`);
+  }
+});
