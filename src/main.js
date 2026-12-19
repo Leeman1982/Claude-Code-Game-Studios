@@ -3,6 +3,10 @@ import { FlowField, rectGrid, NAV } from './nav.js';
 import { placeLabel } from './labels.js';
 import { SFX, BEDS, BED_NAMES, bedLevels, BLOWS, blowClips, stepPick } from './sounds.js';
 import { CLIP_BYTES, CLIP_INFO } from './sfx-data.js';
+import { GORE, spray, fly, spread } from './gore.js';
+import { COLLAPSE, collapse, fallSide } from './collapse.js';
+import { PICTURE, createPost } from './post.js';
+import { swayState, sway, bob } from './feel.js';
 import { FLOORS, upperRoom, stairOf, toLocal, toWorld, elevation, stairBlocked, settleLevel } from './floors.js';
 const $ = (id) => document.getElementById(id),
   V = $('view'),
@@ -609,14 +613,16 @@ vec2 cell=vec2(mod(i,16.),15.-floor(i/16.));
 if(texture2D(tex,(cell+.014+.972*fract(st))/16.).a<.45)discard;}
 gl_FragColor=vec4(1.);}`,
 });
+const post = createPost(R);
 function drawLit() {
   let b = roomAt();
   U.indoor.value = b ? 1 : 0;
   U.room.value.set(b?.x || 0, b?.z || 0, b?.w * 0.5 || 0, b?.d * 0.5 || 0);
   U.beams.value.set(P.x, P.z, ride ? sin(P.a) : 0, ride ? cos(P.a) : 0);
   U.lightDir.value.set(-0.58, 0.56, -0.76).normalize();
-  U.shadows.value = quality ? 1 : 0;
-  if (quality) {
+  let pic = PICTURE[quality];
+  U.shadows.value = pic.shadows ? 1 : 0;
+  if (pic.shadows) {
     let x = round(cam.position.x * 5) / 5,
       z = round(cam.position.z * 5) / 5,
       y = height(x, z);
@@ -634,8 +640,11 @@ function drawLit() {
     R.setRenderTarget(null);
     if (held) held.visible = hv;
   }
-  R.clear();
-  R.render(scene, cam);
+  if (pic.post) post.render(scene, cam, U.reach.value, U.sun.value);
+  else {
+    R.clear();
+    R.render(scene, cam);
+  }
   // Keep the first-person model in front of close scenery.
   if (held?.visible) {
     R.clearDepth();
@@ -774,8 +783,9 @@ void main(){
  c=max(vec3(0.),(c-.093)*1.092+.087);
  c+=vec3(.033,.019,.003)*(1.-sun)*hot;
  c+=.021*(hash(gl_FragCoord.xy+floor(clock*12.))-.5);
- // 15-bit colour: 32 levels a channel, ordered dither.
- gl_FragColor=vec4(floor(c*31.+bayer4(gl_FragCoord.xy))/31.,1.);}
+ // 15-bit colour: 32 levels a channel, ordered dither. Alpha marks light
+ // sources (tiles from 256) for the Enhanced glow; the screen ignores it.
+ gl_FragColor=vec4(floor(c*31.+bayer4(gl_FragCoord.xy))/31.,i>=256.?.5:1.);}
 
 `,
 });
@@ -1578,7 +1588,7 @@ function dressRoom(b) {
       panel(0, 0.1, -f + 0.675, 1.18, 0.72, fireTex + 256);
       box(0, 1.06, -f + 0.43, 2.17, 0.104, 0.83, 0x654332, wood);
     }
-    if (!b.home && i % 5 == 3) flat(0.2, 0.072, 1, 2.5, 3, blood);
+    if (!b.home && i % 5 == 3) flat(0.2, 0.072, 1, 2.5, 3, blood, GORE.dry.old);
   }
   // Ceiling rose, braided cable, pleated shade
   tube([0, 2.49, -0.7], [0, 2.99, -0.7], 0.011, 0.011, 0x372a21, 0, 4);
@@ -1679,7 +1689,7 @@ function furnishUpper(b, kind, s, a, f, up) {
     let z = -f + 1;
     box(X(0.42), up, z, 0.8, 0.56, 1.7, enamel, plain);
     flat(X(0.42), up + 0.565, z, 0.62, 1.5, rough, b.id % 3 ? 0x59625b : 0x6a2a22);
-    if (!(b.id % 3)) flat(X(0.42), up + 0.57, z + 0.2, 0.55, 0.9, blood);
+    if (!(b.id % 3)) flat(X(0.42), up + 0.57, z + 0.2, 0.55, 0.9, blood, GORE.dry.old);
     tube([X(0.42), up + 0.56, -f + 0.25], [X(0.42), up + 0.76, -f + 0.25], 0.02, 0.02, 0xb9b4a8, 0, 4);
     tube([X(0.3), up, 0.3], [X(0.3), up + 0.72, 0.3], 0.09, 0.12, enamel, plain, 7);
     box(X(0.28), up + 0.72, 0.3, 0.42, 0.16, 0.56, enamel, plain);
@@ -1732,7 +1742,7 @@ function furnishUpper(b, kind, s, a, f, up) {
     box(bx, up, bz, 1.5, 0.34, 2.15, 0x4b3525, wood);
     box(bx, up + 0.34, bz + 0.03, 1.38, 0.2, 2.02, 0xd3c6ad, textile);
     box(bx, up + 0.54, bz - 0.8, 1.1, 0.13, 0.42, 0xe8ddc8, textile);
-    if (b.id % 4 == 1) flat(bx, up + 0.555, bz + 0.3, 1.2, 1.3, blood);
+    if (b.id % 4 == 1) flat(bx, up + 0.555, bz + 0.3, 1.2, 1.3, blood, GORE.dry.old);
     box(X(0.33), up, 1.6, 0.62, 2.05, 1.3, 0x5d4330, wood);
   }
 }
@@ -1847,7 +1857,7 @@ function facade(b) {
       for (let n of [-1, 1]) {
         box(n * 2.64, 0.16, 1.41, 1.36, 0.58, 2.25, 0xd1d2cb, rough);
         box(n * 2.64, 0.77, 1.41, 1.39, 0.13, 2.25, 0x769997);
-        flat(n * 2.64, 0.91, 1.55, 1.33, 1.7, blood);
+        flat(n * 2.64, 0.91, 1.55, 1.33, 1.7, blood, GORE.dry.old);
       }
     if (k == 'pub')
       for (let j of [-1, 1])
@@ -1935,7 +1945,7 @@ function house(b) {
 
     box(0, 2.85, 0, 2, 0.14, 0.22, 0xffdf9a, 256);
     panel(0, 1, -f + 0.19, 2.6, 1.15, o.t + 256);
-    flat(-1, 0.051, -1.4, 2.8, 3, blood);
+    flat(-1, 0.051, -1.4, 2.8, 3, blood, GORE.dry.old);
     if (o.safe) panel(0, 2.04, f + 0.21, 1.92, 0.41, safeTex + 256);
   }
   for (let side of [-1, 1]) {
@@ -2008,7 +2018,7 @@ function house(b) {
   }
   if (k == 'farm' || k == 'mill')
     for (let j of [-1, 1]) tube([j * 3, 0, -10], [j * 3, 11, -10], 2.22, 2.22, 0x959697, rough, 10);
-  if (rnd() < 0.44) flat(1.4, 0.06, f + 1.4, 3, 2, blood);
+  if (rnd() < 0.44) flat(1.4, 0.06, f + 1.4, 3, 2, blood, GORE.dry.old);
 }
 function vegetation(x, z) {
   let y = height(x, z),
@@ -2299,7 +2309,7 @@ function carModel(c) {
     box(0.72 * s, 0.629, -2.128, 0.34, 0.039, 0.011, 0x4c1511);
   }
 
-  flat(0.37, 0.987, 1.54, 0.72, 0.64, blood);
+  flat(0.37, 0.987, 1.54, 0.72, 0.64, blood, GORE.dry.old);
   return mesh();
 }
 let carMeshes = new Map();
@@ -2566,19 +2576,31 @@ function undead(q, far = false) {
   let close = !far && (q === hero || d < 8),
     n = far ? 4 : 8,
     t = q === hero ? menuTime : clock;
-  let fall = dead ? cl(decay / 0.54) : 0,
+  // 0.7: the dead crumple (src/collapse.js); fall is how far over the body is, 0 to 1.
+  let down = dead ? collapse(decay) : null,
+    fall = dead ? down.tip / COLLAPSE.flat : 0,
+    limp = dead ? down.limp : 0,
+    side = q.fallSide ?? 1,
     lag = q.lag ?? 1;
   let c = [0x858373, 0x898579, 0x575e65, 0x876951, 0x566466, 0x917568, 0x5f5144, 0x909388][type],
     tr = q.trouser;
   let h = height(x, z) + elev(q);
-  origin(x, h + 0.041 + (q.crossing && q.lane ? 0.58 * sin(min(1, q.crossing / 1.38) * pi) : 0), z, a);
-  flat(0, -0.004, -fall * 0.45, 0.91 + fall * 0.31, 0.96 + fall * 1.52, shadow);
-  if (dead) flat(0, 0.025, -0.39, 1.49, 2.26, blood);
+  origin(
+    x,
+    h + 0.041 + (q.crossing && q.lane ? 0.58 * sin(min(1, q.crossing / 1.38) * pi) : 0),
+    z,
+    a + (q.fallTwist || 0) * fall,
+  );
+  flat(0, -0.004, -fall * 0.45 * side, 0.91 + fall * 0.31, 0.96 + fall * 1.52, shadow);
+  // The pool spreads from under the chest once the body is down.
+  let pool = dead ? spread(decay - COLLAPSE.land * 0.7, GORE.pool.grow) : 0;
+  if (pool > 0) flat(0, 0.025, -0.62 * side, GORE.pool.w * pool, GORE.pool.d * pool, blood, bloodTint(decay));
   bodyScale = r;
-  fallAngle = fall * fall * pi * 0.5;
+  fallAngle = down ? down.tip * side : 0;
   fallSin = sin(fallAngle);
   fallCos = cos(fallAngle);
-  bodyFloor = fallSin * 0.103;
+  // Lift the body by its depth on the side it lands on: back (0.10 m) or chest and lean (0.24 m).
+  bodyFloor = abs(fallSin) * (fallSin > 0 ? 0.103 : 0.24);
   let swing = sin(f),
     stride = q.stride ?? 0.21,
     stepWeight = cos(f);
@@ -2586,7 +2608,7 @@ function undead(q, far = false) {
   let bite = (q.bite || 0) > 0 && !dead ? sin((pi * q.bite) / 0.66) : 0;
   let pulse = sin(t * 1.28 + type),
     slump = 0.035 * (1 + sin(f + 0.9)) * lag;
-  let hip = 0.884 - 0.024 * abs(stepWeight) - slump * 0.38 - 0.09 * shock - 0.08 * fall;
+  let hip = 0.884 - 0.024 * abs(stepWeight) - slump * 0.38 - 0.09 * shock - (down ? down.sink : 0);
   let shift = -0.031 * stepWeight + q.tilt * 0.23,
     lean = 0.086 + 0.128 * bite + slump * 1.31 + 0.012 * pulse - 0.185 * shock;
   let lurch = (q.react || 0) * shock + q.tilt * 0.47 + 0.048 * swing + 0.02 * pulse;
@@ -2682,7 +2704,7 @@ function undead(q, far = false) {
         type == 2 ? 0x451b19 : 0x333743,
       );
   }
-  let reachHands = q === hero ? 0.82 : cl((3.8 - d) / 2.45) * (q.angry > 0 ? 1 : 0);
+  let reachHands = q === hero ? 0.82 : dead ? 0 : cl((3.8 - d) / 2.45) * (q.angry > 0 ? 1 : 0);
   for (let j of [-1, 1]) {
     let sx = mid + j * 0.186 * bulk,
       sy = upper - 0.055 + roll * j * 0.18,
@@ -2702,7 +2724,9 @@ function undead(q, far = false) {
       -0.16,
       1.54,
     );
-    let flex = lift + 0.38 + 0.16 * cos(f + 0.7) + j * 0.09;
+    // Dead arms go slack: thrown up by the fall, then lying loose at the sides.
+    if (dead) lift = mix(lift, 0.06 + 1.1 * sin(fall * pi) + j * 0.05, limp);
+    let flex = mix(lift + 0.38 + 0.16 * cos(f + 0.7) + j * 0.09, lift + 0.22, limp);
     let ex = sx + j * (0.063 + fall * 0.13),
       ey = sy - 0.296 * cos(lift),
       ez = sz + 0.296 * sin(lift);
@@ -2787,8 +2811,8 @@ function undead(q, far = false) {
   if (dead && fall > 0.63) {
     for (let i = 0; i < 5; i++)
       tube(
-        [0.13 + i * 0.041, 0.15, -0.75 + sin(i) * 0.1],
-        [0.19 + i * 0.044, 0.13, -0.79 + sin(i + 1) * 0.16],
+        [0.13 + i * 0.041, 0.15, (-0.75 + sin(i) * 0.1) * side],
+        [0.19 + i * 0.044, 0.13, (-0.79 + sin(i + 1) * 0.16) * side],
         0.033,
         0.028,
         i % 2 ? 0xa23730 : 0x851517,
@@ -2816,29 +2840,45 @@ function chunkOff(q, head) {
   });
   limbs = limbs.slice(-48);
 }
-function splat(q, n, heavy = false) {
-  let y = height(q.x, q.z) + elev(q);
-  for (let j = 0; j < n; j++) {
-    let a = rand() * pi * 2,
-      v = rand() * (heavy ? 4.4 : 2.5);
-    bits.push({
-      x: q.x,
-      z: q.z,
-      y: y + 1.15 + rand() * 0.46,
-      vx: sin(a) * v,
-      vz: cos(a) * v,
-      vy: rand() * 5 + 0.8,
-      r: rand() ** 3 * (heavy ? 0.119 : 0.07) + 0.018,
-      life: 1.7,
-      c: [0x930501, 0x580102, 0xc00805, 0x750000, 0xb83524][j % 5],
-    });
-  }
-  if (dist(P, q) < 2.9)
+/**
+ * Blood from a blow (GORE in src/gore.js): a spray of drops thrown along `away`
+ * (the heading from the attacker through the victim) and a splatter on the
+ * ground that spreads. `settled` lands the spray at once, for a body that was
+ * already lying there.
+ */
+function splat(q, heavy = false, away = angle(P, q), settled = false) {
+  let y = height(q.x, q.z) + elev(q),
+    drops = spray(rand, { x: q.x, y, z: q.z }, away, heavy ? 'kill' : 'wound'),
+    born = settled ? -1e9 : clock;
+  for (let d of drops) d.lvl = q.lvl || 0;
+  if (settled) {
+    for (let i = 0; i < 80 && drops.length; i++) {
+      let r = fly(drops, 0.05, dropFloor);
+      drops = r.drops;
+      for (let [x, z, d, fy] of r.spots) stains.push([x, z, d, rand() * 6, born, fy]);
+    }
+  } else bits = bits.concat(drops).slice(-GORE.maxDrops);
+  if (!settled && dist(P, q) < 2.9)
     for (let j = 0; j < 16; j++)
       screenBlood.push([rand(), rand(), rand() ** 3 * 15 + 1, 1 + rand() * 2]);
-  stains.push([q.x, q.z, heavy ? 2.7 : 1.4]);
-  bits = bits.slice(-220);
-  stains = stains.slice(-130);
+  // The first splash lands a little beyond the body, along the blow.
+  let reach = heavy ? 0.55 : 0.3;
+  stains.push([q.x + sin(away) * reach, q.z + cos(away) * reach, heavy ? 0.62 : 0.34, rand() * 6, born, y]);
+  stains = stains.slice(-GORE.maxStains);
+}
+/** Wet blood darkens as it dries (GORE.dry); a few fixed steps keep the colour cache small. */
+function bloodTint(age) {
+  let k = round(spread(age, GORE.dry.time) * 7) / 7;
+  return mixColor(GORE.dry.fresh, GORE.dry.old, k);
+}
+function mixColor(a, b, k) {
+  let c = 0;
+  for (let s = 0; s < 24; s += 8) c |= round(mix((a >> s) & 255, (b >> s) & 255, k)) << s;
+  return c;
+}
+/** Height of the floor a drop of blood is falling toward (the upper floor if it was spilt there). */
+function dropFloor(x, z, d) {
+  return height(x, z) + elev({ x, z, lvl: d.lvl });
 }
 function bubbles(dt) {
   for (let b of limbs) {
@@ -2854,23 +2894,15 @@ function bubbles(dt) {
       b.y = y;
       b.vy = 1.5;
       b.bounce--;
-      stains.push([b.x, b.z, 0.93]);
+      stains.push([b.x, b.z, 0.6, rand() * 6, clock, y - 0.173]);
     }
   }
   limbs = limbs.filter((b) => b.life > 0);
 
-  for (let b of bits) {
-    b.x += b.vx * dt;
-    b.z += b.vz * dt;
-    b.vy -= 10 * dt;
-    b.y += b.vy * dt;
-    b.life -= dt;
-    if (b.y < height(b.x, b.z) + 0.08) {
-      if (b.r > 0.05) stains.push([b.x, b.z, b.r * 6]);
-      b.life = 0;
-    }
-  }
-  bits = bits.filter((b) => b.life > 0);
+  let r = fly(bits, dt, dropFloor);
+  bits = r.drops;
+  for (let [x, z, d, y] of r.spots) stains.push([x, z, d, rand() * 6, clock, y]);
+  if (r.spots.length) stains = stains.slice(-GORE.maxStains);
   for (let q of screenBlood) q[3] -= dt;
   screenBlood = screenBlood.filter((q) => q[3] > 0);
 }
@@ -3138,8 +3170,17 @@ let P,
   hasTouch = matchMedia('(pointer:coarse)').matches,
   drag = false,
   mute = false,
-  quality = 1,
+  // Index into PICTURE (src/post.js); remembered between sessions.
+  quality = savedPicture(),
   ambient = 0;
+/** The picture mode chosen last session, or Enhanced. */
+function savedPicture() {
+  try {
+    return cl(parseInt(localStorage.getItem('deadshire.picture') ?? '0', 10) || 0, 0, PICTURE.length - 1);
+  } catch (e) {
+    return 0;
+  }
+}
 const slot = 'deadshire.1993.v1',
   weathers = ['Overcast', 'Rain', 'Low cloud', 'Thunder', 'Clear'];
 try {
@@ -4297,7 +4338,9 @@ function begin(restore = false) {
     q.hp = 0;
     q.head = true;
     q.a = 2.2;
-    splat(q, 65, true);
+    // Down for a while already: fully fallen, its pool spread (corpses go at 40 s).
+    q.decay = 9;
+    splat(q, true, q.a, true);
     newDead(-7, crash.z + 38);
   }
   viewYaw = P.a;
@@ -4547,16 +4590,18 @@ function hit(q, power) {
   q.stun = 0.48;
   if (q.hp <= 0) {
     P.kills++;
+    q.fallSide = fallSide(q.a, angle(P, q));
+    q.fallTwist = (rand() - 0.5) * 2 * COLLAPSE.twist;
     q.head = power > 1 || rand() < 0.64;
     if (q.head) chunkOff(q, true);
-    splat(q, 65, true);
+    splat(q, true);
     if (deathSound(q)) return;
   } else {
     if (!q.arm && (rand() < 0.56 || q.hp == 1)) {
       q.arm = rand() < 0.5 ? -1 : 1;
       chunkOff(q, false);
     }
-    splat(q, 22);
+    splat(q);
     if (clips.flesh) return;
   }
   noise(0.195, 0.32, 650);
@@ -5502,15 +5547,30 @@ function hand() {
   held.visible = true;
   held.layers.set(1);
   held.frustumCulled = false;
+  // 0.7: the weapon trails your turns on a spring and bobs with your steps (src/feel.js).
+  let dt = cl(clock - handFeel.at, 0, 0.1),
+    turn = wrap(viewYaw - handFeel.yaw),
+    tilt = pitch - handFeel.pitch,
+    weight = P.useGun ? 0.55 : cl((kit[P.tool].time - kit[1].time) / (kit[4].time - kit[1].time));
+  handFeel.at = clock;
+  handFeel.yaw = viewYaw;
+  handFeel.pitch = pitch;
+  // A snap turn (respawn, teleport, car exit) is not a swing of the arms.
+  if (abs(turn) > 0.6) turn = tilt = 0;
+  sway(handFeel.s, turn, tilt, dt, weight);
   let pose = arcPose(),
-    breathe = 0.005 * sin(clock * 2);
-  held.rotation.set(P.useGun ? recoil * 0.8 : pose.pitch, pose.yaw, pose.roll + tapFlash * 0.92);
-  held.position.set(
-    0.012 * sin(step) + breathe,
-    -0.02 + breathe + 0.008 * cos(step * 2) + pose.drop - (moving ? 0.035 : 0),
-    recoil * 0.33 + pose.push,
+    b = bob(step, walking, moving, clock, P.stam),
+    lagX = handFeel.s.x,
+    lagY = handFeel.s.y;
+  held.rotation.set(
+    (P.useGun ? recoil * 0.8 : pose.pitch) - lagY * 1.4,
+    // The head is the heavy end: it trails furthest, so the weapon turns and tips against the turn.
+    pose.yaw - lagX * 1.6,
+    pose.roll + tapFlash * 0.92 - lagX * 2.2 + b.x * 1.2,
   );
+  held.position.set(b.x + lagX, -0.02 + b.y + lagY + pose.drop - (moving ? 0.035 : 0), recoil * 0.33 + pose.push);
 }
+const handFeel = { s: swayState(), at: 0, yaw: 0, pitch: 0 };
 scene.add(cam);
 const hero = {
   x: 3.31,
@@ -5635,13 +5695,20 @@ function drawWorld(title) {
         tube([0.19, 0, 0], [0.36, 0.029, 0.04], 0.066, 0.033, skin, wound);
       }
     }
-    for (let [x, z, r] of stains) {
-      origin(x, height(x, z) + 0.078, z, x);
-      flat(0, 0, 0, r, r * 1.15, blood);
+    for (let [x, z, r, turn, born, y] of stains) {
+      if (abs(x - P.x) > radius || abs(z - P.z) > radius) continue;
+      let k = r * spread(clock - born, GORE.stainGrow);
+      // Stack them a hair apart so overlapping splatters do not flicker.
+      origin(x, y + 0.06 + (r % 0.01), z, turn);
+      flat(0, 0, 0, k, k * 1.3, blood, bloodTint(clock - born));
     }
+    // Drops are drawn as short streaks along their flight.
     for (let b of bits) {
-      origin(b.x, b.y, b.z, b.life * 5);
-      box(0, 0, 0, b.r, 1.57 * b.r, b.r, b.c);
+      let sp = hypot(b.vx, b.vy, b.vz),
+        len = max(b.r * 1.6, sp * GORE.streak),
+        k = len / max(0.001, sp);
+      origin(b.x, b.y, b.z);
+      tube([0, 0, 0], [-b.vx * k, -b.vy * k, -b.vz * k], b.r, b.r * 0.55, b.c, 0, 3);
     }
     for (let l of loot) {
       if (P.taken.includes(l.id) || dist(l, P) > 49) continue;
@@ -5668,7 +5735,7 @@ function drawWorld(title) {
 }
 function resize() {
   let a = innerWidth / innerHeight,
-    h = quality ? 240 : 200;
+    h = PICTURE[quality].height;
   R.setSize(round(h * a), h, false);
   U.snap.value.set(round(h * a) / 2, h / 2);
   cam.aspect = a;
@@ -5953,9 +6020,12 @@ function otherMenu() {
       ['Controls', () => (mode = 'guide')],
       [mute ? 'Sound levels / muted' : 'Sound levels', () => (mode = 'mix')],
       [
-        'Picture  /  ' + (quality ? 'PS1 240p + shadows' : 'Fast 200p'),
+        'Picture  /  ' + PICTURE[quality].name,
         () => {
-          quality = 1 - quality;
+          quality = (quality + 1) % PICTURE.length;
+          try {
+            localStorage.setItem('deadshire.picture', String(quality));
+          } catch (e) {}
           resize();
         },
       ],

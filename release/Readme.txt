@@ -1,5 +1,5 @@
 DEADSHIRE    /    THE LONG ROAD HOME
-West Mercia    •    31 October 1993    •    Version 0.6.2
+West Mercia    •    31 October 1993    •    Version 0.7
 Single player    •    Graphic violence, flashing lights and loud sounds
 
 PLAY OFFLINE
@@ -10,8 +10,10 @@ No installer, server, online account or separate soundtrack is required.
 
 Press Enter to begin and Enter again to put the car phone down. Click in the
 game to capture the mouse. If capture is blocked, hold and drag to look around.
-F11 switches full screen. Press P to save and pause. Choose Picture to switch
-between PS1 240p with cast shadows and a lighter 200p mode. The Sound levels menu
+F11 switches full screen. Press P to save and pause. Choose Picture to cycle
+between Enhanced 360p (the default: sharper, with soft shadowing in corners
+and under bodies, a glow round lights and a vignette), the original PS1 240p
+with cast shadows, and a lighter 200p mode. Your choice is remembered. The Sound levels menu
 controls music, weather, footsteps, the dead and effects independently.
 
 GET HOME
@@ -126,6 +128,25 @@ Node.js LTS, open a terminal in the repository root, run npm ci and then
 npm run build. The build writes release/Deadshire.html. It embeds Three.js,
 the fonts and their licence notices. npm test runs the automated checks
 (they need Playwright with Chromium installed).
+
+WHAT CHANGED IN 0.7
+
+A sharper, slightly more realistic picture and better animation, keeping the
+PS1 look. The new Enhanced picture draws at 360p instead of 240p and shades
+the places light does not reach: room corners, under furniture, where the
+dead stand on the road. Street lamps and lit windows glow faintly in the fog.
+
+The dead no longer tip over stiff as planks. Their knees give, they sag, and
+they fall the way the blow drove them, backwards if you hit them from the
+front and face down from behind, arms thrown up, landing with a small bounce.
+
+Blood is a spray of fine drops thrown away from the blow, streaking as it
+flies and spotting the ground where it lands, instead of red cubes. The pool
+under a body spreads over several seconds, and blood darkens as it dries.
+
+Your weapon has weight: it trails behind when you turn and swings back, the
+heavy tools more than the light ones, bobs with your stride, and droops as you
+tire, with your breathing quickening.
 
 WHAT CHANGED IN 0.6.2
 
