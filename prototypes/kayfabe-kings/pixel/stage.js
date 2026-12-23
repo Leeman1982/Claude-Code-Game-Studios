@@ -192,7 +192,7 @@ function mkRamp(base, n) { // n tones dark -> light, shadows lean violet-blue, l
   n = n || 7; var key = base + n; if (rampCache[key]) return rampCache[key];
   var out = [];
   for (var i = 0; i < n; i++) {
-    var t = i / (n - 1) * 2 - 1, c = t < 0 ? mix(base, '#160a30', -t * 0.74) : mix(base, '#fff0c8', t * 0.66);
+    var t = i / (n - 1) * 2 - 1, c = t < 0 ? mix(base, '#160a30', -t * 0.74) : mix(base, '#fff0c8', t * 0.5);
     out.push(rgb(c));
   }
   rampCache[key] = out; return out;
@@ -232,7 +232,7 @@ function rbox(r, x0, y0, w, h, ramp, o) {
 // cylinder cross-section: returns n colours for a rope/pole profile lit from above (rope) or left (pole)
 function cylTones(ramp, n) {
   var out = [], L = ramp.length;
-  for (var i = 0; i < n; i++) { var t = (i + 0.5) / n * 2 - 1, nz = Math.sqrt(Math.max(0, 1 - t * t)), lum = clamp(-0.62 * t + 0.78 * nz, 0, 1); if (lum > 0.96) lum = 1; out.push(ramp[Math.min(L - 1, Math.round(lum * (L - 1)))]); }
+  for (var i = 0; i < n; i++) { var t = (i + 0.5) / n * 2 - 1, nz = Math.sqrt(Math.max(0, 1 - t * t)), lum = clamp(-0.62 * t + 0.78 * nz, 0, 1); out.push(ramp[clamp(Math.round(0.7 + lum * (L - 3)), 0, L - 1)]); }
   return out;
 }
 
@@ -316,9 +316,9 @@ function buildRing(o) {
     var e = matEdges(y), xs = Math.max(0, e[0]), xe = Math.min(W - 1, e[1]);
     for (var x = xs; x <= xe; x++) {
       var nz = hsh(x, y, 7), nz2 = hsh(x >> 1, y >> 1, 3), bl = BAYER[(y & 3) * 4 + (x & 3)];
-      var idx = 4.2 + (nz < 0.12 ? -1 : nz > 0.92 ? 1 : 0);
-      if (((x >> 1) + (y >> 1)) % 2 === 0 && nz2 < 0.45) idx -= 0.9;                 // 2px cloth weave
-      if ((y & 3) === 0 && nz < 0.5) idx += 0.8;                                    // horizontal thread highlights
+      var idx = 4.3 + (nz < 0.06 ? -0.8 : nz > 0.95 ? 0.8 : 0);
+      if (((x >> 1) + (y >> 1)) % 2 === 0 && nz2 < 0.4) idx -= 0.55;                 // 2px cloth weave
+      if ((y & 3) === 0 && nz < 0.5) idx += 0.5;                                    // horizontal thread highlights
       var far = (FAR_Y + 34 - y) / 34; if (far > 0) idx -= far * 3.4;                // shadow under the far ropes
       var ed = Math.min(x - e[0], e[1] - x); if (ed < 40) idx -= (1 - ed / 40) * 2.4;  // darker toward the side ropes
       var cxl = 1 - Math.abs(x - 213) / 300; idx += cxl * 0.9 - 0.4;                  // arena spot in the middle
@@ -342,10 +342,10 @@ function buildRing(o) {
   // inner ring line
   for (var a = 0; a < 720; a++) { var an = a / 720 * 6.2832, rx = 104, ry = 28; Lg.set(Math.round(lcx + Math.cos(an) * rx), Math.round(lcy + Math.sin(an) * ry), cr2[an > 3.1416 ? 5 : 2]); }
   Lg.done(); g.drawImage(Lg.c, cx - 130, cy - 45);
-  var sx = ini.length > 2 ? 6 : 8, sy = ini.length > 2 ? 4 : 5, lw = ini.length * 6 * sx - sx, lx0 = cx - (lw >> 1), ly0 = cy - 17;
+  var sx = ini.length > 2 ? 5 : 7, sy = ini.length > 2 ? 4 : 5, lw = ini.length * 6 * sx - sx, lx0 = cx - (lw >> 1), ly0 = cy - 17;
   function letters(ox, oy, col) { g.fillStyle = col; var xx = lx0 + ox; for (var k = 0; k < ini.length; k++) { var gl = glyph(ini[k]); for (var j = 0; j < gl.pts.length; j++) g.fillRect(xx + gl.pts[j][0] * sx, ly0 + oy + gl.pts[j][1] * sy, sx, sy); xx += 6 * sx; } }
   var rr2 = rampHex(c2, 8);
-  for (var q = 5; q >= 1; q--) letters(q, q, rr2[Math.max(0, 3 - (q >> 1))]);       // chiselled extrusion
+  for (var q = 3; q >= 1; q--) letters(q, q, rr2[Math.max(0, 3 - q)]);       // chiselled extrusion
   [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [1, -1], [-1, 1]].forEach(function (p) { letters(p[0], p[1], rr2[1]); });
   letters(0, 0, '#fff8e4'); letters(0, 0, '#fff8e4');
   // two-tone face: lower half of the letters in cream-shadow
@@ -661,9 +661,10 @@ function buildFan(h, v, st) { // st: 0 arms down, 1 left up, 2 right up, 3 both
   var skinR = mkRamp(v.sk, 7), hairR = mkRamp(v.hc, 7), shirtR = mkRamp(v.sc, 7), shirt2R = mkRamp(v.sc2, 7), hatR = mkRamp(v.hatc, 7);
   var torsoTop = headCy + hh * 0.42, shoulderY = torsoTop + hh * 0.38, hd = h >= 9, hair0 = hairR[0];
   function arm(side) {
-    var sx = cx + side * hh * 0.95, len = hh * 1.45, n = 8;
-    for (var k = 0; k <= n; k++) { var t = k / n, px_ = sx + side * hh * 0.14 * t, py = shoulderY - len * t, rad = hh * 0.2; ell(r, px_, py, rad, rad * 1.1, t < 0.4 ? shirtR : skinR, { amb: 0.25 }); }
-    ell(r, sx + side * hh * 0.16, shoulderY - len - hh * 0.1, hh * 0.27, hh * 0.28, skinR, { amb: 0.25, spec: 0.98 });
+    var sx = cx + side * hh * 1.0, len = hh * 1.5, w1 = Math.max(3, Math.round(hh * 0.44)), w2 = Math.max(2, Math.round(hh * 0.36)), top = shoulderY - len, sleeve = shoulderY - len * 0.38;
+    var t1 = cylTones(shirtR, w1), t2 = cylTones(skinR, w2);
+    for (var y = Math.round(top); y <= shoulderY + 2; y++) { var sl = y > sleeve, w = sl ? w1 : w2, tn = sl ? t1 : t2, off = Math.round(side * hh * 0.1 * (shoulderY - y) / len); for (var j = 0; j < w; j++) r.set(Math.round(sx - w / 2 + off + j), y, tn[j]); }
+    ell(r, sx + side * hh * 0.1, top - hh * 0.06, hh * 0.27, hh * 0.28, skinR, { amb: 0.25, spec: 0.98 });
   }
   if (st === 1 || st === 3) arm(-1); if (st === 2 || st === 3) arm(1);
   var k = v.kind;
@@ -672,15 +673,14 @@ function buildFan(h, v, st) { // st: 0 arms down, 1 left up, 2 right up, 3 both
   if (k === 'lady') ell(r, cx, headCy - hh * 0.62, hh * 0.52, hh * 0.62, hairR, { amb: 0.3, spec: 0.97 });
   if (k === 'long') { ell(r, cx - hh * 0.36, headCy + hh * 0.4, hh * 0.27, hh * 0.85, hairR, { amb: 0.25 }); ell(r, cx + hh * 0.36, headCy + hh * 0.4, hh * 0.27, hh * 0.85, hairR, { amb: 0.25 }); }
   // torso + collar + prints
-  var tcy = torsoTop + hh * 1.15, trx = hh * 1.12, try_ = hh * 1.28;
-  ell(r, cx, tcy, trx, try_, shirtR, { amb: 0.3 });
-  if (v.stripe) ell(r, cx, tcy, trx, try_, shirt2R, { amb: 0.3, clip: function (x, y) { return (y % 4) < 2; } });
-  else if (v.print && hd) ell(r, cx, tcy, trx, try_, shirt2R, { amb: 0.3, clip: function (x, y) { return Math.abs(x - cx) < hh * 0.42 && y > torsoTop + hh * 0.55 && y < torsoTop + hh * 1.15; } });
+  var trx = hh * 1.22, tty = Math.round(torsoTop + hh * 0.02), thh = chh - tty + 6, tcy = tty + thh / 2, try_ = thh / 2;
+  rbox(r, Math.round(cx - trx), tty, Math.round(trx * 2), thh, shirtR, { e: 3 });
+  if (v.stripe || (v.print && hd)) { var tmp = new Ras(r.w, r.h); rbox(tmp, Math.round(cx - trx), tty, Math.round(trx * 2), thh, shirt2R, { e: 3 }); for (var yy = 0; yy < r.h; yy++) for (var xx = 0; xx < r.w; xx++) { var ok = v.stripe ? (yy % 4) < 2 : (Math.abs(xx - cx) < hh * 0.42 && yy > torsoTop + hh * 0.55 && yy < torsoTop + hh * 1.2); if (ok && tmp.has(xx, yy)) { var ti = (yy * r.w + xx) * 4; r.set(xx, yy, [tmp.d[ti], tmp.d[ti + 1], tmp.d[ti + 2]]); } } }
   ell(r, cx, torsoTop + hh * 0.18, hh * 0.24, hh * 0.38, skinR, { amb: 0.12, clip: function (x, y) { return y > torsoTop - hh * 0.2; } });
   ell(r, cx, headCy + hh * 0.52, hh * 0.2, hh * 0.3, skinR, { amb: 0.04 });
   // head + ears
-  ell(r, cx - hh * 0.43, headCy + hh * 0.06, hh * 0.1, hh * 0.17, skinR, { amb: 0.2 }); ell(r, cx + hh * 0.43, headCy + hh * 0.06, hh * 0.1, hh * 0.17, skinR, { amb: 0.2 });
-  ell(r, cx, headCy, hh * 0.43, hh * 0.5, skinR, { amb: 0.28, spec: 0.985 });
+  ell(r, cx - hh * 0.47, headCy + hh * 0.06, hh * 0.1, hh * 0.18, skinR, { amb: 0.2 }); ell(r, cx + hh * 0.47, headCy + hh * 0.06, hh * 0.1, hh * 0.18, skinR, { amb: 0.2 });
+  ell(r, cx, headCy, hh * 0.5, hh * 0.56, skinR, { amb: 0.28, spec: 0.985 });
   // hair / hats on top
   var hl = headCy - hh * 0.12, HC = { clip: function (x, y) { return y < hl + ((x * 7) % 3 === 0 ? 1 : 0); }, amb: 0.3, spec: 0.96 };
   if (k === 'adult' || k === 'kid' || k === 'lady' || k === 'long') ell(r, cx, headCy - hh * 0.1, hh * 0.47, hh * 0.46, hairR, HC);
@@ -741,7 +741,7 @@ function makeFans(tier) {
       var xx = x + (rr() - 0.5) * row.s * 0.3;
       if (ramp && row.y < 108) { var tt = clamp((row.y - 8) / 100, 0, 1), lx = lerp(188, 168, tt) - 8 - 20 * tt, rx = lerp(239, 259, tt) + 8 + 20 * tt; if (xx > lx && xx < rx) continue; }
       var f = { x: rd(xx), y: row.y + (rr() < 0.3 ? 1 : 0), c: row.c, vi: (rr() * 16) | 0, armT: rr(), ph: (rr() * 4) | 0, chair: row.ch || null, sign: null };
-      if (row.c <= 1 && tier <= 4 && row.y > 60 && rr() < (row.c === 0 ? 0.1 : 0.07)) { f.sign = pick(rr, SLOGANS); f.signc = pick(rr, SIGNC); }
+      if (row.c <= 1 && tier <= 4 && row.y > 60 && rr() < (row.c === 0 ? 0.08 : 0.05)) { f.sign = pick(rr, SLOGANS.filter(function (q) { return q.length <= 9; })); f.signc = pick(rr, SIGNC); }
       fans.push(f);
     }
   });
@@ -772,7 +772,7 @@ function getCrowd(tier, night, lvl, frame) {
     g.drawImage(spr.c, f.x - Math.round(spr.ox) + dx, f.y - spr.oy + bob);
     if (f.sign) drawSign(g, f, spr, p, lvl);
   }
-  if (night && tier > 0) darken(m.c, 0.6, 0.18);
+  if (night) darken(m.c, tier > 0 ? 0.6 : 0.82, tier > 0 ? 0.18 : 0.12);
   crowdCache[key] = m.c; return m.c;
 }
 var venCache = {};
@@ -1140,8 +1140,8 @@ PIX.backroom = function (g, t) {
     R(b, OL, 108, 114, 8, 10); R(b, '#d8a040', 109, 117, 6, 6); R(b, '#f4e8c0', 109, 115, 6, 2); R(b, '#fff', 109, 115, 1, 8);
     disc(b, OL, 214, 126, 9, 3); disc(b, '#a8d8e8', 214, 125, 8, 2); disc(b, '#5a8aa0', 214, 126, 5, 1); R(b, '#8a5a2c', 208, 122, 12, 3); R(b, '#c8a060', 208, 122, 12, 1);
     // bulb light: baked cone
-    var V = mk(OW, OH), vg = V.g; vg.fillStyle = '#000'; vg.globalAlpha = 0.82; vg.fillRect(0, 0, W, H); vg.globalCompositeOperation = 'destination-out';
-    for (var kk = 0; kk < 8; kk++) { vg.globalAlpha = 0.16; disc(vg, '#000', 150, 112, 210 - kk * 22, 130 - kk * 13); }
+    var V = mk(OW, OH), vg = V.g; vg.fillStyle = '#000'; vg.globalAlpha = 0.72; vg.fillRect(0, 0, W, H); vg.globalCompositeOperation = 'destination-out';
+    for (var kk = 0; kk < 8; kk++) { vg.globalAlpha = 0.14; disc(vg, '#000', 150, 122, 230 - kk * 18, 140 - kk * 10); }
     vg.globalAlpha = 1; vg.globalCompositeOperation = 'source-over'; b.drawImage(V.c, 0, 0);
     for (var yy = 30; yy < 140; yy++) { var tt = (yy - 30) / 110, hw = rd(8 + tt * 92); fade(b, '#ffc050', 150 - hw, yy, hw * 2, 1, 0.13 * (1 - tt * 0.5)); fade(b, '#ffe8a0', 150 - (hw >> 1), yy, hw, 1, 0.1 * (1 - tt * 0.5)); }
     R(b, '#222', 150, 0, 1, 24); R(b, OL, 146, 24, 9, 5); R(b, '#8a7a50', 147, 25, 7, 3); disc(b, OL, 150, 33, 6); disc(b, '#ffe890', 150, 33, 5); disc(b, '#ffffff', 150, 33, 3); P(b, '#ffffff', 149, 31); glow(b, '#fff0a0', 150, 33, 14, 4); glow(b, '#ffe080', 150, 33, 24, 2);

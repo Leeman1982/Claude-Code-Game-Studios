@@ -229,9 +229,9 @@ function titleDraw() {
   const t = state.t;
   if (!hasPIX()) { clear('#100818'); text('KAYFABE KINGS', W / 2, H / 3, 72, '#ffd040'); text('Press Enter', W / 2, H - 80, 28, '#fff'); return; }
   drawFigsDemo(t, 5);
-  px.fillStyle = 'rgba(0,0,0,0.5)'; px.fillRect(0, 4, PXW, 58);
-  bigPixelText('KAYFABE KINGS', PXW / 2, 8, 4, '#ffd040', '#a01808');
-  pxText('TERRITORY WARS  -  1981 - 1989', PXW / 2, 50, '#ffffff', 'center', 1);
+  px.fillStyle = 'rgba(0,0,0,0.62)'; px.fillRect(0, 0, PXW, 66);
+  bigPixelText('KAYFABE KINGS', PXW / 2, 6, 4, '#ffd040', '#a01808');
+  pxText('TERRITORY WARS  -  1981 - 1989', PXW / 2, 52, '#ffffff', 'center', 1);
   px.fillStyle = 'rgba(0,0,0,0.72)'; px.fillRect(0, PXH - 30, PXW, 30);
   CONTROLS.forEach((c, i) => pxText(c, 10 + (i % 3) * 140, PXH - 27 + Math.floor(i / 3) * 10, '#e8dcc0', 'left', 1));
   const blink = Math.floor(t * 2) % 2;
@@ -251,10 +251,10 @@ const scenes = {
     draw() {
       px.fillStyle = '#1a1030'; px.fillRect(0, 0, PXW, PXH);
       if (!hasPIX()) { blitPixels(); return; }
-      const ros = (window.ROSTER || []).filter((r, i) => i % 11 === 0).slice(0, 16);
-      const poses = ['stand', 'punch', 'kick', 'taunt', 'lift', 'hurt', 'chop', 'clothesline', 'grapple', 'cheer'];
+      const ros = (window.ROSTER || []).filter((r, i) => i % 19 === 0).slice(0, 12);
+      const poses = ['stand', 'taunt', 'stand', 'point', 'stand', 'cheer'];
       ros.forEach((r, i) => {
-        const x = 26 + (i % 8) * 53, y = 116 + Math.floor(i / 8) * 112;
+        const x = 36 + (i % 6) * 71, y = 108 + Math.floor(i / 6) * 116;
         PIX.drawSprite(px, r.look, poses[i % poses.length], x, y, { facing: 1, frame: 0, lookId: r.id });
         pxText(r.name.replace(/"[^"]*"\s*/, '').split(' ').slice(-1)[0].slice(0, 7), x, y + 2, '#ffffff', 'center', 1);
       });

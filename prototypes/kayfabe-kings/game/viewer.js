@@ -78,7 +78,7 @@ function nextBeat(it) {
   VIEW.beat++;
   const b = it.res.beats[VIEW.beat];
   if (!b) { VIEW.done = true; VIEW.over = 0; SFX.crowd(0.25); return; }
-  VIEW.text = b.text || ''; VIEW.count = 0; VIEW.bt = 0;
+  VIEW.text = b.text || ''; VIEW.textAt = state.t; VIEW.count = 0; VIEW.bt = 0;
   const att = VIEW.figs[b.att], def = VIEW.figs[b.def];
   // a run-in or save: the man comes from outside
   if (!att) { VIEW.figs[b.att] = { id: b.att, x: VIEW.ring.toScreen(0.03, 0.9).x, y: VIEW.ring.toScreen(0.03, 0.9).y, pose: 'run', frame: 0, facing: 1, bleed: 0 }; }
@@ -171,7 +171,7 @@ function stepAnim(b, it) {
     if (b.phase === 'finish' && it.res.winners.includes(b.att) && (b.result !== 'hit')) { A.pose = 'cheer'; VIEW.ref.pose = VIEW.refDown ? 'ref_down' : 'ref_raise'; }
     if (b.result === 'escape') { A.y -= 30; A.pose = 'cheer'; }
     clampToRing(A); if (D) clampToRing(D);
-    VIEW.phase = 'hold'; VIEW.holdFor = b.phase === 'finish' && b.result !== 'hit' ? 1.6 : 0.25; VIEW.bt = 0;
+    VIEW.phase = 'hold'; VIEW.holdFor = b.phase === 'finish' && b.result !== 'hit' ? 1.6 : Math.max(0.25, (b.text || '').length * 0.018 - (VIEW.info ? VIEW.info.dur || 1 : 1) * 0.5); VIEW.bt = 0;
     if (!VIEW.refDown && VIEW.ref.pose !== 'ref_raise') { VIEW.ref.pose = 'stand'; }
   }
 }
@@ -208,7 +208,6 @@ function viewerDraw() {
     apron: promoName.toUpperCase(), blood: VIEW.blood });
   VIEW.ring = geo;
   // managers on the floor
-  VIEW.mgrs.forEach((m, k) => PIX.drawSprite(px, m.look, VIEW.excite > 0.7 ? 'cheer' : 'point', m.side === 'a' ? 26 + k * 26 : PXW - 26 - k * 26, Math.min(PXH - 2, (geo.floorY || 238)), { facing: m.side === 'a' ? 1 : -1, frame: Math.floor(t * 2) % 2 }));
   // everyone in the ring, back to front
   const ents = Object.values(VIEW.figs).map(f => ({ f, y: f.y })).concat([{ ref: true, y: VIEW.ref.y }]);
   ents.sort((a, b) => a.y - b.y || (a.ref ? -1 : 1));
@@ -218,6 +217,8 @@ function viewerDraw() {
     PIX.drawSprite(px, w.look, f.pose || 'stand', Math.round(f.x), Math.round(f.y), { facing: f.facing || 1, frame: f.frame || 0, rot: f.rot || 0, blood: f.bleed || 0, prop: f.prop || null, lookId: f.id });
   });
   geo.front && geo.front(px);
+  // managers on the floor outside the near apron: only their top half shows, in front of the ropes
+  VIEW.mgrs.forEach((m, k) => PIX.drawSprite(px, m.look, VIEW.excite > 0.7 ? 'cheer' : 'point', m.side === 'a' ? 40 + k * 34 : PXW - 40 - k * 34, PXH + 44, { facing: m.side === 'a' ? 1 : -1, frame: Math.floor(t * 2) % 2 }));
   VIEW.dusts.forEach(d => PIX.dust && PIX.dust(px, Math.round(d.x), Math.round(d.y), d.t));
   VIEW.impacts.forEach(p => PIX.impact && PIX.impact(px, Math.round(p.x), Math.round(p.y), p.t, p.size));
   px.restore();
@@ -236,7 +237,8 @@ function drawMatchHUD(it) {
   // commentary
   const ph = (it.res.beats[VIEW.beat] || {}).phase || 'intro';
   const line = `${ph.toUpperCase()}: ${VIEW.text || `${nm('a')} vs ${nm('b')}`}`;
-  if (PIX.ticker) PIX.ticker(px, pxSafe(line), state.t);
+  // the ticker holds a new line still for a moment, then scrolls it if it is too long to fit
+  if (PIX.ticker) PIX.ticker(px, pxSafe(line), Math.max(0, state.t - (VIEW.textAt || 0) - 0.9) + (PXW - 50) / 48);
   else { if (PIX.panel) PIX.panel(px, 3, PXH - 31, PXW - 6, 29); pxText(ph.toUpperCase(), 8, PXH - 28, '#ffd040'); wrapPx(VIEW.text || '', 8, PXH - 19, PXW - 16, '#ffffff', 2); }
   if (VIEW.intro > 0) {
     const iy = Math.round(PXH * 0.36);
