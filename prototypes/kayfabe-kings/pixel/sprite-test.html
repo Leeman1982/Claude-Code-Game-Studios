@@ -1,0 +1,141 @@
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Kayfabe Kings v2 - sprite test</title>
+<style>
+body{margin:0;background:#14101c;color:#e8e0f0;font:12px/1.3 monospace;padding:10px}
+h2{margin:14px 0 6px;font-size:14px;color:#ffb040}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end}
+figure{margin:0;background:#1e1830;padding:3px;text-align:center}
+figcaption{font-size:10px;color:#a898c0;max-width:200px}
+canvas{image-rendering:pixelated;display:block;margin:0 auto}
+table{border-collapse:collapse}td,th{border:1px solid #3a3050;padding:2px 6px;text-align:left;font-size:11px}
+.hm{color:#60e080}.fb{color:#e0a040}
+</style></head><body>
+<h1 style="font-size:16px;margin:0">Kayfabe Kings v2 - PIX sprite part test</h1>
+<div id="info"></div>
+<div id="root"></div>
+<script src="sprites.js"></script>
+<script>
+var SS = +((location.hash.split(':')[3]) || 3), S = 3, root = document.getElementById('root');
+var hash = location.hash.replace('#', '') || 'all';
+function sec(title) { var h = document.createElement('h2'); h.textContent = title; root.appendChild(h); var d = document.createElement('div'); d.className = 'row'; root.appendChild(d); return d; }
+function mk(parent, w, h, cap, scale, bg) {
+  var f = document.createElement('figure'), c = document.createElement('canvas'); c.width = w; c.height = h; c.style.width = (w * (scale || S)) + 'px'; c.style.height = (h * (scale || S)) + 'px';
+  var g = c.getContext('2d'); g.imageSmoothingEnabled = false; if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); }
+  f.appendChild(c); var fc = document.createElement('figcaption'); fc.textContent = cap || ''; f.appendChild(fc); parent.appendChild(f); return g;
+}
+var MAT = '#74c4e8', MAT2 = '#5aa8d8', BG = '#b8d8f0';
+function floor(g, w, y0, h) { g.fillStyle = MAT; g.fillRect(0, y0, w, h); g.fillStyle = MAT2; g.fillRect(0, y0 + h - 3, w, 3); }
+
+var LOOKS = {
+  patriot: { body: 'muscle', height: 1.0, skin: '#e8b080', hair: 'flattop', hairColor: '#d8b050', beard: 'moustache', gear: 'trunks', gearColor: '#d02030', gearColor2: '#f4f4f8', pattern: 'stars', boots: '#c02020', kneepads: '#f4f4f8', wristtape: '#f4f4f8', acc: 'headband', tattoo: null, chesthair: false },
+  bear: { body: 'heavy', height: 1.0, skin: '#e0a070', hair: 'long', hairColor: '#7a4a20', beard: 'full', gear: 'overalls', gearColor: '#2a58a8', gearColor2: '#e0d0a0', boots: '#5a3a20', acc: 'cowboyhat', chesthair: true },
+  giant: { body: 'giant', height: 1.12, skin: '#c89070', hair: 'bald', hairColor: '#201810', beard: 'goatee', gear: 'singlet', gearColor: '#6a2ab0', gearColor2: '#f0d020', boots: '#201820', wristtape: '#f0d020', scars: true },
+  mask: { body: 'lean', height: 0.98, skin: '#d89868', hair: 'bald', hairColor: '#201810', mask: { color: '#d02828', color2: '#f0d020', style: 'full' }, gear: 'tights', gearColor: '#20a058', gearColor2: '#f0e060', pattern: 'lightning', boots: '#f0d020', wristtape: '#f0d020' },
+  paint: { body: 'roided', height: 1.06, skin: '#a86c44', hair: 'mohawk', hairColor: '#d03020', beard: 'none', facepaint: 'warpaint', gear: 'kilt', gearColor: '#a01820', gearColor2: '#f0c040', pattern: 'stripes', boots: '#302018', tattoo: 'full', kneepads: '#302018' },
+  lady: { body: 'female', height: 0.96, skin: '#f0c4a0', hair: 'ponytail', hairColor: '#8a3a18', gear: 'leotard', gearColor: '#18b0a0', gearColor2: '#f4f4f8', boots: '#f4f4f8', wristtape: '#18b0a0' },
+  fatboy: { body: 'fat', height: 0.97, skin: '#f0c8a8', hair: 'balding', hairColor: '#503820', beard: 'moustache', gear: 'briefs', gearColor: '#f0c030', gearColor2: '#c03030', boots: '#a02020', chesthair: true, acc: 'sunglasses' },
+  wiry: { body: 'wiry', height: 1.02, skin: '#7a4a30', hair: 'afro', hairColor: '#1a1210', beard: 'chops', gear: 'jeans', gearColor: '#3060b0', gearColor2: '#e0e0e0', boots: '#f0f0f0', acc: 'chain', scars: true },
+  manager: { body: 'stocky', height: 0.93, skin: '#e8b890', hair: 'pompadour', hairColor: '#201010', beard: 'handlebar', gear: 'suit', gearColor: '#7a1c8a', gearColor2: '#f0c030', boots: '#201010', acc: 'fedora' },
+  ref: null,
+  skull: { body: 'muscle', height: 1.04, skin: '#d8a478', hair: 'long', hairColor: '#181018', facepaint: 'skull', gear: 'longjohns', gearColor: '#303040', gearColor2: '#e0d0c0', boots: '#181018', tattoo: 'arms', acc: 'bandana' },
+  king: { body: 'stocky', height: 0.95, skin: '#e8b080', hair: 'curly', hairColor: '#c0a060', beard: 'full', gear: 'robe', gearColor: '#b01830', gearColor2: '#f0f0f0', boots: '#e0b020', acc: 'crown' },
+  baron: { body: 'heavy', height: 1.04, skin: '#e0b090', hair: 'short', hairColor: '#b0b0b8', beard: 'handlebar', gear: 'military', gearColor: '#4a6038', gearColor2: '#c0a040', boots: '#201810', acc: 'helmet' },
+  fur: { body: 'fat', height: 0.95, skin: '#e8c0a0', hair: 'jheri', hairColor: '#201010', beard: 'goatee', gear: 'furcoat', gearColor: '#c8a070', gearColor2: '#f0d060', boots: '#302020', acc: 'sunglasses' },
+  tux: { body: 'lean', height: 1.0, skin: '#c89070', hair: 'short', hairColor: '#101010', gear: 'tux', gearColor: '#181820', gearColor2: '#d02030', boots: '#101010', acc: 'tophat' }
+};
+LOOKS.ref = PIX.REF_LOOK;
+var LA = LOOKS.patriot, LB = LOOKS.bear;
+var NAMES = Object.keys(LOOKS);
+
+function secLooks() {
+  var d = sec('(a) 12 very different looks, standing (native res, x' + S + ')');
+  ['patriot', 'bear', 'giant', 'mask', 'paint', 'lady', 'fatboy', 'wiry', 'manager', 'ref', 'skull', 'king'].forEach(function (n) {
+    var g = mk(d, 56, 86, n, S, BG); floor(g, 56, 70, 16); PIX.drawSprite(g, LOOKS[n], 'stand', 28, 82, { frame: 0, lookId: 'L_' + n });
+  });
+  var d2 = sec('(a2) more looks + walking + facing -1');
+  ['baron', 'fur', 'tux'].forEach(function (n) { var g = mk(d2, 56, 86, n, S, BG); floor(g, 56, 70, 16); PIX.drawSprite(g, LOOKS[n], 'stand', 28, 82, { frame: 0 }); });
+  var g2 = mk(d2, 220, 86, 'walk cycle + facing -1', S, BG); floor(g2, 220, 70, 16);
+  for (var i = 0; i < 4; i++) PIX.drawSprite(g2, LOOKS.wiry, 'walk', 24 + i * 34, 82, { frame: i });
+  for (i = 0; i < 2; i++) PIX.drawSprite(g2, LOOKS.mask, 'run', 160 + i * 28, 82, { frame: i, facing: -1 });
+}
+function secPoses() {
+  var d = sec('(b) one look (patriot) in every pose  [pose names in captions; frame 0 then 1 where present]');
+  PIX.POSES.forEach(function (p) {
+    var g = mk(d, 100, 100, p, S, BG); floor(g, 100, 84, 16);
+    PIX.drawSprite(g, LA, p, 50, 92, { frame: 0 });
+  });
+  var d2 = sec('(b2) second frames');
+  PIX.POSES.forEach(function (p) { var g = mk(d2, 100, 100, p + ' f1', S, BG); floor(g, 100, 84, 16); PIX.drawSprite(g, LA, p, 50, 92, { frame: 1 }); });
+}
+function secBlood() {
+  var d = sec('(c) blood 0-3 (two looks) and props');
+  ['patriot', 'giant', 'lady', 'mask'].forEach(function (n) { for (var b = 0; b < 4; b++) { var g = mk(d, 50, 86, n + ' blood ' + b, S, BG); floor(g, 50, 70, 16); PIX.drawSprite(g, LOOKS[n], 'stand', 25, 82, { blood: b }); } });
+  var d2 = sec('(c2) props: chair object belt cane bottle (stand + swing) and white hit flash');
+  ['chair', 'object', 'belt', 'cane', 'bottle'].forEach(function (p) {
+    var g = mk(d2, 60, 86, p, S, BG); floor(g, 60, 70, 16); PIX.drawSprite(g, LOOKS.wiry, 'stand', 30, 82, { prop: p });
+    var g3 = mk(d2, 60, 100, p + ' swing', S, BG); floor(g3, 60, 84, 16); PIX.drawSprite(g3, LOOKS.wiry, 'swing', 30, 94, { prop: p, frame: 0 });
+  });
+  var g4 = mk(d2, 130, 86, 'flash: stand, punch, bodyslam arc', S, BG); floor(g4, 130, 70, 16);
+  PIX.drawSprite(g4, LOOKS.patriot, 'stand', 24, 82, { flash: true }); PIX.drawSprite(g4, LOOKS.giant, 'punch', 62, 82, { flash: true, frame: 1 }); PIX.drawSprite(g4, LOOKS.lady, 'fall', 104, 54, { flash: true, rot: 1.0 });
+  var d3 = sec('(c3) rotation snapped to 15 deg: stand rot 0..270 and facing -1');
+  var g5 = mk(d3, 340, 80, 'rot 0,45,90,135,180,225,270,315 (rot sprites anchored at body centre)', S, BG);
+  for (var i = 0; i < 8; i++) PIX.drawSprite(g5, LOOKS.patriot, 'fall', 24 + i * 40, 40, { rot: i * Math.PI / 4, frame: 0 });
+}
+function secPortraits() {
+  var d = sec('(d) portraits: neutral angry smug hurt happy bloody @ 24/32/48');
+  var moods = ['neutral', 'angry', 'smug', 'hurt', 'happy', 'bloody'];
+  ['patriot', 'giant', 'lady', 'mask', 'manager', 'paint'].forEach(function (n) {
+    [48, 32, 24].forEach(function (sz) {
+      var g = mk(d, moods.length * (sz + 4), sz + 4, n + ' ' + sz, S, '#30244a');
+      moods.forEach(function (m, i) { g.drawImage(PIX.portrait(LOOKS[n], m, sz), 2 + i * (sz + 4), 2); });
+    });
+  });
+}
+var STRIP = ['punch', 'chop', 'kick', 'clothesline', 'bodyslam', 'backbreaker', 'gorillapress', 'suplex', 'german', 'piledriver', 'ddt', 'hiptoss', 'irishwhip', 'airplanespin', 'elbowdrop', 'legdrop', 'splash', 'dropkick', 'topelbow', 'crossbody', 'headlock', 'sleeper', 'bostoncrab', 'cover', 'chairshot', 'tenpunch', 'bladejob', 'postslam', 'cageclimb', 'stomp', 'knee', 'bearhug', 'rollup', 'abstretch', 'headbutt', 'choke', 'cornersplash', 'foreignobject', 'powder', 'lockup', 'figurefour', 'claw', 'refbump', 'taunt', 'tag', 'bigboot', 'eyerake', 'cageram'];
+var CELL = 112, CH = 132;
+function strip(d, fam, A_, B_, ts) {
+  var n = ts.length, W = CELL * n, g = mk(d, W, CH, fam + '  (dur ' + PIX.ANIMS[fam].dur + 's, hit@' + PIX.ANIMS[fam].hitAt + ', end a:' + PIX.ANIMS[fam].end.a + ' d:' + PIX.ANIMS[fam].end.d + ')', SS, BG);
+  g.fillStyle = MAT; g.fillRect(0, 112, W, 20); g.fillStyle = MAT2; g.fillRect(0, 129, W, 3);
+  ts.forEach(function (t, i) {
+    var r = PIX.anim(fam, t), ox = i * CELL + 26, fy = 124;
+    g.fillStyle = 'rgba(0,0,60,.18)'; g.fillRect(i * CELL, 0, 1, CH);
+    function dr(L, b, base, dir) {
+      PIX.drawSprite(g, L, b.pose, ox + base + b.x * dir, fy + b.y, { frame: b.frame, rot: b.rot, facing: b.face, prop: b.prop, blood: b.blood || 0 });
+    }
+    dr(B_, r.d, PIX.REACH, 1); dr(A_, r.a, 0, 1);
+    if (r.hit) { g.fillStyle = '#ff3030'; g.fillRect(i * CELL + 2, 2, 6, 3); }
+  });
+}
+function secStrips(from, to) {
+  var d = sec('(e) animation strips t = 0 .2 .4 .6 .8 1  (attacker left facing right, defender right; red tick = hit frame)');
+  STRIP.slice(from, to).forEach(function (f) { strip(d, f, LA, LB, [0, 0.2, 0.4, 0.6, 0.8, 1]);  });
+}
+function secSheet() {
+  var d = sec('(f) animation families: hand-made vs fallback');
+  var t = document.createElement('table'), fams = Object.keys(PIX.ANIMS), hm = 0;
+  t.innerHTML = '<tr><th>family</th><th>kind</th><th>fallback of</th><th>dur</th><th>hitAt</th><th>end a</th><th>end d</th></tr>';
+  fams.forEach(function (f) { var a = PIX.ANIMS[f]; if (a.handmade) hm++; var r = t.insertRow(); r.innerHTML = '<td>' + f + '</td><td class="' + (a.handmade ? 'hm' : 'fb') + '">' + (a.handmade ? 'HAND-MADE' : 'fallback') + '</td><td>' + (a.fallback || '') + '</td><td>' + a.dur + '</td><td>' + a.hitAt + '</td><td>' + a.end.a + '</td><td>' + a.end.d + '</td>'; });
+  d.appendChild(t); document.getElementById('info').textContent = fams.length + ' families, ' + hm + ' hand-made, ' + (fams.length - hm) + ' fallback; ' + PIX.POSES.length + ' poses.';
+}
+function timing() {
+  PIX.clearSpriteCache(); var N = 200, ts = [], bodies = ['lean', 'muscle', 'heavy', 'giant', 'stocky', 'fat', 'wiry', 'roided', 'female'], hairs = ['short', 'mullet', 'long', 'mohawk', 'afro', 'flattop', 'ponytail', 'curly', 'pompadour', 'jheri'];
+  var poses = PIX.POSES, gears = ['trunks', 'briefs', 'singlet', 'tights', 'longjohns', 'overalls', 'kilt', 'jeans', 'leotard', 'suit'];
+  for (var i = 0; i < N; i++) {
+    var L = { body: bodies[i % 9], height: 0.9 + (i % 7) * 0.04, skin: '#e0a878', hair: hairs[i % 10], hairColor: '#3a2410', beard: i % 3 ? 'full' : 'none', gear: gears[i % 10], gearColor: '#' + ((i * 40503 + 0x203060) & 0xffffff).toString(16).padStart(6, '0'), gearColor2: '#f0f0f0', boots: '#202020', kneepads: '#d02020', acc: i % 4 ? 'none' : 'headband' };
+    var t0 = performance.now(); PIX.sprite(L, poses[i % poses.length], { frame: i & 1, rot: (i % 5) * 0.5, blood: i & 3, prop: i % 7 === 0 ? 'chair' : null, facing: i & 1 ? -1 : 1 }); ts.push(performance.now() - t0);
+  }
+  ts.sort(function (a, b) { return a - b; }); var sum = ts.reduce(function (a, b) { return a + b; }, 0);
+  var t1 = performance.now(); for (i = 0; i < 2000; i++) PIX.sprite(LA, 'stand', { frame: 0 }); var hitMs = (performance.now() - t1) / 2000;
+  var o = { n: N, avg: +(sum / N).toFixed(3), median: +ts[N >> 1].toFixed(3), p95: +ts[Math.floor(N * 0.95)].toFixed(3), max: +ts[N - 1].toFixed(3), cacheHitMs: +hitMs.toFixed(5) };
+  window.__timing = o; var p = document.createElement('div'); p.textContent = 'TIMING (200 cache misses, ms each): ' + JSON.stringify(o); document.getElementById('info').appendChild(p); return o;
+}
+var m = hash.split(':'), which = m[0];
+if (which === 'all' || which === 'looks') secLooks();
+if (which === 'all' || which === 'poses') secPoses();
+if (which === 'all' || which === 'blood') secBlood();
+if (which === 'all' || which === 'portraits') secPortraits();
+if (which === 'all' || which === 'strips') secStrips(+(m[1] || 0), +(m[2] || STRIP.length));
+if (which === 'all' || which === 'sheet') secSheet();
+timing();
+</script></body></html>

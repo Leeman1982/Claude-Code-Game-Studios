@@ -25,6 +25,8 @@ window.CONFIG = {
   officeCost1: { value: 1500, min: 0, max: 20000, step: 100 },        // $ to move into office tier 1
   officeCost2: { value: 9000, min: 0, max: 60000, step: 500 },        // $ to move into office tier 2
   officeCost3: { value: 40000, min: 0, max: 200000, step: 1000 },     // $ to move into office tier 3
+  officeRent4: { value: 6000, min: 0, max: 40000, step: 100 },        // $/month national headquarters
+  officeCost4: { value: 250000, min: 0, max: 2000000, step: 5000 },   // $ to move into national headquarters (going national)
 
   // ---- Gate model ----
   baseInterest: { value: 0.012, min: 0.001, max: 0.05, step: 0.001 },// share of a town's population that would come to a fully hyped show
@@ -63,10 +65,20 @@ window.CONFIG = {
   eventChance: { value: 0.22, min: 0, max: 1, step: 0.01 },           // chance per day a backstage/business event lands on the desk
   rivalGrowth: { value: 1, min: 0, max: 3, step: 0.1 },               // how fast rival territories grow
   invaderScale: { value: 1, min: 0, max: 3, step: 0.1 },              // how brutal the 1984+ national invasion is
-  scandalDecay: { value: 0.15, min: 0, max: 2, step: 0.05 },          // scandal points that fade per day
+  scandalDecay: { value: 0.2, min: 0, max: 2, step: 0.05 },          // scandal points that fade per day
   scandalLicence: { value: 100, min: 50, max: 200, step: 5 },         // scandal at which the commission pulls your licence (game over)
   allianceScandalCap: { value: 70, min: 20, max: 150, step: 5 },      // scandal at which the Alliance throws you out
   winShare: { value: 40, min: 20, max: 80, step: 1 },                 // % market share that counts as dominating a region
   winRegions: { value: 3, min: 1, max: 10, step: 1 },                 // regions to dominate by the end of 1989
+  nationalYear: { value: 1983, min: 1981, max: 1989, step: 1 },        // first year you can go national
+  nationalRep: { value: 72, min: 30, max: 100, step: 1 },             // reputation needed to go national
+  nationalWinShare: { value: 30, min: 10, max: 80, step: 1 },         // % national share (and beating the invader) for the best ending
+  tvHomes: { value: 18000000, min: 1000000, max: 80000000, step: 1000000 }, // homes a full national cable+syndication reach can touch (1981, grows 12%/yr)
+  ppvHomes: { value: 2500000, min: 100000, max: 20000000, step: 100000 },  // pay-per-view-capable homes in 1985 (grows 35%/yr)
+  ppvBuyRate: { value: 0.03, min: 0.001, max: 0.2, step: 0.001 },     // share of PPV homes that buy a well-drawing supercard
+  ccAudience: { value: 900000, min: 50000, max: 5000000, step: 10000 },// closed-circuit seats a national supercard can fill
+  skimMax: { value: 0.3, min: 0, max: 0.6, step: 0.01 },              // most of the gate you can pocket off the books
+  mgrWinEarn: { value: 200000, min: 10000, max: 2000000, step: 5000 },// $ in career cuts (1981 dollars) for the manager's money ending
+  repGain: { value: 1.0, min: 0.1, max: 3, step: 0.05 },              // multiplier on reputation earned per show
   autoSkipMax: { value: 14, min: 1, max: 60, step: 1 },               // most days "skip to news" fast-forwards
 };

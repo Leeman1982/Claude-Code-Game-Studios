@@ -1,7 +1,8 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 // Question: Is booking a card and watching it play out deep enough for a full season?
 // The business: shows and the gate, the day/week/month clock, rivals, the invasion, events,
-// training and contracts, and the end of the game.
+// training and contracts, and the end of the game. v2: blood and the commission, skimming and
+// scams, supercards on closed-circuit and pay-per-view, the national tier, event chains.
 'use strict';
 
 // ================================================================ shows
@@ -46,7 +47,9 @@ function gateModel(entry, card, quiet) {
   const adNeed = venue.cap * tune.adPerSeat * inflate(S.day);          // what it takes to tell a town this size
   let hype = 0.55 + 0.45 * Math.min(1, promoSpend / Math.max(1, adNeed)) + Math.min(0.4, Math.max(0, promoSpend - adNeed) / Math.max(1, adNeed) * 0.2);
   if (S.promo.tv[rid]) hype += tune.tvHype;
-  if (entry.super) hype += 0.6;
+  if (S.national.cable) hype += tune.tvHype * 0.7;
+  if (entry.super) hype += 0.6 + (entry.celeb ? 0.35 : 0);
+  if (scamOn('paper')) hype += 0.1;
   const priceF = Math.pow(going / Math.max(0.5, price), tune.priceElasticity);
   const recent = (town.lastShows || []).filter(d => S.day - d < 28 && d !== S.day).length;
   const fatigueF = Math.max(0.25, 1 - recent * tune.townFatigue);
@@ -63,10 +66,10 @@ function showCosts(entry, card, gm) {
   const main = card.matches[card.matches.length - 1];
   const mainPct = main ? tune.mainEventPct * gm.att * gm.price * (gm.tier >= 3 ? 1 : 0.5) : 0;
   payoffs += mainPct * pol;
-  payoffs += tune.talentPool * gm.att * gm.price * pol; // the boys' share of the house, split by the booker
+  payoffs += tune.talentPool * gm.att * gm.price * (1 - (S.skim || 0)) * pol; // the boys' share of the house — of the gate you REPORT
   const mgrs = Object.values(S.managers).filter(m => m.employer === 'player').reduce((s, m) => s + m.pay * inflate(S.day), 0);
   const rent = Math.max(gm.venue.rent * inflate(S.day), gm.tier >= 3 ? tune.buildingPct * gm.att * gm.price : 0); // big buildings take a cut
-  const tierK = [0.15, 0.35, 0.6, 1, 1.5, 2.2][gm.tier];
+  const tierK = [0.15, 0.35, 0.6, 1, 1.5, 2.2, 4][gm.tier];
   const ring = ((S.promo.ownRing ? 0 : tune.ringRental) + tune.ringCrewPay) * tierK;
   const refs = tune.refPay * Math.max(1, S.promo.refs) * Math.max(0.4, tierK);
   const hubMiles = regionMiles(S.promo.home, gm.rid) + gm.town.miles;
@@ -74,7 +77,7 @@ function showCosts(entry, card, gm) {
   const travel = hubMiles * 2 * cars * tune.travelPerMile;
   const stipCost = card.matches.reduce((s, m) => s + ((STIPS[m.stip] || {}).cost || 0), 0);
   const promo = entry.super ? (entry.promo || 0) : S.promo.promoBudget;
-  const attraction = card.attraction ? S.alliance.guarantee * inflate(S.day) : 0;
+  const attraction = (card.attraction ? S.alliance.guarantee * inflate(S.day) : 0) + (entry.celeb ? celebCost(entry.celeb) : 0);
   const setup = gm.venue.setup * inflate(S.day) * 0.5;
   return { payoffs, mgrs, rent, ring, refs, travel, stipCost, promo, attraction, setup, total: payoffs + mgrs + rent + ring + refs + travel + stipCost + promo + attraction + setup, pol };
 }
@@ -127,8 +130,11 @@ function runShow(entry) {
   const gate = att * gm.price;
   const avgCha = card.matches.length ? card.matches.flatMap(m => m.a.concat(m.b)).reduce((s, id) => s + S.wrestlers[id].stats.charisma, 0) / card.matches.flatMap(m => m.a.concat(m.b)).length : 40;
   const merch = att * tune.merchPerHead * (avgCha / 55) * inflate(S.day) * (gm.tier >= 2 ? 1 : 0.5) * (S.flags.merchMult || 1);
-  const tax = gate * tune.commissionTax;
+  const taxMult = bribeFx('taxMult') || 1;
+  const tax = gate * (1 - (S.skim || 0)) * tune.commissionTax * taxMult;
   const costs = showCosts(entry, card, gm);
+  const ref = S.refs.find(r => r.id === S.promo.refId) || { crooked: 30, fastCount: 30 };
+  const bloodOK = !!bribeFx('bloodOK'); // an envelope makes the commissioner look away
   // ---- the matches
   const results = [];
   const venueName = gm.venue.name.toLowerCase();
@@ -137,14 +143,32 @@ function runShow(entry) {
     const key = m.a.concat(m.b).slice().sort().join('|');
     S.pairs = S.pairs || {};
     const seen = (S.pairs[key] || []).filter(d => S.day - d < 35 && Math.floor(d / 7) !== Math.floor(S.day / 7)).length; // same match, earlier weeks
-    const res = simulateMatch(m, { region: rid, venueTier: gm.tier, venueName, feudHeat: f ? f.heat : 0, stale: f ? Math.max(0, seen - 3) : seen });
+    if (S.promo.bloodPolicy === 'banned') m.blood = 'none';
+    const res = simulateMatch(m, { region: rid, venueTier: gm.tier, venueName, feudHeat: f ? f.heat : 0, stale: f ? Math.max(0, seen - 3) : seen, ref, bloodOK });
     S.pairs[key] = (S.pairs[key] || []).filter(d => S.day - d < 35).concat([S.day]);
     if (res.stale) notes.push(`The crowd has seen ${m.a.map(wName).join('/')} vs ${m.b.map(wName).join('/')} before. They sat on their hands.`);
     applyMatchResult(m, res, { rid, main: i === card.matches.length - 1, entry, tier: gm.tier });
     results.push({ m, res });
   });
+  // ---- blood and the commission
+  const bloodTot = results.reduce((t, r) => t + Object.values(r.res.bled || {}).reduce((a, b) => a + b, 0), 0);
+  let fine = 0;
+  if (bloodTot) {
+    S.stats.bloodShows++;
+    if (!bloodOK) { legalHeat('commission', bloodTot * 0.15); legalHeat('press', bloodTot * 0.05); if (S.legal.commission > 50) { fine = Math.round((150 + bloodTot * 60) * inflate(S.day)); notes.push(`The commission fined you ${money(fine)} for blood in the ring.`); } }
+
+  }
+  if (results.some(r => r.res.cage)) S.stats.cageMatches++;
   // ---- the money
   earn(Math.round(gate), 'gate', `Gate: ${gm.town.name} (${att})`);
+  if (S.skim > 0) { legalHeat('irs', gate * S.skim / (1500 * inflate(S.day))); S.week.under += Math.round(gate * S.skim); }
+  const hustle = Math.round(scamCash(gate, bloodTot));
+  if (hustle) { earn(hustle, 'other', 'Hustles: scalpers, concessions, towels, ghost payroll'); S.week.under += hustle; S.stats.skimmed = (S.stats.skimmed || 0) + hustle; }
+  if (S.skim > 0) S.stats.skimmed = (S.stats.skimmed || 0) + Math.round(gate * S.skim);
+  if (scamOn('paper')) att = Math.min(gm.cap, Math.round(att * 1.12));
+  if (fine) spend(fine, 'misc', 'Commission fine (blood)');
+  const ppv = entry.super ? supercardBroadcast(entry, card, gm, results) : null;
+  if (ppv) notes.push(ppv.note);
   earn(Math.round(merch), 'merch', `Programs & photos: ${gm.town.name}`);
   spend(Math.round(tax), 'misc', 'Athletic commission tax');
   spend(Math.round(costs.payoffs), 'payoffs', `Payoffs: ${gm.town.name}`);
@@ -165,21 +189,22 @@ function runShow(entry) {
   const fanGain = ((rating - 1.5) * 0.15 + Math.min(1.6, att / 1500 * 0.6) + fill * 0.05 + (opp ? -0.3 : 0)) * (1 - reg.fans.player / 105) * weekK * (entry.super ? 2.5 : 1);
   reg.fans.player = clamp(reg.fans.player + fanGain, 0, 100);
   if (reg.rivalId && S.rivals[reg.rivalId].alive) reg.fans.rival = clamp(reg.fans.rival - Math.max(0, rating - 2) * 0.25, 0, 100);
-  S.promo.rep = clamp(S.promo.rep + (0.05 + (rating - 1) * 0.05 + fill * 0.08 + Math.min(0.4, att / 8000)) * 0.5 * weekK * (1 - S.promo.rep / 110) * (entry.super ? 3 : 1), 0, 100);
+  S.promo.rep = clamp(S.promo.rep + (0.05 + (rating - 1) * 0.05 + fill * 0.08 + Math.min(0.4, att / 8000)) * tune.repGain * weekK * (1 - S.promo.rep / 110) * (entry.super ? 3 : 1), 0, 100);
   gm.town.lastShows = (gm.town.lastShows || []).filter(d => S.day - d < 30); gm.town.lastShows.push(S.day);
   S.stats.shows++; S.stats.attendance += att; S.week.shows++; S.week.att += att;
-  const profit = gate + merch - tax - costs.total;
+  const profit = gate + merch - tax - costs.total - fine + (ppv ? ppv.net : 0) + hustle;
   if (gate > S.stats.bestGate) S.stats.bestGate = Math.round(gate);
   if (rating > S.stats.bestRating) { S.stats.bestRating = rating; S.stats.bestShow = `${gm.town.name}, ${shortDate(S.day)}`; }
   // riots after screwjobs in hot towns
   results.forEach(r => {
     if (r.res.finish === 'screwjob' && r.res.crowd > 0.7 && chance(0.25 + (S.regions[rid].taste.brawl || 1) * 0.1)) {
       notes.push('A RIOT broke out after the screwjob. Chairs thrown, cops called.');
-      S.promo.scandal += 12; spend(Math.round(300 * inflate(S.day)), 'misc', 'Riot damages'); reg.fans.player = clamp(reg.fans.player + 1.5, 0, 100);
+      if (bribeFx('riotGuard')) { notes.push('...but the sheriff\'s boys kept it out of the papers.'); return; }
+      S.promo.scandal += 12; legalHeat('press', 6); spend(Math.round(300 * inflate(S.day)), 'misc', 'Riot damages'); reg.fans.player = clamp(reg.fans.player + 1.5, 0, 100);
       addNews(`Riot in ${gm.town.name}! The papers call it a disgrace. The phones won't stop ringing for tickets.`, 'bad');
     }
   });
-  const rec = { day: S.day, town: gm.town.name, rid, tier: gm.tier, venue: gm.venue.name, att, cap: gm.cap, price: gm.price, gate: Math.round(gate), merch: Math.round(merch), tax: Math.round(tax), costs, profit: Math.round(profit), rating, crowd, results, notes, opp: opp && opp.name, super: !!entry.super, title: entry.title || null, card };
+  const rec = { day: S.day, town: gm.town.name, rid, tier: gm.tier, venue: gm.venue.name, att, cap: gm.cap, price: gm.price, gate: Math.round(gate), merch: Math.round(merch), tax: Math.round(tax), costs, profit: Math.round(profit), rating, crowd, results, notes, opp: opp && opp.name, super: !!entry.super, title: entry.title || null, card, fine, ppv, bloodTot };
   S.lastShows.unshift(rec); if (S.lastShows.length > 12) S.lastShows.length = 12;
   S.history.push({ day: S.day, town: gm.town.name, att, gate: Math.round(gate), profit: Math.round(profit), rating: Math.round(rating * 100) / 100 });
   if (S.history.length > 900) S.history.shift();
@@ -211,8 +236,15 @@ function applyMatchResult(m, res, ctx) {
     w.pop = clamp(w.pop + popGain * (1 - w.pop / 130), 0, 100);
     w.regionPop[rid] = clamp((w.regionPop[rid] || 0) + popGain * 2.2 * ((w.regionPop[rid] || 0) > ceiling + 15 ? 0.2 : 1), 0, 100);
     w.morale = clamp(w.morale + (won ? 3 : lost ? -2 - w.hidden.ego / 30 : 0) + (ctx.main ? 2 : 0), 0, 100);
-    // growth: in-ring XP, psychology from working with better hands
-    ['str', 'agi', 'tech', 'brawl', 'stamina', 'selling'].forEach(k => gainXP(w, k, 0.35 * lenF));
+    // growth: in-ring XP, psychology from working with better hands, up to his potential
+    const potK = clamp((w.hidden.potential - avgStat(w)) / 30, 0.15, 1.4);
+    ['str', 'agi', 'spd', 'tech', 'brawl', 'stamina', 'selling', 'timing'].forEach(k => gainXP(w, k, 0.3 * lenF * potK));
+    if (res.beats.some(b => b.att === w.id && (b.cat === 'aerial' || b.cat === 'highspot'))) gainXP(w, 'air', 0.5 * potK);
+    gainXP(w, 'acting', 0.12); if (ctx.main) gainXP(w, 'aura', 0.25 * potK);
+    // the body keeps the score
+    const bl = (res.bled && res.bled[w.id]) || 0;
+    if (bl) { w.bleeds = (w.bleeds || 0) + bl; if (w.bleeds >= 12 && !w.look.scars) { w.look.scars = true; addNews(`${w.name}'s forehead looks like a road map now. Blade scars, the old-timers' badge.`, 'info'); } w.health = clamp(w.health - bl * 0.6, 0, 100); }
+    w.health = clamp(w.health - 0.08 * lenF - (res.cage ? 0.3 : 0), 0, 100);
     if (bestPsych > w.stats.psychology) gainXP(w, 'psychology', (bestPsych - w.stats.psychology) / 40 * lenF + 0.2);
     gainXP(w, 'charisma', ctx.main ? 0.4 : 0.15);
     w.ratings.push(res.stars); if (w.ratings.length > 20) w.ratings.shift();
@@ -249,11 +281,11 @@ function applyMatchResult(m, res, ctx) {
       addNews(`${w.name} has turned ${w.align}! ${good ? 'The crowd was begging for it.' : 'The crowd isn\'t sure what to make of it.'}`, good ? 'good' : 'info');
     }
   }
-  if (m.angle === 'blood') { S.promo.scandal += 1.5; }
+  if (m.angle === 'blood') { S.promo.scandal += 1.5; legalHeat('commission', 2); }
   // belts
   if (m.belt && res.winners.length) {
     const belt = S.belts.find(b => b.id === m.belt);
-    const changes = ['clean', 'submission', 'rollup', 'cheat', 'interference', 'screwjob'].includes(res.finish);
+    const changes = ['clean', 'submission', 'rollup', 'cheat', 'interference', 'screwjob', 'escape', 'firstblood', 'bloodstop'].includes(res.finish);
     if (belt && changes && !res.winners.every(id => belt.holder.includes(id))) {
       belt.holder = res.winners.slice(); belt.history.unshift({ day: S.day, holder: belt.holder.slice(), town: townOf(ctx.entry.town).name });
       belt.prestige = clamp(belt.prestige + res.stars * 2, 0, 100);
@@ -330,6 +362,9 @@ function advanceDay() {
     out.shows.push(runShow(e));
   });
   if (dow === 5 && S.seat === 'promoter') runTV();
+  // event chains come due
+  S.chains = (S.chains || []).filter(c => { if (S.day < c.day) return true; const e = EVENT_BY_ID[c.id]; if (e) queueEvent(Object.assign({}, e, { w: c.w, w2: c.w2 })); return false; });
+  underworldDaily(out);
   // timeline
   timelineTick(out);
   // weekly on Monday
@@ -367,6 +402,9 @@ function weekly() {
   rivalsWeekly();
   invaderWeekly();
   contractsWeekly();
+  underworldWeekly();
+  nationalWeekly();
+  if (S.seat !== 'promoter') careerWeekly();
   if (S.seat === 'promoter' && S.promo.alliance && S.promo.scandal >= tune.allianceScandalCap) {
     S.promo.alliance = false; S.promo.rep = clamp(S.promo.rep - 12, 0, 100);
     addNews(`The ${S.alliance.name} has expelled ${S.promo.name} over the scandals. No more World Champion dates.`, 'bad');
@@ -374,7 +412,10 @@ function weekly() {
   return rep;
 }
 function monthly() {
-  if (S.seat !== 'promoter') return;
+  agingAndChurn();
+  if (S.seat !== 'promoter') { careerMonthly(); return; }
+  underworldMonthly();
+  nationalMonthly();
   const rent = OFFICE[S.promo.office].rent() * inflate(S.day);
   if (rent) spend(Math.round(rent), 'rent', `Office rent: ${OFFICE[S.promo.office].name}`);
   if (S.promo.alliance) spend(Math.round((S.alliance.byTier[repTierMax()] || 100) * (S.flags.duesMult || 1) * inflate(S.day)), 'misc', `${S.alliance.name} dues`);
@@ -384,18 +425,33 @@ function monthly() {
     const y = yearOf(S.day) - 1, prof = S.history.filter(h => yearOf(h.day) === y).reduce((t, h) => t + h.profit, 0);
     if (prof > 5000) { const tax = Math.round(prof * tune.incomeTax); spend(tax, 'misc', `IRS: ${y} income tax`); addNews(`Uncle Sam took ${money(tax)} of ${y}'s ${money(prof)} profit.${S.flags.cookedBooks ? ' The cooked books saved a little.' : ''}`, 'info'); }
   }
-  // aging on Jan 1
-  if (monthOf(S.day) === 0) Object.values(S.wrestlers).forEach(w => {
-    w.age++;
-    if (w.age >= tune.ageDeclineStart) ['str', 'agi', 'stamina', 'toughness'].forEach(k => w.stats[k] = clamp(w.stats[k] - irnd(1, 2 + (w.age - tune.ageDeclineStart) / 3), 5, 100));
-    if (w.age >= tune.ageDeclineStart) ['psychology'].forEach(k => w.stats[k] = clamp(w.stats[k] + 1, 0, 100));
-    if (w.age > 48 && chance(0.25) && !w.retired) { w.retired = true; if (w.employer === 'player') addNews(`${w.name} has hung up the boots after a long career.`, 'info'); w.employer = null; }
-  });
-  // a few greenhorns walk into a gym somewhere every month
-  regionIds().forEach(rid => { if (chance(0.35)) { const g = genWrestler(rid, 'green'); S.wrestlers[g.id] = g; } });
   if (S.promo.school) for (let i = 0; i < 2; i++) { const g = genWrestler(S.promo.home, 'green'); g.stats.tech += 8; g.stats.psychology += 6; g.morale = 80; g.hidden.loyalty += 25; S.wrestlers[g.id] = g; addNews(`A new graduate of your wrestling school is ready: ${g.name}.`, 'good'); }
 }
 
+/** Every month: birthdays, wear and tear, retirements, and kids walking into gyms. */
+function agingAndChurn() {
+  if (monthOf(S.day) === 0) Object.values(S.wrestlers).forEach(w => {
+    w.age++;
+    if (w.age >= tune.ageDeclineStart) ['str', 'agi', 'spd', 'air', 'stamina', 'toughness', 'recovery'].forEach(k => w.stats[k] = clamp(w.stats[k] - irnd(1, 2 + (w.age - tune.ageDeclineStart) / 3), 5, 100));
+    if (w.age >= tune.ageDeclineStart) ['psychology', 'timing'].forEach(k => w.stats[k] = clamp(w.stats[k] + 1, 0, 100));
+    if (w.hidden.roids > 60) w.health = clamp(w.health - 2, 0, 100);
+  });
+  Object.values(S.wrestlers).forEach(w => {
+    if (w.retired || w.dead) return;
+    if ((w.age > 48 && chance(0.06)) || w.health < 12) {
+      if (w.id === S.me) return; // your own career ends in career.js
+      w.retired = true; const was = w.employer; w.employer = null;
+      if (was === 'player') addNews(`${w.name} has hung up the boots${w.health < 12 ? ' — his body is done' : ' after a long career'}.`, 'info');
+      vacateBelts(w);
+    }
+  });
+  regionIds().forEach(rid => { if (chance(0.35)) { const g = genWrestler(rid, 'green'); S.wrestlers[g.id] = g; } });
+}
+function vacateBelts(w) {
+  S.belts.forEach(b => { if (b.holder.includes(w.id)) { b.holder = []; b.prestige *= 0.8; addNews(`The ${b.name} is vacant.`, 'info'); } });
+  Object.values(S.rivals).concat([S.invader]).forEach(p => (p.belts || []).forEach(b => { if (b.holder.includes(w.id)) b.holder = []; }));
+  if (S.alliance.champId === w.id) S.alliance.champId = null;
+}
 function contractsWeekly() {
   roster().forEach(w => {
     if (w.contract && w.contract.perShow < askingPrice(w) * 0.65) w.morale = clamp(w.morale - 2, 0, 100);
@@ -527,7 +583,7 @@ function applyTimelineFx(fx) {
 
 // ================================================================ events
 function rosterFor(need) {
-  let list = roster().filter(w => w.injury <= 0);
+  let list = (S.seat === 'promoter' ? roster() : S.seat === 'wrestler' ? [S.wrestlers[S.me]] : (S.mgr.clients || []).map(id => S.wrestlers[id])).filter(w => w && w.injury <= 0);
   if (!list.length) return null;
   let w = null, w2 = null;
   for (const n of need || []) {
@@ -542,14 +598,25 @@ function rosterFor(need) {
     else if (n === 'tv') { if (!Object.values(S.promo.tv).some(Boolean)) return null; }
     else if (n === 'alliance') { if (!S.promo.alliance) return null; }
     else if (n === 'invader') { if (!S.invader.active) return null; }
+    else if (n.startsWith('seat:')) { if (S.seat !== n.slice(5)) return null; }
+    else if (n === 'loan') { if (!S.loans.length) return null; }
+    else if (n === 'doctor') { if (!Object.keys(S.drugs).some(k => S.drugs[k])) return null; }
+    else if (n === 'skim') { if (!(S.skim > 0)) return null; }
+    else if (n === 'mobfriend') { if (S.mob < 25) return null; }
+    else if (n === 'mobenemy') { if (S.mob > -25) return null; }
+    else if (n === 'national') { if (!S.national.on) return null; }
+    else if (n === 'cage') { if (!S.stats.cageMatches) return null; }
+    else if (n === 'blood') { if (!S.stats.bloodShows) return null; }
   }
   if (!w) w = pick(list);
-  if ((need || []).includes('two')) { const o = roster().filter(x => x.id !== w.id && x.injury <= 0); if (!o.length) return null; w2 = pick(o); }
+  if ((need || []).includes('two')) {
+    const pool2 = S.seat === 'promoter' ? roster() : promoRoster(w.employer);
+    const o = pool2.filter(x => x.id !== w.id && x.injury <= 0); if (!o.length) return null; w2 = pick(o);
+  }
   return { w, w2 };
 }
 function rollEvent() {
-  if (S.seat !== 'promoter') return;
-  const tierNow = repTierMax();
+  const tierNow = S.seat === 'promoter' ? repTierMax() : 3;
   const pool = (window.EVENTS || []).filter(e => {
     const wh = e.when || {};
     if (wh.minDay && S.day < wh.minDay) return false;
@@ -558,13 +625,17 @@ function rollEvent() {
     if (wh.maxYear && yearOf(S.day) > wh.maxYear) return false;
     if (wh.years && (yearOf(S.day) < wh.years[0] || yearOf(S.day) > wh.years[1])) return false;
     if (wh.reqFlag && !S.flags[wh.reqFlag]) return false;
-    if (S.eventLog[e.id] && S.day - S.eventLog[e.id] < 60) return false;
+    if (S.eventLog[e.id] && S.day - S.eventLog[e.id] < (e.chainOnly ? 99999 : 60)) return false;
+    const seatNeed = ((wh.need || []).find(n => n.startsWith('seat:')) || 'seat:promoter').slice(5);
+    if (seatNeed !== S.seat) return false;
+    if (CHAIN_TARGETS[e.id]) return false; // chain targets only fire from their chain
     return true;
   });
   for (let tries = 0; tries < 6 && pool.length; tries++) {
     const e = wpick(pool, x => x.weight || 1);
     const need = (e.when && e.when.need) || [];
-    const ppl = (need.some(n => n === 'wrestler' || n === 'two' || n.startsWith('vice:') || ['heel', 'face', 'champ', 'ego', 'temper'].includes(n)) || /\{w\}/.test(e.text)) ? rosterFor(need) : rosterFor(need.filter(n => ['rival', 'tv', 'alliance', 'invader'].includes(n))) || { w: null, w2: null };
+    const META = ['rival', 'tv', 'alliance', 'invader', 'loan', 'doctor', 'skim', 'mobfriend', 'mobenemy', 'national', 'cage', 'blood'];
+    const ppl = (need.some(n => n === 'wrestler' || n === 'two' || n.startsWith('vice:') || ['heel', 'face', 'champ', 'ego', 'temper'].includes(n)) || /\{w\}/.test(e.text)) ? rosterFor(need) : rosterFor(need.filter(n => META.includes(n) || n.startsWith('seat:'))) || { w: null, w2: null };
     if (!ppl) continue;
     if (/\{w\}/.test(e.text + JSON.stringify(e.choices)) && !ppl.w) continue;
     S.eventLog[e.id] = S.day;
@@ -574,12 +645,12 @@ function rollEvent() {
 }
 function fillText(s, e) {
   const rv = Object.values(S.rivals).find(r => r.alive && r.region === S.promo.home) || Object.values(S.rivals).find(r => r.alive) || { name: 'the opposition', owner: 'the old man' };
-  const home = S.regions[S.promo.home];
-  return String(s).replace(/\{(\w+)\}/g, (_, k) => ({
+  const home = S.regions[S.promo.home] || S.regions[regionIds()[0]];
+  return String(s).replace(/\{npc:([\w-]+)\}/g, (_, id) => (NPC_BY_ID[id] || { name: 'a man in a good suit' }).name).replace(/\{(\w+)\}/g, (_, k) => ({
     w: e.w ? wName(e.w) : 'one of the boys', w2: e.w2 ? wName(e.w2) : 'another wrestler', promo: S.promo.name, region: home.name,
     town: (S.loop[0] && townOf(S.loop[0].town).name) || home.towns[0].name, rival: rv.name, owner: rv.owner, year: yearOf(S.day),
     invader: S.invader.name, alliance: S.alliance.name,
-  })[k] || '');
+  })[k] || '').replace(/\{npc:([\w-]+)\}/g, (_, id) => (NPC_BY_ID[id] || { name: 'a man in a good suit' }).name);
 }
 function queueEvent(e) { S.pending.push(e); }
 function resolveEvent(e, ci) {
@@ -595,6 +666,7 @@ function applyFx(list, e, log) {
   (list || []).forEach(fx => {
     if (fx.chance != null) { if (chance(fx.chance)) applyFx(fx.then, e, log); else applyFx(fx.else, e, log); return; }
     const k = Object.keys(fx).find(x => x !== 'amt' && x !== 'days' && x !== 'key' && x !== 'price');
+    if (S.seat !== 'promoter' && seatFx(k, fx, e, log)) return; // career.js turns promoter money into personal money
     const v = fx[k];
     const w = typeof v === 'string' && (v === 'w' || v === 'w2') ? W(v) : null;
     switch (k) {
@@ -616,6 +688,16 @@ function applyFx(list, e, log) {
       case 'log': log.push(fillText(v, e)); break;
       case '_raise': { const x = S.wrestlers[e.w]; if (x) { x.contract = x.contract || { perShow: v, until: 0 }; x.contract.perShow = v; x.contract.until = irnd(180, 360); } break; }
       case '_leave': { const x = S.wrestlers[e.w]; if (x) { x.employer = v === 'invader' ? 'invader' : v; x.contract = null; S.belts.forEach(b => { if (b.holder.includes(x.id)) { b.holder = []; addNews(`${x.name} walked out with the ${b.name} — it is vacant.`, 'bad'); } }); log.push(`${x.name} jumped ship.`); } break; }
+      case 'legal': for (const h in v) { legalHeat(h, v[h]); if (v[h]) log.push(`${{ press: 'Press', commission: 'Commission', feds: 'Federal', irs: 'IRS' }[h] || h} heat ${v[h] >= 0 ? '+' : ''}${v[h]}.`); } break;
+      case 'mob': S.mob = clamp(S.mob + v, -100, 100); log.push(v >= 0 ? 'The Outfit is pleased.' : 'The Outfit is NOT pleased.'); break;
+      case 'vice': if (w && fx.key) { w.hidden[fx.key] = clamp((w.hidden[fx.key] || 0) + fx.amt, 0, 100); } break;
+      case 'loan': takeLoan(v.lender, v.amt, log); break;
+      case 'die': if (w) { killWrestler(w, log); } break;
+      case 'retire': if (w) { w.retired = true; w.employer = null; vacateBelts(w); log.push(`${w.name} has retired.`); } break;
+      case 'jail': if (w) { w.miss = Math.max(w.miss, fx.days || 14); log.push(`${w.name} is in jail for ${fx.days || 14} days.`); } break;
+      case 'chain': S.chains = S.chains || []; S.chains.push({ id: v, day: S.day + (fx.days || 7), w: e.w, w2: e.w2 }); break;
+      case 'npc': S.npc[v] = clamp((S.npc[v] || 0) + (fx.amt || 0), -100, 100); break;
+      case 'money': case 'push': break; // the other seats (career.js)
       case '_buy': { const rv = S.rivals[v]; if (S.promo.cash >= fx.price) { spend(fx.price, 'misc', `Bought ${rv.name}`); rivalDies(rv, 'player'); } else log.push('You didn\'t have the cash. The old man hung up.'); break; }
       default: break;
     }
@@ -636,10 +718,10 @@ function signOffer(w, perShow) {
   w.offended = S.day;
   return { ok: false, why: `${w.name} turned you down. (He wanted about ${money(ask)}.)` };
 }
-function rosterCap() { return [8, 14, 22, 40][S.promo.office]; }
-function release(w) { w.employer = null; w.contract = null; w.manager = null; S.belts.forEach(b => { if (b.holder.includes(w.id)) b.holder = []; }); roster().forEach(x => x.morale -= x.hidden.loyalty > 60 ? 1 : 0); addNews(`Released ${w.name}.`, 'info'); }
+function rosterCap() { return OFFICE[S.promo.office].roster; }
+function release(w) { w.employer = null; w.contract = null; w.manager = null; vacateBelts(w); roster().forEach(x => x.morale -= x.hidden.loyalty > 60 ? 1 : 0); addNews(`Released ${w.name}.`, 'info'); }
 function learnable(w) {
-  return (window.MOVES || []).filter(mv => !w.moves.some(x => x.id === mv.id) && mv.cat !== 'cheat' || (!w.moves.some(x => x.id === mv.id) && w.align === 'heel'))
+  return (window.MOVES || []).filter(mv => !w.moves.some(x => x.id === mv.id) && (!(mv.cheat || mv.cat === 'cheat') || w.align === 'heel') && (mv.era || 1970) <= yearOf(S.day) + 1)
     .filter(mv => { const req = mv.req || {}; let s = 0; for (const k in req) s += Math.max(0, req[k] - (w.stats[k] || 0)); return s <= 12; })
     .sort((a, b) => a.tier - b.tier || a.name.localeCompare(b.name));
 }
@@ -685,7 +767,11 @@ function autoBook(list, rid) {
   for (let i = 0; i < nMatch; i++) {
     let a, b;
     if (i === 0 && hot) { a = S.wrestlers[hot.a]; b = S.wrestlers[hot.b]; used.add(a.id); used.add(b.id); }
-    else { a = take(x => x.align === 'face') || take(() => true); b = take(x => a && x.align !== a.align) || take(() => true); }
+    else {
+      a = take(x => x.align === 'face') || take(() => true);
+      const sx = x => x && (x.gender || (x.look && x.look.body === 'female' ? 'f' : 'm'));
+      b = take(x => a && x.align !== a.align && sx(x) === sx(a)) || take(x => a && sx(x) === sx(a)) || take(() => true);
+    }
     if (!a || !b) break;
     const face = a.align === 'face' ? a : b;
     const heel = face === a ? b : a;
@@ -695,7 +781,10 @@ function autoBook(list, rid) {
     else if (f) { winner = heel.id === a.id ? 'a' : 'b'; finish = pick(['cheat', 'interference', 'countout', 'dq']); if (finish === 'dq' || finish === 'countout') winner = face.id === a.id ? 'a' : 'b'; }
     else if (drawPower(heel, rid) > drawPower(face, rid) + 10) { winner = heel.id === a.id ? 'a' : 'b'; finish = 'cheat'; }
     const belt = i === 0 ? S.belts.find(x => !x.tag && x.id === 'hw' && (x.holder.includes(a.id) || x.holder.includes(b.id))) : null;
-    ms.unshift({ type: 'singles', a: [a.id], b: [b.id], winner, finish, stip: f && f.heat > 60 && f.matches > 3 ? 'cage' : 'none', length: i === 0 ? 'long' : i < 3 ? 'medium' : 'short', angle: f && f.heat < 60 && i === 0 ? 'beatdown' : 'none', belt: belt ? belt.id : null });
+    const blowoff = f && f.heat > 60 && f.matches > 3;
+    const bloodTown = (S.regions[rid] && S.regions[rid].taste.blood || 1) > 1.15;
+    ms.unshift({ type: 'singles', a: [a.id], b: [b.id], winner, finish, stip: blowoff ? (bloodTown && chance(0.4) ? 'dogcollar' : 'cage') : 'none', length: i === 0 ? 'long' : i < 3 ? 'medium' : 'short',
+      angle: f && f.heat < 60 && i === 0 ? 'beatdown' : 'none', belt: belt ? belt.id : null, blood: (blowoff || (i === 0 && f && f.heat > 50 && bloodTown)) && S.promo.bloodPolicy !== 'banned' ? (face.id === a.id ? 'a' : 'b') : 'none' });
   }
   return ms;
 }
@@ -706,80 +795,14 @@ function checkEnd() {
   if (S.over) return;
   if (S.seat === 'promoter') {
     if (S.promo.scandal >= tune.scandalLicence) gameOver('scandal', 'The State Athletic Commission has revoked your promoter\'s licence. Too many arrests, riots and front-page exposés. The Feds are asking about the books.');
+    if (S.legal.commission >= 100) gameOver('licence', 'The Athletic Commission pulled your licence. Blood, riots, unlicensed workers — the hearing took eleven minutes.');
+    if (S.legal.feds >= 100) gameOver('indicted', 'FEDERAL INDICTMENT. Racketeering, wire fraud, conspiracy to distribute. The Feds hauled the filing cabinets out in front of the TV cameras.');
     if (S.day >= END_DAY) {
       const d = dominated();
-      if (d.length >= tune.winRegions) { S.won = true; gameOver('won', `It's 1990. The territories are dead — except yours. ${S.promo.name} dominates ${d.length} regions. You are a KING.`); }
+      const ns = nationalShare();
+      if (S.national.on && ns.player >= tune.nationalWinShare && ns.player > ns.invader) { S.won = true; S.wonKind = 'emperor'; gameOver('won', `It's 1990. ${S.promo.name} is THE national promotion — ${Math.round(ns.player)}% of America's wrestling fans, cable in every home, the ${S.invader.name} reduced to a footnote. You didn't survive the war. You won it.`); }
+      else if (d.length >= tune.winRegions) { S.won = true; S.wonKind = 'king'; gameOver('won', `It's 1990. The territories are dead — except yours. ${S.promo.name} dominates ${d.length} regions. You are a KING.`); }
       else gameOver('time', `It's 1990. The national promotion ate the territories, and ${S.promo.name} dominates only ${d.length} region${d.length === 1 ? '' : 's'} (needed ${tune.winRegions}).`);
     }
   } else if (S.day >= END_DAY) gameOver('time', 'The decade is over.');
-}
-
-// ================================================================ the other seats: thin stand-ins on the same world
-function seatDay(out) {
-  if (S.seat === 'wrestler') {
-    const me = S.wrestlers[S.me];
-    if (!me) return;
-    if (S.day % 7 === 5 && me.injury <= 0) out.seatMatch = wrestlerSeatMatch(me);
-    if (me.retired) gameOver('retired', 'Your body gave out. Career over.');
-    const belt = S.flags.myBelt;
-    if (belt && !S.won) { S.won = true; gameOver('won', `You did it — ${me.name}, HEAVYWEIGHT CHAMPION of the ${S.promo.name}!`); }
-    if ((S.flags.officeHeat || 0) >= 100) gameOver('fired', 'The office fired you. Your name is mud from here to Tulsa.');
-  }
-  if (S.seat === 'manager') {
-    if (S.day % 7 === 5) out.seatMatch = managerSeatShow();
-    if (S.mgr.cash < -500) gameOver('broke', 'Your clients stopped answering your calls and the landlord changed the locks.');
-    if (S.mgr.clients.some(id => S.flags.champClient === id) && !S.won) { S.won = true; gameOver('won', `Your client holds the Heavyweight title. ${S.mgr.name} is the hottest manager in wrestling!`); }
-  }
-}
-function seatOpponent(me) {
-  const rv = me.employer;
-  const pool = Object.values(S.wrestlers).filter(w => w.id !== me.id && w.employer === rv && w.injury <= 0 && !w.retired);
-  if (!pool.length) return null;
-  const myLevel = me.pop + me.momentum;
-  return pool.sort((a, b) => Math.abs((a.pop + a.momentum) - myLevel) - Math.abs((b.pop + b.momentum) - myLevel))[irnd(0, Math.min(2, pool.length - 1))];
-}
-function wrestlerSeatMatch(me) {
-  const opp = seatOpponent(me); if (!opp) return null;
-  const approach = S.flags.approach || 'safe';
-  const titleShot = me.pop > 60 && me.momentum > 15;
-  const winP = clamp(0.35 + (me.pop + me.momentum - opp.pop - opp.momentum) / 120 + (approach === 'cheat' ? 0.12 : 0) + (approach === 'showboat' ? 0.03 : 0), 0.05, 0.92);
-  const won = chance(winP);
-  const M = { type: 'singles', a: [me.id], b: [opp.id], winner: won ? 'a' : 'b', finish: approach === 'cheat' && won ? 'cheat' : (chance(0.7) ? 'clean' : 'rollup'), stip: 'none', length: me.pop > 40 ? 'long' : 'medium', angle: 'none', belt: titleShot ? 'hw' : null };
-  const saveRisk = tune.botchScale; if (approach === 'stiff' || approach === 'highrisk') tune && (CONFIG.botchScale.value = saveRisk * 1.8);
-  const res = simulateMatch(M, { region: me.region, venueName: 'armory', feudHeat: 0 });
-  CONFIG.botchScale.value = saveRisk;
-  applyMatchResult(M, res, { rid: me.region, main: titleShot, entry: { town: S.regions[me.region].towns[0].id } });
-  const pay = me.contract.perShow * (titleShot ? 3 : 1); S.promo.cash += pay;
-  if (approach === 'stiff') { opp.morale -= 10; S.flags.officeHeat = (S.flags.officeHeat || 0) + 6; }
-  if (approach === 'showboat') me.pop = clamp(me.pop + 1.5, 0, 100);
-  if (approach === 'highrisk') me.pop = clamp(me.pop + 2, 0, 100);
-  if (approach === 'cheat') me.align = 'heel';
-  if (titleShot && won && ['clean', 'cheat', 'rollup'].includes(M.finish)) S.flags.myBelt = true;
-  if (res.stars > 3) me.contract.perShow = Math.round(me.contract.perShow * 1.08);
-  addNews(`${titleShot ? '★ TITLE SHOT ★ ' : ''}${me.name} ${won ? 'beat' : 'lost to'} ${opp.name} (${res.stars.toFixed(2)}★). Payoff ${money(pay)}.`, won ? 'good' : 'bad');
-  return { m: M, res, title: titleShot, opp: opp.id };
-}
-function managerSeatShow() {
-  const lines = []; let earned = 0; const results = [];
-  S.mgr.clients.forEach(id => {
-    const me = S.wrestlers[id]; if (!me || me.injury > 0) return;
-    const opp = seatOpponent(me); if (!opp) return;
-    const plan = (S.flags.plan && S.flags.plan[id]) || 'ringside';
-    const titleShot = me.pop > 55 && me.momentum > 12;
-    let winP = clamp(0.4 + (me.pop + me.momentum - opp.pop - opp.momentum) / 120 + (plan === 'interfere' ? 0.15 * S.mgr.cheat / 60 : 0), 0.05, 0.92);
-    const won = chance(winP);
-    const caught = plan === 'interfere' && chance(0.18);
-    const M = { type: 'singles', a: [me.id], b: [opp.id], winner: won ? 'a' : 'b', finish: plan === 'interfere' && won ? 'interference' : 'clean', stip: 'none', length: 'medium', angle: plan === 'promo' ? 'challenge' : 'none', belt: titleShot ? 'hw' : null };
-    const res = simulateMatch(M, { region: me.region, venueName: 'armory', feudHeat: 0 });
-    applyMatchResult(M, res, { rid: me.region, main: titleShot, entry: { town: S.regions[me.region].towns[0].id } });
-    if (plan === 'promo') { me.pop = clamp(me.pop + S.mgr.charisma / 60, 0, 100); }
-    if (caught) { me.momentum -= 5; S.mgr.rep -= 2; lines.push(`The ref caught you interfering — ${me.name} DQ'd in spirit if not on paper.`); }
-    if (titleShot && won && !caught) S.flags.champClient = id;
-    const cut = Math.round(me.contract.perShow * (titleShot ? 3 : 1) * 0.15); earned += cut;
-    lines.push(`${me.name} ${won ? 'beat' : 'lost to'} ${opp.name} (${res.stars.toFixed(2)}★). Your cut ${money(cut)}.`);
-    results.push({ m: M, res });
-  });
-  S.mgr.cash += earned - Math.round(60 * inflate(S.day));
-  lines.forEach(l => addNews(l, 'info'));
-  return results.length ? { list: results } : null;
 }

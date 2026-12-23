@@ -12,7 +12,16 @@
   body { font-variant-numeric: tabular-nums; }
   canvas#game { display: block; margin: 0 auto; }
   #ui { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; color: #f4ecd8;
-    font: 13px/1.35 'Courier New', 'Lucida Console', monospace; display: none; }
+    font: 13px/1.35 'Courier New', 'Lucida Console', monospace; display: none; image-rendering: pixelated; }
+  #ui canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
+  #ui .panel, #ui .modal { border-style: solid; border-width: 8px; border-image: var(--frame, none) 8 fill stretch; }
+  #ui .panel { background: rgba(14,8,28,.88); }
+  #ui button { border-image: var(--btn, none) 6 fill stretch; border-width: 5px; }
+  #ui button.hot { border-image: var(--btnhot, none) 6 fill stretch; }
+  .heat { display: grid; grid-template-columns: 110px 1fr 40px; gap: 4px; align-items: center; margin: 2px 0; }
+  .pick { display: inline-block; margin: 2px; } .pick canvas { border: 2px solid #3a2a5a; } .pick.on canvas { border-color: #ffd040; }
+  .cw { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; } .cw label { display: flex; justify-content: space-between; gap: 6px; }
+  .pts button { padding: 0 6px !important; }
   #ui * { box-sizing: border-box; }
   #ui button { font: bold 12px 'Courier New', monospace; background: linear-gradient(#4a3a6a, #2a1e44); color: #ffe9a8; border: 2px solid #120a20;
     box-shadow: inset 1px 1px 0 #7a6aa0, 2px 2px 0 #000; padding: 3px 8px; cursor: pointer; text-transform: uppercase; margin: 1px; }
@@ -77,14 +86,20 @@
 <div id="ui"></div>
 <script src="config.js"></script>
 <script src="data/history.js"></script>
+<script src="data/territory.js"></script>
+<script src="data/underworld.js"></script>
 <script src="data/moves.js"></script>
 <script src="data/gimmicks.js"></script>
 <script src="data/events.js"></script>
-<script src="sprites.js"></script>
+<script src="pixel/sprites.js"></script>
+<script src="pixel/stage.js"></script>
 <script src="audio.js"></script>
 <script src="game/world.js"></script>
 <script src="game/match.js"></script>
 <script src="game/business.js"></script>
+<script src="game/underworld.js"></script>
+<script src="game/national.js"></script>
+<script src="game/career.js"></script>
 <script src="game/viewer.js"></script>
 <script src="game/ui.js"></script>
 <script>
@@ -93,11 +108,11 @@
 const params = new URLSearchParams(location.search);
 const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value }); // live: tune.speed is CONFIG.speed.value
 const STEP = 1 / 60;            // simulation step in seconds
-const W = 1280, H = 720;        // logical size
-const PIXEL = false;
+const W = 1280, H = 720;        // logical size; scenes draw at 320×180 and blit ×4
+const PIXEL = true;
 const FONT = "'Courier New', monospace";
 const TITLE = 'Kayfabe Kings';
-const CONTROLS = ['Mouse: everything', 'Space: next day · N: skip to news', '1-0: office screens · Esc: close', 'In the ring: Space next spot · F fast · S skip', 'M: mute'];
+const CONTROLS = ['Mouse: everything', 'Space: next day', 'N: skip to news', '1-0: screens', 'Ring: Space/F/S', 'M: mute'];
 const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 };
 const CHEAP = params.get('render') === 'cheap';
 let seed;
@@ -120,7 +135,7 @@ function fit() {
   canvas.width = Math.round(W * r); canvas.height = Math.round(H * r);
   canvas.style.width = Math.round(W * k) + 'px'; canvas.style.height = Math.round(H * k) + 'px';
   const top = Math.max(0, Math.floor((innerHeight - H * k) / 2));
-  canvas.style.marginTop = top + 'px';
+  canvas.style.marginTop = top + 'px'; canvas.style.imageRendering = 'pixelated';
   ctx.setTransform(r, 0, 0, r, 0, 0); ctx.imageSmoothingEnabled = false;
   uiEl.style.transform = `scale(${k})`; uiEl.style.left = Math.round((innerWidth - W * k) / 2) + 'px'; uiEl.style.top = top + 'px';
 }
@@ -130,9 +145,14 @@ function text(s, x, y, size, c, align = 'center') {
   ctx.fillStyle = c; ctx.font = `bold ${size}px ${FONT}`; ctx.textAlign = align;
   ctx.textBaseline = 'middle'; ctx.fillText(s, x, y);
 }
-function outlined(s, x, y, size, c, o, align = 'center') {
-  ctx.font = `bold ${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
-  ctx.lineWidth = Math.max(3, size / 8); ctx.strokeStyle = o; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y); ctx.fillStyle = c; ctx.fillText(s, x, y);
+/** Big pixel lettering: the bitmap font drawn small, then scaled with hard edges. */
+const BIGC = document.createElement('canvas'); BIGC.width = 427; BIGC.height = 24;
+function bigPixelText(s, cx, y, scale, color, outline) {
+  const g = BIGC.getContext('2d'); g.clearRect(0, 0, BIGC.width, BIGC.height);
+  if (!(window.PIX && PIX.text)) { pxText(s, cx, y, color, 'center', 2); return; }
+  const w = PIX.text(g, pxSafe(s), 2, 2, { color, outline: true, shadow: outline || '#000000' }) || s.length * 6;
+  px.imageSmoothingEnabled = false;
+  px.drawImage(BIGC, 0, 0, w + 6, 14, Math.round(cx - (w + 6) * scale / 2), y, (w + 6) * scale, 14 * scale);
 }
 
 // ---- Input ----------------------------------------------------------------------------
@@ -176,41 +196,52 @@ function startCareer() {
   reset();
   indexData();
   const st = UI.setup;
-  newGame({ seat: st.seat, name: st.name, wname: st.wname, region: st.region, color: st.color });
-  UI.screen = 'office'; UI.modal = null;
+  newGame({ seat: st.seat, name: st.name, wname: st.wname, region: st.region, color: st.color, create: st.create });
+  UI.screen = S.seat === 'promoter' ? 'office' : S.seat === 'wrestler' ? 'career' : 'stable'; UI.modal = null;
   go('play');
   if (S.seat === 'promoter') {
     UI.modal = { kind: 'result', html: `<h2>WELCOME TO THE BUSINESS, KID</h2><p>It's January 1981. You have <b>${money(S.promo.cash)}</b>, a borrowed ring and a backyard in ${esc(S.regions[S.promo.home].towns[0].name)} booked every Saturday.</p>
-      <p>Six local hopefuls answered your ad in the paper — they're on the <b>Roster</b>, working for gas money.</p><p><b>1.</b> Go to <b>Booking</b> (key 3) and book 3 matches for Saturday — or press <b>Auto-book</b>. Pick who goes over, how (the finish), and any post-match angle. <b>2.</b> Check <b>Talent</b> for more cheap boys; open a wrestler's file to train new moves. <b>3.</b> Press <b>Space</b> to advance days; <b>N</b> skips to the next thing that needs you.</p>
-      <p class="sub">Grow your reputation to unlock bigger buildings, open more towns and territories, buy TV time, and be ready when the ${esc(S.invader.name)} goes national in ${yearOf(S.invader.start)}. Run out of money, or let the scandals pile up, and it's over.</p>` };
+      <p>Six local hopefuls answered your ad in the paper — they're on the <b>Roster</b>, working for gas money.</p><p><b>1.</b> Go to <b>Booking</b> (key 3) and book Saturday's card — or press <b>Auto-book</b>. Pick who goes over, how, who blades, and any post-match angle. <b>2.</b> Press <b>Space</b> to advance days; <b>N</b> skips to the next thing that needs you.</p>
+      <p class="sub">The <b>Back Room</b> is where the money really moves: loans, envelopes, the ring doctor, the skim. Every one of them has a meter that fills. Grow from backyards to arenas, then go <b>National</b> — and beat the ${esc(S.invader.name)} when it comes for America in ${yearOf(S.invader.start)}.</p>` };
     renderUI();
   }
 }
+// ---- the title: a demo fight in the ring
+const DEMO = { fams: ['punch', 'bodyslam', 'suplex', 'clothesline', 'dropkick', 'piledriver', 'chop', 'elbowdrop', 'headlock', 'ddt', 'powerslam', 'german'], i: 0, t: 0 };
+function drawFigsDemo(t, tier) {
+  const geo = PIX.stage(px, { tier, t, excite: 0.6 + 0.4 * Math.sin(t * 2) ** 2, logo: { text: 'KK', color: '#f0c020', color2: '#ffffff' }, apron: 'KAYFABE KINGS' });
+  const ros = (window.ROSTER || []).filter(r => r.look);
+  if (ros.length > 1) {
+    const k = Math.floor(t / 2.4);
+    const A = ros[(k * 7) % ros.length], B = ros[(k * 13 + 5) % ros.length];
+    const fam = DEMO.fams[k % DEMO.fams.length];
+    const at = (t % 2.4) / 2.4;
+    const base = geo.toScreen(0.4, 0.55), reach = PIX.REACH || 22;
+    const f = PIX.anim ? PIX.anim(fam, Math.min(1, at * 1.25)) : null;
+    const a = f && f.a || { pose: 'stand' }, d = f && f.d || { pose: 'stand' };
+    const draws = [{ L: B.look, p: d, x: base.x + reach + (d.x || 0), y: base.y + (d.y || 0), fc: -1, id: B.id, z: 0 }, { L: A.look, p: a, x: base.x + (a.x || 0), y: base.y + (a.y || 0), fc: 1, id: A.id, z: 1 }];
+    draws.forEach(o => PIX.drawSprite(px, o.L, o.p.pose || 'stand', Math.round(o.x), Math.round(o.y), { facing: o.p.face != null ? o.p.face : o.fc, frame: o.p.frame || 0, rot: (o.p.rot || 0), prop: o.p.prop || null, lookId: o.id }));
+    PIX.drawSprite(px, PIX.REF_LOOK, 'stand', Math.round(geo.toScreen(0.7, 0.3).x), Math.round(geo.toScreen(0.7, 0.3).y), { facing: -1, frame: Math.floor(t * 2) % 2, lookId: 'ref' });
+  }
+  geo.front(px);
+}
 function titleDraw() {
   const t = state.t;
-  if (window.SPRITES && SPRITES.venue) SPRITES.venue(ctx, 5, W, H, t); else clear('#100818');
-  if (window.SPRITES && SPRITES.crowd) SPRITES.crowd(ctx, 0, 170, W, 200, 1, 0.6 + 0.4 * Math.sin(t * 2) ** 2, t);
-  if (window.SPRITES && SPRITES.ring) { RING = SPRITES.ring(ctx, 300, 250, 680, 300, { apronText: 'KAYFABE KINGS' }); }
-  const demo = (window.ROSTER || []).slice(0, 60);
-  if (demo.length && window.SPRITES) {
-    const a = demo[Math.floor(t / 4) % demo.length], b = demo[(Math.floor(t / 4) * 7 + 3) % demo.length];
-    const ph = (t % 4) / 4, poses = ['stand', 'punch', 'grapple', 'slam', 'taunt'];
-    const pa = matToScreen(0.38, 0.55), pb = matToScreen(0.62, 0.5);
-    SPRITES.wrestler(ctx, a.look, poses[Math.floor(ph * 5)], pa.x, pa.y, 1.5, 1, t);
-    SPRITES.wrestler(ctx, b.look, ['stand', 'hurt', 'held', 'down', 'down'][Math.floor(ph * 5)], pb.x, pb.y, 1.5, -1, t);
-  }
-  ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(0, 40, W, 150);
-  outlined('KAYFABE KINGS', W / 2, 100, 92, '#ffd040', '#a01808');
-  outlined('TERRITORY WARS  ·  1981 – 1989', W / 2, 165, 26, '#fff', '#000');
-  ctx.fillStyle = 'rgba(0,0,0,.72)'; ctx.fillRect(0, H - 150, W, 150);
-  CONTROLS.forEach((c, i) => text(c, i < 3 ? W / 2 - 300 : W / 2 + 300, H - 128 + (i % 3) * 24, 16, '#e8dcc0'));
+  if (!hasPIX()) { clear('#100818'); text('KAYFABE KINGS', W / 2, H / 3, 72, '#ffd040'); text('Press Enter', W / 2, H - 80, 28, '#fff'); return; }
+  drawFigsDemo(t, 5);
+  px.fillStyle = 'rgba(0,0,0,0.5)'; px.fillRect(0, 4, PXW, 58);
+  bigPixelText('KAYFABE KINGS', PXW / 2, 8, 4, '#ffd040', '#a01808');
+  pxText('TERRITORY WARS  -  1981 - 1989', PXW / 2, 50, '#ffffff', 'center', 1);
+  px.fillStyle = 'rgba(0,0,0,0.72)'; px.fillRect(0, PXH - 30, PXW, 30);
+  CONTROLS.forEach((c, i) => pxText(c, 10 + (i % 3) * 140, PXH - 27 + Math.floor(i / 3) * 10, '#e8dcc0', 'left', 1));
   const blink = Math.floor(t * 2) % 2;
-  outlined(hasSave() ? 'ENTER: NEW CAREER   ·   C: CONTINUE' : 'PRESS ENTER', W / 2, H - 34, 28, blink ? '#fff' : '#ffd040', '#000');
+  pxText(hasSave() ? 'ENTER: NEW CAREER   C: CONTINUE' : 'PRESS ENTER', PXW / 2, PXH - 44, blink ? '#ffffff' : '#ffd040', 'center', 2);
+  blitPixels();
 }
-function hasSave() { try { return !!localStorage.getItem('kayfabe-kings-save'); } catch (e) { return false; } }
-function saveGame() { try { localStorage.setItem('kayfabe-kings-save', JSON.stringify({ S, seed, GEN_ID })); toast('Saved.'); } catch (e) { toast('Could not save: ' + e.message); } }
+function hasSave() { try { return !!localStorage.getItem('kayfabe-kings-save-v2'); } catch (e) { return false; } }
+function saveGame() { try { localStorage.setItem('kayfabe-kings-save-v2', JSON.stringify({ S, seed, GEN_ID })); toast('Saved.'); } catch (e) { toast('Could not save: ' + e.message); } }
 function loadGame() {
-  try { const d = JSON.parse(localStorage.getItem('kayfabe-kings-save')); if (!d) { toast('No save found.'); return; } indexData(); S = d.S; seed = d.seed; GEN_ID = d.GEN_ID || 0; reset(); seed = d.seed; UI.modal = null; UI.screen = 'office'; go('play'); toast('Loaded.'); }
+  try { const d = JSON.parse(localStorage.getItem('kayfabe-kings-save-v2')); if (!d) { toast('No save found.'); return; } indexData(); S = d.S; GEN_ID = d.GEN_ID || 0; reset(); seed = d.seed; UI.modal = null; UI.screen = S.seat === 'promoter' ? 'office' : S.seat === 'wrestler' ? 'career' : 'stable'; go('play'); toast('Loaded.'); }
   catch (e) { toast('Could not load: ' + e.message); }
 }
 
@@ -218,16 +249,19 @@ const scenes = {
   figures: {
     update(dt) { state.t += dt; },
     draw() {
-      clear('#1a1030');
-      const list = (window.ROSTER || []).slice(0, 24);
-      list.forEach((r, i) => {
-        const x = 70 + (i % 12) * 100, y = 250 + Math.floor(i / 12) * 260;
-        if (window.SPRITES) SPRITES.wrestler(ctx, r.look, ['stand', 'punch', 'kick', 'taunt', 'slam', 'hurt'][i % 6], x, y, 1.3, 1, state.t);
-        text(r.name.replace(/"[^"]*"\s*/, '').slice(0, 14), x, y + 22, 12, '#fff');
+      px.fillStyle = '#1a1030'; px.fillRect(0, 0, PXW, PXH);
+      if (!hasPIX()) { blitPixels(); return; }
+      const ros = (window.ROSTER || []).filter((r, i) => i % 11 === 0).slice(0, 16);
+      const poses = ['stand', 'punch', 'kick', 'taunt', 'lift', 'hurt', 'chop', 'clothesline', 'grapple', 'cheer'];
+      ros.forEach((r, i) => {
+        const x = 26 + (i % 8) * 53, y = 116 + Math.floor(i / 8) * 112;
+        PIX.drawSprite(px, r.look, poses[i % poses.length], x, y, { facing: 1, frame: 0, lookId: r.id });
+        pxText(r.name.replace(/"[^"]*"\s*/, '').split(' ').slice(-1)[0].slice(0, 7), x, y + 2, '#ffffff', 'center', 1);
       });
-      if (window.SPRITES) { SPRITES.referee(ctx, 'count', 120, 680, 1.2, 1, 0); SPRITES.manager(ctx, 'cane', 260, 680, 1.2, 1, 0); SPRITES.manager(ctx, 'fur', 360, 680, 1.2, 1, 0); SPRITES.manager(ctx, 'wizard', 460, 680, 1.2, 1, 0); SPRITES.manager(ctx, 'military', 560, 680, 1.2, 1, 0); SPRITES.manager(ctx, 'suit', 660, 680, 1.2, 1, 0); }
-      text('Referee', 120, 700, 12, '#fff'); ['Cane', 'Fur', 'Wizard', 'Sergeant', 'Suit'].forEach((n, i) => text(n, 260 + i * 100, 700, 12, '#fff'));
-      text('THE ROSTER (first 24 of the territories)', W / 2, 30, 20, '#ffd040');
+      const extra = [[PIX.REF_LOOK, 'Referee']].concat(((window.MANAGERS || []).slice(0, 3)).map(m => [m.look, m.name.split(' ').slice(-1)[0]]));
+      extra.forEach(([L, n], i) => { if (!L) return; const x = 260 - i * 0, y = 0; });
+      pxText('THE TERRITORIES — A FEW OF THE BOYS', PXW / 2, 2, '#ffd040', 'center', 1);
+      blitPixels();
     },
   },
   title: {
@@ -239,26 +273,29 @@ const scenes = {
     draw() { titleDraw(); },
   },
   setup: {
-    update(dt) { state.t += dt; if (pressed('Enter')) startCareer(); if (pressed('Escape')) go('title'); },
-    draw() { if (window.SPRITES && SPRITES.venue) SPRITES.venue(ctx, 1, W, H, state.t); else clear('#100818'); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, W, H); },
+    update(dt) { state.t += dt; if (pressed('Enter') && !typing()) startCareer(); if (pressed('Escape')) go('title'); },
+    draw() { if (hasPIX()) { PIX.office(px, 1, state.t); px.fillStyle = 'rgba(0,0,0,0.55)'; px.fillRect(0, 0, PXW, PXH); blitPixels(); } else clear('#100818'); },
   },
   play: {
     update(dt) {
       state.t += dt;
       if (S.over && !UI.modal) { go('over'); return; }
-      if (pressed('Escape')) { if (UI.modal && UI.modal.kind !== 'event' && UI.modal.kind !== 'shownight') { UI.modal = null; renderUI(); } }
+      if (pressed('Escape')) { if (UI.modal && !['event', 'shownight', 'wsheet', 'msheet'].includes(UI.modal.kind)) { UI.modal = null; renderUI(); } }
       if (UI.modal && UI.modal.kind === 'event') { for (let i = 1; i <= 4; i++) if (pressed('Digit' + i) && S.pending[0] && S.pending[0].choices[i - 1]) act('choose', String(i - 1)); return; }
       if (UI.modal && UI.modal.kind === 'shownight') { if (pressed('Enter') || pressed('Space')) act('watch', 'main'); return; }
+      if (UI.modal && (UI.modal.kind === 'wsheet' || UI.modal.kind === 'msheet')) { if (pressed('Enter')) act(UI.modal.kind === 'wsheet' ? 'work' : 'mwork', 'watch'); return; }
       if (UI.modal && (UI.modal.kind === 'result' || UI.modal.kind === 'showres') && (pressed('Enter') || pressed('Space'))) { act('close'); return; }
       if (UI.modal) return;
       if (pressed('Space')) act('next');
       if (pressed('KeyN')) act('skip');
-      SCREENS.forEach(([id, , k]) => { if (pressed('Digit' + k)) act('go', id); });
+      screensFor().forEach(([id, , k]) => { if (pressed('Digit' + k)) act('go', id); });
     },
     draw() {
-      const t = state.t;
-      if (window.SPRITES && SPRITES.office) SPRITES.office(ctx, W, H, S.seat === 'promoter' ? S.promo.office : 1, t); else clear('#201410');
-      ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(0, 0, W, H);
+      if (!hasPIX()) { clear('#201410'); return; }
+      if (UI.screen === 'backroom') PIX.backroom(px, state.t);
+      else PIX.office(px, S.seat === 'promoter' ? S.promo.office : S.seat === 'manager' ? 2 : 0, state.t);
+      px.fillStyle = 'rgba(0,0,0,0.25)'; px.fillRect(0, 0, PXW, PXH);
+      blitPixels();
     },
   },
   match: {
@@ -271,21 +308,30 @@ const scenes = {
   },
   pause: { update() { if (pressed('Escape')) go('play'); }, draw() { scenes.play.draw(); text('Paused', W / 2, H / 2, 48, '#fff'); } },
   over: {
-    update(dt) { state.t += dt; if (pressed('Enter') || pressed('KeyR')) { try { localStorage.removeItem('kayfabe-kings-save'); } catch (e) {} reset(); go('title'); } },
+    update(dt) { state.t += dt; if (pressed('Enter') || pressed('KeyR')) { try { localStorage.removeItem('kayfabe-kings-save-v2'); } catch (e) {} reset(); go('title'); } },
     draw() {
-      if (window.SPRITES && SPRITES.venue) SPRITES.venue(ctx, S && S.won ? 5 : 0, W, H, state.t); else clear('#000');
-      ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillRect(0, 0, W, H);
-      outlined(S && S.won ? 'KING OF THE TERRITORIES' : S && S.over && S.over.kind === 'time' ? 'THE END OF AN ERA' : 'OUT OF THE BUSINESS', W / 2, 110, 54, S && S.won ? '#ffd040' : '#ff5030', '#000');
-      if (S && S.over) wrapText(S.over.text, 200, 190, W - 400, 22, '#fff', 30);
+      if (!hasPIX()) { clear('#000'); return; }
+      const geo = PIX.stage(px, { tier: S && S.won ? 6 : 0, t: state.t, excite: S && S.won ? 1 : 0.1, logo: { text: 'KK', color: '#f0c020' }, apron: '' }); geo.front(px);
+      px.fillStyle = 'rgba(0,0,0,0.7)'; px.fillRect(0, 0, PXW, PXH);
+      bigPixelText(S && S.won ? (S.wonKind === 'emperor' ? 'EMPEROR OF WRESTLING' : 'KING OF THE TERRITORIES') : S && S.over && S.over.kind === 'time' ? 'THE END OF AN ERA' : 'OUT OF THE BUSINESS', PXW / 2, 14, 3, S && S.won ? '#ffd040' : '#ff5030', '#000000');
+      if (S && S.over) wrapPx(S.over.text, 40, 66, PXW - 80, '#ffffff', 6);
       if (S) {
-        const lines = S.seat === 'promoter' ? [`${S.promo.name} · ${dateStr(S.day)}`, `Shows run: ${S.stats.shows} · Fans through the door: ${S.stats.attendance.toLocaleString()}`, `Best gate: ${money(S.stats.bestGate)} · Best card: ${S.stats.bestRating.toFixed(2)}★`, `Regions dominated: ${dominated().map(r => S.regions[r].name).join(', ') || 'none'}`, `Final bank: ${money(S.promo.cash)} · Reputation ${Math.round(S.promo.rep)}`] : [`${dateStr(S.day)}`];
-        lines.forEach((l, i) => text(l, W / 2, 360 + i * 34, 20, '#e8dcc0'));
+        const lines = S.seat === 'promoter' ? [`${S.promo.name} · ${dateStr(S.day)}`, `Shows ${S.stats.shows} · Fans through the door ${S.stats.attendance.toLocaleString()}`, `Best gate ${money(S.stats.bestGate)} · Best card ${S.stats.bestRating.toFixed(2)}★ · PPV buys ${(S.stats.ppvBuys || 0).toLocaleString()}`, `Regions dominated: ${dominated().map(r => S.regions[r].name).join(', ') || 'none'}`, `National share ${Math.round(nationalShare().player)}% · Final bank ${money(S.promo.cash)}`]
+          : S.seat === 'wrestler' ? [`${S.wrestlers[S.me].name} · ${dateStr(S.day)}`, `Record ${S.wrestlers[S.me].record.w}-${S.wrestlers[S.me].record.l}-${S.wrestlers[S.me].record.d} · Pop ${Math.round(S.wrestlers[S.me].pop)}`, `Career earnings ${money(S.career.earned)} · Hall of Fame score ${S.career.hof}`]
+          : [`${S.mgr.name} · ${dateStr(S.day)}`, `Career cuts ${money(S.mgr.earned)}`];
+        lines.forEach((l, i) => pxText(l, PXW / 2, 140 + i * 11, '#e8dcc0', 'center', 1));
       }
-      outlined('ENTER: back to the title', W / 2, H - 60, 26, '#fff', '#000');
+      pxText('ENTER: BACK TO THE TITLE', PXW / 2, PXH - 14, '#ffffff', 'center', 1);
+      blitPixels();
     },
   },
 };
-function defaultSetup() { const regs = (window.HISTORY && HISTORY.regions) || []; return { seat: 'promoter', name: 'Backwoods Championship Wrestling', wname: '"Rookie" Rex Ramsey', color: '#e8b020', region: (regs.find(r => r.id === 'midsouth') || regs[0] || { id: '' }).id }; }
+function defaultSetup() {
+  const regs = (window.HISTORY && HISTORY.regions) || [];
+  return { seat: 'promoter', name: 'Backwoods Championship Wrestling', wname: '"Rookie" Rex Ramsey', color: '#e8b020', region: (regs.find(r => r.id === 'midsouth') || regs[0] || { id: '' }).id,
+    create: { style: 'brawler', align: 'face', bonus: {}, points: 25, specialty: 'mouth', catch: 'Let\'s rock this joint!',
+      look: { body: 'muscle', height: 1, skin: '#e8b080', hair: 'mullet', hairColor: '#f0d040', beard: 'none', mask: null, facepaint: null, gear: 'trunks', gearColor: '#e02060', gearColor2: '#ffffff', pattern: null, boots: '#f0f0f0', kneepads: '#e02060', wristtape: '#ffffff', acc: 'headband', tattoo: null, scars: false } } };
+}
 
 // ---- Actions (buttons and inputs in the DOM) -----------------------------------------------
 function curMatch(i) { return curCard().matches[+i]; }
@@ -296,42 +342,31 @@ function newMatch(type) {
   const n = type === 'tag' ? 2 : 1;
   const a = free.slice(0, n).map(w => w.id), b = free.slice(n, 2 * n).map(w => w.id);
   while (a.length < n) a.push(''); while (b.length < n) b.push('');
-  return { type, a, b, winner: 'a', finish: 'clean', stip: 'none', length: 'medium', angle: 'none', belt: null };
+  return { type, a, b, winner: 'a', finish: 'clean', stip: 'none', length: 'medium', angle: 'none', belt: null, blood: 'none' };
 }
-function cleanCard(card) { card.matches.forEach(m => { m.a = m.a.filter(Boolean); m.b = m.b.filter(Boolean); }); }
 function advance(skip) {
   if (S.over) { go('over'); return; }
   if (S.pending.length) { UI.modal = { kind: 'event' }; renderUI(); return; }
   S.card.matches.forEach(m => { m.a = m.a.filter(Boolean); m.b = m.b.filter(Boolean); });
   let n = 0;
   do {
-    if (S.seat === 'wrestler') seatTrain();
     const out = advanceDay(); n++;
     if (out.shows.length) { const sh = out.shows[out.shows.length - 1]; UI.modal = { kind: 'shownight', show: sh }; SFX.play('bell', { times: 1 }); break; }
-    if (out.seatMatch) { if (out.seatMatch.res) { watchSeat([{ m: out.seatMatch.m, res: out.seatMatch.res, label: out.seatMatch.title ? 'TITLE MATCH' : 'SATURDAY NIGHT' }]); return; } if (out.seatMatch.list) { watchSeat(out.seatMatch.list.map(x => ({ m: x.m, res: x.res, label: 'YOUR CLIENT' }))); return; } }
+    if (out.sheet) { UI.modal = { kind: S.seat === 'wrestler' ? 'wsheet' : 'msheet' }; SFX.play('phone'); break; }
     if (S.pending.length) { UI.modal = { kind: 'event' }; SFX.play('phone'); break; }
     if (out.timeline.length) { SFX.play('news'); if (skip) break; }
     if (S.over) break;
-    if (out.report && skip && S.seat === 'promoter') { toast(`Week: net ${money(out.report.net)}`); }
+    if (out.report && skip && S.seat === 'promoter') toast(`Week: net ${money(out.report.net)}`);
   } while (skip && n < tune.autoSkipMax);
   if (!skip && !UI.modal) SFX.play('page');
   renderUI();
 }
-function watchSeat(list) { go('match'); watchMatches(list, { tier: 3 }, () => { go('play'); }); }
-function seatTrain() {
-  const me = S.wrestlers[S.me]; if (!me) return;
-  const a = S.flags.today || 'rest';
-  if (a === 'gym') { gainXP(me, 'str', 0.8); gainXP(me, 'stamina', 0.6); me.fatigue = clamp(me.fatigue + 8, 0, 100); }
-  if (a === 'ring') { gainXP(me, 'tech', 0.7); gainXP(me, 'agi', 0.5); gainXP(me, 'psychology', 0.4); S.promo.cash -= 10; me.fatigue = clamp(me.fatigue + 6, 0, 100);
-    if (chance(0.06)) { const l = learnable(me).filter(m => m.tier <= 2 + Math.floor(me.stats.tech / 30)); if (l.length) { const mv = pick(l); me.moves.push({ id: mv.id, m: 40 }); addNews(`You picked up the ${mv.name} in the ring today!`, 'good'); if (mv.finisher && !moveOf(me.finisher || '').finisher) me.finisher = mv.id; } } }
-  if (a === 'promo') gainXP(me, 'charisma', 0.7);
-  if (a === 'party') { me.morale = clamp(me.morale + 6, 0, 100); me.hidden.drink = clamp(me.hidden.drink + 0.5, 0, 100); if (chance(me.hidden.drink / 900)) { S.flags.officeHeat = (S.flags.officeHeat || 0) + 15; addNews('You got arrested after a bar fight. The office is NOT happy.', 'bad'); S.promo.cash -= 200; } }
-  if (a === 'rest') me.fatigue = clamp(me.fatigue - 10, 0, 100);
-}
+function watchList(list, tier, onEnd) { go('match'); watchMatches(list, { tier }, () => { go('play'); if (onEnd) onEnd(); renderUI(); }); }
 
 function act(a, arg, el) {
   SFX.play('click');
   const P = S && S.promo;
+  let msg = null;
   switch (a) {
     case 'go': UI.screen = arg; UI.modal = null; break;
     case 'next': advance(false); return;
@@ -350,12 +385,12 @@ function act(a, arg, el) {
       const sh = UI.modal.show; UI.modal = null;
       if (arg === 'none') { UI.modal = { kind: 'showres', show: sh }; SFX.play('cash'); break; }
       const list = (arg === 'main' ? sh.results.slice(-1) : sh.results).map((r, i, arr) => ({ m: r.m, res: r.res, label: arg === 'main' || i === arr.length - 1 ? 'MAIN EVENT' : `MATCH ${i + 1}` }));
-      go('match'); watchMatches(list, sh, () => { go('play'); UI.modal = { kind: 'showres', show: sh }; SFX.play('cash'); renderUI(); });
+      watchList(list, sh.tier, () => { UI.modal = { kind: 'showres', show: sh }; SFX.play('cash'); });
       return;
     }
-    case 'replay': { const sh = S.lastShows[+arg]; go('match'); watchMatches(sh.results.slice(-1).map(r => ({ m: r.m, res: JSON.parse(JSON.stringify(r.res)), label: 'REPLAY' })), sh, () => go('play')); return; }
+    case 'replay': { const sh = S.lastShows[+arg]; watchList(sh.results.slice(-1).map(r => ({ m: r.m, res: JSON.parse(JSON.stringify(r.res)), label: 'REPLAY' })), sh.tier); return; }
     case 'showres': UI.modal = { kind: 'showres', show: S.lastShows[+arg] }; break;
-    case 'scout': { const w = S.wrestlers[arg]; const c = Math.round(25 * inflate(S.day)); if (P.cash >= c) { spend(c, 'misc', `Scouting ${w.name}`); w.scouted = true; } break; }
+    case 'scout': { const w = S.wrestlers[arg]; const c = Math.round(25 * inflate(S.day)); if (cashOf() >= c) { addCash(-c, `Scouting ${w.name}`); w.scouted = true; } break; }
     case 'turn': { const w = S.wrestlers[arg]; w.align = w.align === 'face' ? 'heel' : 'face'; w.heat = clamp((w.heat || 0) + 10, 0, 100); w.momentum = Math.round(w.momentum / 2); addNews(`${w.name} turned ${w.align} on TV.`, 'info'); break; }
     case 'raise': { const w = S.wrestlers[arg]; w.contract.perShow = Math.round(w.contract.perShow * 1.15); w.morale = clamp(w.morale + 12, 0, 100); w.hidden.loyalty = clamp(w.hidden.loyalty + 4, 0, 100); toast(`${w.name} now makes ${money(w.contract.perShow)}.`); break; }
     case 'release': release(S.wrestlers[arg]); UI.modal = null; break;
@@ -367,11 +402,12 @@ function act(a, arg, el) {
     case 'mdown': { const ms = curCard().matches, i = +arg; if (i < ms.length - 1) [ms[i + 1], ms[i]] = [ms[i], ms[i + 1]]; break; }
     case 'mdel': curCard().matches.splice(+arg, 1); break;
     case 'cardmode': UI.cardMode = arg; UI.screen = 'booking'; break;
-    case 'ladd': { const t = S.regions[P.home].towns.find(x => !S.loop.some(e => e.town === x.id)) || S.regions[P.home].towns[0]; S.loop.push({ dow: (S.loop.length * 2 + 1) % 7, town: t.id, tier: Math.min(repTierMax(), t.maxTier), price: venueOf(Math.min(repTierMax(), t.maxTier)).ticket[1] }); break; }
+    case 'ladd': { const t = S.regions[P.home].towns.find(x => !S.loop.some(e => e.town === x.id)) || S.regions[P.home].towns[0]; const tier = Math.min(repTierMax(), t.maxTier, 5); S.loop.push({ dow: (S.loop.length * 2 + 1) % 7, town: t.id, tier, price: venueOf(tier).ticket[1] }); break; }
     case 'ldel': S.loop.splice(+arg, 1); break;
+    case 'circuit': msg = useCircuit(arg); break;
     case 'scnew': {
-      const tid = UI.scTown || (S.loop[0] && S.loop[0].town) || S.regions[P.home].towns[0].id; const town = townOf(tid); const tier = Math.min(repTierMax(), town.maxTier);
-      S.supercard = { day: S.day + (+UI.scDays || 21), town: tid, tier, price: Math.round(venueOf(tier).ticket[1] * 1.5 * inflate(S.day)), promo: 300, card: { matches: JSON.parse(JSON.stringify(S.card.matches)), attraction: false }, title: 'Supercard' };
+      const tid = UI.scTown || (S.loop[0] && S.loop[0].town) || S.regions[P.home].towns[0].id; const town = townOf(tid); const tier = S.national.on ? 6 : Math.min(repTierMax(), town.maxTier, 5);
+      S.supercard = { day: S.day + (+UI.scDays || 21), town: tid, tier, price: Math.round(venueOf(tier).ticket[1] * 1.5 * inflate(S.day)), promo: Math.round(venueOf(tier).cap * 0.25 * inflate(S.day)), card: { matches: JSON.parse(JSON.stringify(S.card.matches)), attraction: false }, title: 'Supercard', broadcast: 'none', celeb: '' };
       UI.cardMode = 'super'; UI.screen = 'booking'; addNews(`SUPERCARD announced: ${town.name}, ${dateStr(S.supercard.day)}!`, 'good'); break;
     }
     case 'scdel': S.supercard = null; UI.cardMode = 'weekly'; break;
@@ -386,21 +422,56 @@ function act(a, arg, el) {
       UI.modal = { kind: 'result', html: `<h2>${r.ok ? 'SIGNED!' : 'NO DEAL'}</h2><p>${esc(r.ok ? `${w.name} is on the roster at ${money(amt)} a show.` : r.why)}</p>` }; SFX.play(r.ok ? 'good' : 'bad'); break; }
     case 'mgrhire': { const m = S.managers[arg]; m.employer = 'player'; addNews(`Hired ${m.name}.`, 'good'); break; }
     case 'mgrfire': { const m = S.managers[arg]; m.employer = null; roster().forEach(w => { if (w.manager === arg) w.manager = null; }); break; }
+    case 'refhire': { S.refs.forEach(r => { if (r.employer === 'player') r.employer = null; }); const r = S.refs.find(x => x.id === arg); if (r) { r.employer = 'player'; P.refId = r.id; addNews(`${r.name} is your senior referee now.`, 'info'); } break; }
     case 'newfeud': { if (UI.feudA && UI.feudB && UI.feudA !== UI.feudB && !feudOf(UI.feudA, UI.feudB)) { S.feuds.push({ a: UI.feudA, b: UI.feudB, heat: 12, matches: 0, start: S.day, done: false }); addNews(`On TV: ${wName(UI.feudA)} and ${wName(UI.feudB)} have to be pulled apart. A program is born.`, 'info'); } break; }
-    case 'office': { const c = officeCost(P.office + 1); if (P.cash < c) { toast('Not enough cash.'); break; } spend(c, 'misc', 'Office upgrade'); P.office++; addNews(`${P.name} moved into a ${OFFICE[P.office].name}.`, 'good'); SFX.play('good'); break; }
+    case 'office': { const c = officeCost(P.office + 1); if (P.office >= 3) { msg = 'The next step is going national (National tab).'; break; } if (P.cash < c) { toast('Not enough cash.'); break; } spend(c, 'misc', 'Office upgrade'); P.office++; addNews(`${P.name} moved into a ${OFFICE[P.office].name}.`, 'good'); SFX.play('good'); break; }
     case 'ring': if (P.cash >= tune.ringBuyCost) { spend(tune.ringBuyCost, 'misc', 'Bought a ring and truck'); P.ownRing = true; } else toast('Not enough cash.'); break;
     case 'school': { const c = Math.round(2000 * inflate(S.day)); if (P.cash >= c) { spend(c, 'misc', 'Opened a wrestling school'); P.school = true; } else toast('Not enough cash.'); break; }
     case 'refs': P.refs++; break;
     case 'alliance': if (P.alliance) { P.alliance = false; addNews(`${P.name} quit the ${S.alliance.name}.`, 'info'); } else if (P.rep >= S.alliance.repNeeded) { P.alliance = true; P.rep = clamp(P.rep + 3, 0, 100); addNews(`${P.name} has been admitted to the ${S.alliance.name}!`, 'good'); } break;
+    // ---- the back room
+    case 'borrow': { const l = lenderOf(arg); const amt = Math.min(+UI.loanAmt || 1000, loanLimit(l)); if (amt <= 0) { msg = `${l.name} won't lend you a dime right now.`; break; } takeLoan(arg, amt / inflate(S.day), null); msg = `${money(amt)} from ${l.name}. ${l.legit ? 'Sign here, here and here.' : 'Six points a week. Don\'t be late.'}`; SFX.play('cash'); break; }
+    case 'repay': msg = repayLoan(+arg, +UI.repayAmt || 1000) || 'Paid.'; break;
+    case 'bribe': toggleBribe(arg); break;
+    case 'drug': toggleDrug(arg); break;
+    case 'scam': toggleScam(arg); break;
+    case 'job': msg = runJob(arg); SFX.play('news'); break;
+    case 'bloodpolicy': P.bloodPolicy = P.bloodPolicy === 'banned' ? 'allowed' : 'banned'; break;
+    // ---- national
+    case 'national': msg = goNational() || `${P.name} is now a NATIONAL promotion.`; SFX.play('good'); break;
+    case 'sign': msg = signTV(arg); break;
+    case 'merch': msg = buyMerch(arg); break;
+    // ---- the setup screen
     case 'seat': UI.setup.seat = arg; renderUI(); return;
     case 'color': UI.setup.color = arg; renderUI(); return;
     case 'begin': startCareer(); return;
-    case 'approach': S.flags.approach = arg; break;
-    case 'today': S.flags.today = arg; break;
-    case 'client': { const w = S.wrestlers[arg]; if (chance(0.3 + S.mgr.charisma / 200 - w.pop / 250)) { S.mgr.clients.push(arg); addNews(`${w.name} hired you as his manager!`, 'good'); } else toast(`${w.name} isn't interested. Yet.`); break; }
-    case 'drop': S.mgr.clients = S.mgr.clients.filter(x => x !== arg); break;
+    case 'cstyle': UI.setup.create.style = arg; break;
+    case 'cpt': { const [k, d] = arg.split(':'); const c = UI.setup.create; c.bonus[k] = c.bonus[k] || 0; const n = +d; if (n > 0 && c.points <= 0) break; if (n < 0 && c.bonus[k] <= 0) break; c.bonus[k] += n; c.points -= n; break; }
+    case 'clook': { const [k, v] = arg.split('='); const L = UI.setup.create.look; if (k === 'mask') L.mask = v === 'none' ? null : { color: L.gearColor, color2: L.gearColor2, style: v }; else L[k] = v === 'null' ? null : v; break; }
+    case 'crandom': UI.setup.create.look = randomLook(); break;
+    // ---- the wrestler's career
+    case 'work': { const ch = Object.assign({ approach: S.career.approach, follow: UI.follow !== false, blade: !!UI.blade }, {}); const r = workSheet(ch); UI.blade = false; UI.follow = true; UI.modal = null;
+      if (r && arg === 'watch') { watchList([{ m: r.m, res: r.res, label: r.m.belt ? 'TITLE MATCH' : (r.m.spot || '').toUpperCase() }], empTier(r.m.emp)); return; } break; }
+    case 'cact': msg = careerAct(arg); break;
+    case 'today': S.career.today = arg; break;
+    case 'approach': S.career.approach = arg; break;
+    case 'lifestyle': S.career.lifestyle = arg; break;
+    case 'accept': msg = acceptOffer(+arg) || 'Signed.'; break;
+    case 'decline': S.career.offers.splice(+arg, 1); break;
+    // ---- the manager's career
+    case 'mwork': { const r = workMgrSheet(); UI.modal = null; if (r && r.length && arg === 'watch') { watchList(r.map(x => ({ m: x.m, res: x.res, label: 'YOUR CLIENT' })), empTier(S.mgr.employer)); return; } break; }
+    case 'mact': { const [k, v] = String(arg).split(':'); msg = mgrAct(k, v); break; }
   }
+  if (msg) UI.modal = { kind: 'result', html: `<p>${esc(msg)}</p>` };
   renderUI();
+}
+function randomLook() {
+  const pk = a => a[Math.floor(Math.random() * a.length)]; // cosmetic: the create-a-wrestler dice
+  const cols = ['#e02020', '#2040e0', '#20a040', '#f0c020', '#a020c0', '#f07020', '#101010', '#f0f0f0', '#20c0d0', '#e040a0'];
+  return { body: pk(['muscle', 'lean', 'heavy', 'stocky', 'roided', 'wiry', 'giant']), height: 1, skin: pk(['#f0c8a0', '#e0a878', '#c88858', '#a06840', '#7a4a2a', '#5a3420']), hair: pk(['mullet', 'short', 'long', 'bald', 'mohawk', 'afro', 'flattop', 'curly', 'pompadour']),
+    hairColor: pk(['#2a1a0a', '#5a3a1a', '#f0d040', '#101010', '#a03010', '#c0c0c0']), beard: pk(['none', 'none', 'moustache', 'goatee', 'full', 'stubble']), mask: null, facepaint: pk([null, null, null, 'warpaint', 'stripes']),
+    gear: pk(['trunks', 'briefs', 'tights', 'singlet']), gearColor: pk(cols), gearColor2: pk(cols), pattern: pk([null, null, 'stars', 'flames', 'lightning']), boots: pk(['#202020', '#f0f0f0', '#a01010', '#2030a0']), kneepads: pk([null, '#202020', '#f0f0f0']), wristtape: pk([null, '#ffffff']),
+    acc: pk(['none', 'headband', 'bandana', 'sunglasses', 'armband']), tattoo: pk([null, null, 'arms']), scars: false };
 }
 function setVal(key, arg, v, el) {
   const P = S && S.promo;
@@ -409,9 +480,11 @@ function setVal(key, arg, v, el) {
     case 'promoBudget': P.promoBudget = +v; break;
     case 'superPromo': if (S.supercard) S.supercard.promo = +v; break;
     case 'attraction': curCard().attraction = el.checked; break;
+    case 'broadcast': if (S.supercard) S.supercard.broadcast = v; break;
+    case 'celeb': if (S.supercard) S.supercard.celeb = v; break;
     case 'mw': { const [i, sd, k] = arg.split(':'); const m = curMatch(i); m[sd][+k] = v; break; }
     case 'mf': { const [i, f] = arg.split(':'); const m = curMatch(i); m[f] = v || (f === 'belt' ? null : v); break; }
-    case 'lf': { const [i, f] = arg.split(':'); const e = S.loop[+i]; e[f] = f === 'town' ? v : +v; if (f === 'town') { const t = townOf(v); e.tier = Math.min(e.tier, t.maxTier, repTierMax()); } if (f === 'tier') e.price = venueOf(+v).ticket[1]; break; }
+    case 'lf': { const [i, f] = arg.split(':'); const e = S.loop[+i]; e[f] = f === 'town' ? v : +v; if (f === 'town') { const t = townOf(v); e.tier = Math.min(e.tier, t.maxTier, repTierMax(), 5); } if (f === 'tier') e.price = venueOf(+v).ticket[1]; break; }
     case 'scpick': if (arg === 'town') UI.scTown = v; else UI.scDays = +v; return;
     case 'tvf': S.card.tv.feature[+arg] = v; break;
     case 'tvangle': S.card.tv.angle = v; break;
@@ -423,14 +496,25 @@ function setVal(key, arg, v, el) {
     case 'feudpick': if (arg === '0') UI.feudA = v; else UI.feudB = v; return;
     case 'setupname': if (UI.setup.seat === 'promoter') UI.setup.name = v; else UI.setup.wname = v; return;
     case 'setupregion': UI.setup.region = v; break;
-    case 'plan': S.flags.plan = S.flags.plan || {}; S.flags.plan[arg] = v; return;
+    case 'clookc': UI.setup.create.look[arg] = v; if (arg === 'gearColor' && UI.setup.create.look.mask) UI.setup.create.look.mask.color = v; break;
+    case 'clooks': UI.setup.create.look[arg] = v === 'null' ? null : v; break;
+    case 'cmask': { const L = UI.setup.create.look; L.mask = v === 'none' ? null : { color: L.gearColor, color2: L.gearColor2, style: v }; break; }
+    case 'calign': UI.setup.create.align = v; break;
+    case 'cspec': UI.setup.create.specialty = v; break;
+    case 'plan': S.mgr.plans[arg] = v; if (UI.modal && UI.modal.kind === 'msheet') break; return;
+    case 'skim': S.skim = clamp(+v / 100, 0, tune.skimMax); break;
+    case 'loanAmt': UI.loanAmt = +v; return;
+    case 'repayAmt': UI.repayAmt = +v; return;
+    case 'follow': UI.follow = v === 'yes'; break;
+    case 'blade': UI.blade = !!el.checked; break;
+    case 'sapproach': S.career.approach = v; break;
   }
   renderUI();
 }
 uiEl.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) { startAudio(); act(b.dataset.act, b.dataset.arg, b); } });
 uiEl.addEventListener('change', e => { const t = e.target; if (t.dataset && t.dataset.set) setVal(t.dataset.set, t.dataset.arg, t.type === 'checkbox' ? t.checked : t.value, t); });
 uiEl.addEventListener('input', e => { const t = e.target; if (t.dataset && t.dataset.set && (t.type === 'range')) { setVal(t.dataset.set, t.dataset.arg, t.value, t); } });
-uiEl.addEventListener('mousemove', e => { const c = e.target; if (c.id === 'mapc') { const r = c.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; let best = null, bd = 0.08; regionIds().forEach(id => { const R = S.regions[id]; const d = Math.hypot(R.x - x, R.y - y); if (d < bd) { bd = d; best = id; } }); if (best && best !== UI.mapSel) { UI.mapSel = best; drawMap(c, best); } } });
+uiEl.addEventListener('mousemove', e => { const c = e.target; if (c.id === 'mapc' && S) { const r = c.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; let best = null, bd = 0.08; regionIds().forEach(id => { const R = S.regions[id]; const d = Math.hypot(R.x - x, R.y - y); if (d < bd) { bd = d; best = id; } }); if (best && best !== UI.mapSel) { UI.mapSel = best; renderUI(); } } });
 
 // ---- Loop -------------------------------------------------------------------------------
 function step() {
@@ -466,6 +550,7 @@ window.game = {
 
 reset();
 indexData();
+applyPixelCSS();
 UI.setup = defaultSetup();
 scene = params.get('scene') || 'title';
 if (scene === 'play' || scene === 'match') { UI.setup = defaultSetup(); startCareer(); }
