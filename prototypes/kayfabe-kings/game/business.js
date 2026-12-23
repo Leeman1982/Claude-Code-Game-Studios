@@ -804,5 +804,15 @@ function checkEnd() {
       else if (d.length >= tune.winRegions) { S.won = true; S.wonKind = 'king'; gameOver('won', `It's 1990. The territories are dead — except yours. ${S.promo.name} dominates ${d.length} regions. You are a KING.`); }
       else gameOver('time', `It's 1990. The national promotion ate the territories, and ${S.promo.name} dominates only ${d.length} region${d.length === 1 ? '' : 's'} (needed ${tune.winRegions}).`);
     }
-  } else if (S.day >= END_DAY) gameOver('time', 'The decade is over.');
+  } else if (S.day >= END_DAY) {
+    if (S.seat === 'wrestler') {
+      const me = S.wrestlers[S.me], C = S.career;
+      if (C.titles.length || C.hof >= tune.hofScore) { S.won = true; gameOver('won', `1990. ${me.name}: ${me.record.w} wins, ${C.titles.length} world title${C.titles.length === 1 ? '' : 's'}, a Hall of Fame score of ${C.hof}. They'll be telling road stories about you for forty years.`); }
+      else gameOver('time', `1990. ${me.name} never made it to the top. Hall of Fame score ${C.hof} (needed ${tune.hofScore} or a world title). Plenty of guys would kill for that career; you're not one of them.`);
+    } else {
+      const M = S.mgr;
+      if (M.earned >= tune.mgrWinEarn * inflate(S.day) * 0.5) { S.won = true; gameOver('won', `1990. ${M.name} banked ${money(M.earned)} in cuts. Not bad for a guy with a cane and a mouth.`); }
+      else gameOver('time', `1990. ${M.name} banked ${money(M.earned)} in cuts. The business moved on without you.`);
+    }
+  }
 }

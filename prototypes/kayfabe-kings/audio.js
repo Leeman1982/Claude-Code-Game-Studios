@@ -12,7 +12,7 @@ window.SFX = (function () {
   var cur = null;                       // running music: {name,tr,mg,step,next,timer,done}
   var crowdSt = { level: 0, m: null, s: null, nodes: [], swellT: null, stopT: null };
   var rnd = Math.random;
-  var SOUNDS = ['bell', 'punch', 'chop', 'kick', 'slam', 'bodyslam_big', 'thud', 'rope', 'count', 'kickout',
+  var SOUNDS = ['chair', 'cage', 'bell', 'punch', 'chop', 'kick', 'slam', 'bodyslam_big', 'thud', 'rope', 'count', 'kickout',
     'pop', 'boo', 'cheer', 'gasp', 'cash', 'click', 'page', 'phone', 'typewriter', 'news', 'bad', 'good', 'flash'];
 
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
@@ -173,6 +173,17 @@ window.SFX = (function () {
   S.thud = function (t) {
     tone({ t: t, f: 90, f2: 45, dur: 0.14, v: 0.9 });
     nz({ t: t, dur: 0.07, v: 0.4, type: 'lowpass', f: 400, q: 0.7 });
+  };
+  // v2 additions: a steel chair and the cage
+  S.chair = function (t) {
+    fm({ t: t, fc: 520, ratio: 2.76, idx: 3.2, dur: 0.42, v: 0.38 });
+    fm({ t: t + 0.004, fc: 780, ratio: 1.41, idx: 2.4, dur: 0.3, v: 0.22 });
+    tone({ t: t, f: 120, f2: 60, dur: 0.12, v: 0.7 });
+    nz({ t: t, dur: 0.05, v: 0.5, type: 'highpass', f: 2500 });
+  };
+  S.cage = function (t) {
+    tone({ t: t, f: 80, f2: 50, dur: 0.16, v: 0.8 });
+    for (var k = 0; k < 7; k++) nz({ t: t + 0.02 + k * 0.035, dur: 0.05, v: 0.32 - k * 0.035, type: 'bandpass', f: 2600 + (k % 2) * 900, q: 3 });
   };
   S.rope = function (t) {
     twang(t, 190, 0.42); twang(t + 0.06, 285, 0.22);

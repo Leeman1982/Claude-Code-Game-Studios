@@ -183,7 +183,8 @@ function impact(b, f, D, A) {
   if (big) VIEW.dusts.push({ x: D.x, y: D.y, t: 0 });
   const s = f.sfx || (big ? 'slam' : 'punch');
   if (b.result === 'botch') SFX.play('thud'); else SFX.play(s === 'slam' && b.phase === 'finish' ? 'bodyslam_big' : s);
-  if (/cage/.test(b.anim)) SFX.play('rope');
+  if (/cage/.test(b.anim)) SFX.play('cage');
+  if (/chair|belt|cane|bottle/.test(b.anim) && s !== 'chair') SFX.play('chair');
   VIEW.shake = Math.max(VIEW.shake, f.shake || (big ? 0.8 : 0.25));
   if (b.crowd > 0.95) SFX.play('pop'); else if ((b.phase === 'heat' || b.phase === 'cutoff') && chance(0.35)) SFX.play('boo');
   if (b.crowd > 1.05) { VIEW.flash = Math.max(VIEW.flash, 0.5); SFX.play('flash'); }

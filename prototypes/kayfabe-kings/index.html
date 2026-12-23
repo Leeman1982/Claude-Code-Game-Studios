@@ -14,10 +14,10 @@
   #ui { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; color: #f4ecd8;
     font: 13px/1.35 'Courier New', 'Lucida Console', monospace; display: none; image-rendering: pixelated; }
   #ui canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
-  #ui .panel, #ui .modal { border-style: solid; border-width: 8px; border-image: var(--frame, none) 8 fill stretch; }
+  #ui .panel, #ui .modal { border-style: solid; border-width: 8px; border-image-source: var(--frame, none); border-image-slice: var(--pslice, 8) fill; border-image-repeat: stretch; }
   #ui .panel { background: rgba(14,8,28,.88); }
-  #ui button { border-image: var(--btn, none) 6 fill stretch; border-width: 5px; }
-  #ui button.hot { border-image: var(--btnhot, none) 6 fill stretch; }
+  #ui button { border-image-source: var(--btn, none); border-image-slice: var(--bslice, 6) fill; border-image-repeat: stretch; border-width: 5px; }
+  #ui button.hot { border-image-source: var(--btnhot, none); }
   .heat { display: grid; grid-template-columns: 110px 1fr 40px; gap: 4px; align-items: center; margin: 2px 0; }
   .pick { display: inline-block; margin: 2px; } .pick canvas { border: 2px solid #3a2a5a; } .pick.on canvas { border-color: #ffd040; }
   .cw { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; } .cw label { display: flex; justify-content: space-between; gap: 6px; }

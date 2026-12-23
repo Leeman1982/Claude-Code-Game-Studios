@@ -19,6 +19,7 @@ function applyPixelCSS() {
   if (!(window.PIX && PIX.css)) return;
   try { const c = PIX.css(); const r = document.documentElement.style;
     if (c.panel) r.setProperty('--frame', `url(${c.panel})`); if (c.button) r.setProperty('--btn', `url(${c.button})`); if (c.buttonHot) r.setProperty('--btnhot', `url(${c.buttonHot})`);
+    r.setProperty('--pslice', String(c.panelSlice || 8)); r.setProperty('--bslice', String(c.buttonSlice || 6));
   } catch (e) { console.warn(e); }
 }
 function bar(v, max, col, w) { const p = clamp(v / (max || 100), 0, 1) * 100; return `<span class="bar" style="width:${w || 70}px"><i style="width:${p}%;background:${col || '#f0c020'}"></i></span>`; }

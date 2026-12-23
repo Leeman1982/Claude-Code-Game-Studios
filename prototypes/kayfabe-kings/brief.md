@@ -11,6 +11,8 @@ ok i want to make a 1980s usa pro wrestling managmaent game, you can play as a w
 6. Goal: yes (become the dominant territory by 1989)
 7. Tone: more risky, adult game
 8. just start making it please.
+After play: Please do a complete graphical overhaul. I want the exact 16bit arcade style graphics of wrestlefest. Arcade game. Also expand all layers.. make the game deeper and lean more into the seedy underworld . Expand all game modes. increase stats and depth. Accurate ISH moves. And lots of them. Blood in matches. Cage matches etc. Real 80s territories, moving up to WWE levels if you are successful.
+After play: Those graphics look nothing like the wrestlefest ones. Not good!
 
 **Pitch:** Start in 1981 as a nobody running backyard and barn shows, then book, hustle, work the gate and scheme your way to owning the hottest wrestling territory in America before the national invasion swallows everyone.
 
@@ -25,7 +27,7 @@ ok i want to make a 1980s usa pro wrestling managmaent game, you can play as a w
 **Intent:** staged failure *(no)* · payoff builds *(inferred (strong))*
 
 ## Look and references
-- Look: early-90s arcade, cartoony 16-bit: chunky pixel wrestlers with thick dark outlines, exaggerated muscle and big heads, loud gimmick colours on a dark night-show background; ring in an angled 3/4 arcade view with a blue mat, red/white/blue ropes and turnbuckle pads, a dark crowd of drawn heads and flashbulb pops. Menus look like a 1984 promoter's office: wood-panel desk, newsprint posters, VHS-label typography, CRT scanline TV for the TV taping. Signature detail: hand-lettered "TONIGHT!" fight-poster for every card you book.
+- Look: early-90s arcade 16-bit pixel art in the arcade technique (v3): a 427×240 native screen upscaled ×3; ~96-px wrestlers with realistic heroic anatomy, volumetric 7–9-tone shading, selective outlines and readable faces; the arcade camera — big packed crowd across the top ~40%, far ropes horizontal across the screen, near ropes crossing in front at the bottom; light-blue mat with an original logo; blood and steel cages drawn in the ring. Original characters, logos and HUD only. Menus look like a 1984 promoter's office: wood-panel desk, newsprint posters, VHS-label typography, CRT scanline TV for the TV taping. Signature detail: hand-lettered "TONIGHT!" fight-poster for every card you book.
 - References: early-90s arcade wrestling (WrestleFest-era): the 3/4 ring, chunky outlined sprites, big impact frames — style only, never its characters, names or screens.
 - View: 2D · Camera: static 3/4 ring view for matches; static screens for the office.
 - Every figure drawn: no emoji, no plain circles.
@@ -57,7 +59,12 @@ Weeks 1-4: money is tight, every show must clear payroll and the venue. By month
 - [x] Territories map with rival promotions, TV deals, talent raids, national invasion from 1984
 - [x] Money: gate, merch, TV, payroll, payoffs, travel; weekly ledger
 - [x] Events: scandals, injuries, no-shows, locker room politics, commission
-- [x] Manager and Wrestler seats (thin stand-in)
+- [x] Wrestler career: create-a-wrestler, booking sheets (work it, refuse the job, blade), push and booker favour, pills/steroids, offers, Japan, world titles
+- [x] Manager career: a stable of four, ringside plans (distract, trip, object, powder, interfere), promos, lobbying, jumping offices
+- [x] The underworld: loan sharks and the vig, envelopes, the ring doctor, skimming, hustles, back-room jobs, four heat meters (press, commission, feds, IRS), the Outfit
+- [x] The national tier: going national, syndication, a cable superstation, closed-circuit and pay-per-view supercards, stadiums, merchandise, celebrities
+- [x] Blood (blade jobs and hardway), cages and gimmick matches (dog collar, bunkhouse, Texas death, first blood, barbed wire)
+- [x] 423 moves with era years, 225 wrestlers with 16 stats and 15 backstage traits, 26 tag teams, 26 managers, 14 referees, 250 events
 - [x] Save/load
 
 ## Your systems
@@ -66,8 +73,10 @@ Weeks 1-4: money is tight, every show must clear payroll and the venue. By month
 - simulated matches · in the slice
 - territories and national invasion · in the slice
 - scandals and bankruptcy · in the slice
-- wrestler seat · thin stand-in
-- manager seat · thin stand-in
+- wrestler seat · in the slice
+- manager seat · in the slice
+- the underworld · in the slice
+- the national tier · in the slice
 
 ## Keep
 -
@@ -75,9 +84,9 @@ Weeks 1-4: money is tight, every show must clear payroll and the venue. By month
 ## Avoid
 - real wrestlers' names, real promotions' names, any game's characters, names or screens
 - playing matches by hand
+- reproducing WrestleFest's sprites, characters, crowd art, HUD or logos (its technique only)
 
 ## Out of scope
-- Manager and wrestler careers at full depth: grow it
 - Online play: needs a server
 
 ## Build order

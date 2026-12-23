@@ -80,5 +80,6 @@ window.CONFIG = {
   skimMax: { value: 0.3, min: 0, max: 0.6, step: 0.01 },              // most of the gate you can pocket off the books
   mgrWinEarn: { value: 200000, min: 10000, max: 2000000, step: 5000 },// $ in career cuts (1981 dollars) for the manager's money ending
   repGain: { value: 1.0, min: 0.1, max: 3, step: 0.05 },              // multiplier on reputation earned per show
+  hofScore: { value: 450, min: 50, max: 2000, step: 10 },             // Hall of Fame score that counts as a winning wrestler career by 1990
   autoSkipMax: { value: 14, min: 1, max: 60, step: 1 },               // most days "skip to news" fast-forwards
 };

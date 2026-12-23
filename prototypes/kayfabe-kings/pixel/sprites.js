@@ -35,6 +35,7 @@ function ramp(hex, o) {
   o = o || {};
   var c = hex2rgb(hex), hv = rgb2hsv(c[0], c[1], c[2]), h = hv[0], s = hv[1], v = hv[2], out = [];
   var sh = o.skin ? 352 : 288, shk = o.skin ? 0.34 : 0.3, lowV = v < 0.2;
+  if (lowV) o.hl = 0.3;
   function tone(i) {   // i 0..8, base at 5
     var t = i <= 5 ? i / 5 : (i - 5) / 3, vv, ss, hh;
     if (i <= 5) { vv = v * (0.2 + 0.8 * Math.pow(t, 0.85)); ss = Math.min(1, s * (1 + 0.32 * (1 - t)) + 0.05 * (1 - t)); hh = toward(h, sh, shk * (1 - t)); if (lowV) vv = Math.max(vv, 0.07 + 0.1 * t); }
@@ -426,7 +427,7 @@ function drawFigure(look, B, s, P, J, blood, prop, fl, mood) {
     bumpSeg(L.H, L.K, 0.1, 0.72, rth * 0.5, 0.7 * mb, gp, 0.3, rth * 0.34);
     bumpSeg(L.K, L.A, 0.06, 0.6, rca * 0.55, 1.0 * mb, gp2, 0.36, rca * 0.34);
     bumpSeg(L.K, L.A, 0.1, 0.7, rca * 0.38, 0.6 * mb, gp2, 0.2, -rca * 0.3);
-    if (look.kneepads) { ell(L.K.x, L.K.y, rth * 0.84, rth * 0.9, MT.PAD, gp + 30); aoEll(L.K.x, L.K.y, rth * 0.9, rth * 0.95, 0.0, gp + 30); }
+    if (look.kneepads) { ell(L.K.x, L.K.y, rth * 0.72, rth * 0.8, MT.PAD, gp + 30); aoEll(L.K.x, L.K.y, rth * 0.9, rth * 0.95, 0.0, gp + 30); }
     else bump(L.K.x, L.K.y, rth * 0.45, rth * 0.45, 0, 0.5, gp, 0.2);
     // boot: shaft, foot, laces
     var sh0 = segP(L.K, L.A, 0.46);
@@ -447,12 +448,12 @@ function drawFigure(look, B, s, P, J, blood, prop, fl, mood) {
   function drawArm(kk) {
     var A = J.arms[kk], gp = ARM[kk], rua = B.ua * s, rfa = B.fa * s, mus = B.mus;
     var hand = kk === 'f' ? P.fh : P.bh, mb = 0.55 + 0.7 * mus;
-    ell(A.S.x, A.S.y, rua * 1.18, rua * 1.12, armMat, gp);
+    ell(A.S.x, A.S.y, rua * 1.06, rua * 1.02, armMat, gp);
     limb(A.S.x, A.S.y, A.E.x, A.E.y, rua * 1.0, rua * 0.8, armMat, gp, { bulge: rua * 0.3 * (0.3 + mus), bpos: 0.42 });
     var gf = A.flex > 62 ? gp + 20 : gp;
     limb(A.E.x, A.E.y, A.W.x, A.W.y, rfa * 1.1, rfa * 0.74, armMat, gf, { bulge: rfa * 0.3 * (0.3 + mus), bpos: 0.25 });
     // delt, biceps, triceps, forearm
-    bump(A.S.x, A.S.y - rua * 0.15, rua * 1.0, rua * 1.0, 0, 0.7 * mb, gp, 0.22);
+    bump(A.S.x, A.S.y - rua * 0.15, rua * 0.9, rua * 0.9, 0, 0.45 * mb, gp, 0.18);
     bumpSeg(A.S, A.E, 0.2, 0.8, rua * 0.55, 0.95 * mb, gp, 0.3, -rua * 0.28);
     bumpSeg(A.S, A.E, 0.2, 0.85, rua * 0.5, 0.8 * mb, gp, 0.28, rua * 0.3);
     bumpSeg(A.E, A.W, 0.05, 0.62, rfa * 0.55, 0.9 * mb, gf, 0.3, -rfa * 0.25);
@@ -550,7 +551,7 @@ function drawFigure(look, B, s, P, J, blood, prop, fl, mood) {
 function drawTorsoDetail(look, B, s, T, tab, wF, wB, tl, J, full) {
   var pe = B.pec, i, sg, ang = Math.atan2(J.pv.y, J.pv.x), chw = B.ch * s, wa = B.wa * s, fem = look.body === 'female';
   function bm(u, v, rx, ry, str, ao, rot) { var p = T(u, v); bump(p.x, p.y, rx, ry, ang + (rot || 0), str, 5, ao); bump(p.x, p.y, rx, ry, ang + (rot || 0), str, 7, ao); }
-  var m = full ? 0.5 : 1;
+  var m = full ? 0.22 : 1;
   for (i = 0; i < 2; i++) {
     sg = i ? -1 : 1;
     if (fem) bm(sg * chw * 0.5, 0.64, chw * 0.5, 0.1 * tl, 1.0, 0.3);
@@ -760,12 +761,12 @@ function hairShapes(look) {
   return { back: back, front: front, ck: ck };
 }
 function drawHeadBack(look, B, s, J, P, fl) {
-  var H = { cx: J.C.x, cy: J.C.y, hu: J.hu, hf: J.hf, k: B.hs * s * 0.88 };
+  var H = { cx: J.C.x, cy: J.C.y, hu: J.hu, hf: J.hf, k: B.hs * s * 0.92 };
   var hs = hairShapes(look), i;
   for (i = 0; i < hs.back.length; i++) poly(hpts(H, hs.back[i]), MT.HAIR, 10, hairShade(H, 0.16));
 }
 function drawHead(look, B, s, J, P, fl, blood, mood) {
-  var H = { cx: J.C.x, cy: J.C.y, hu: J.hu, hf: J.hf, k: B.hs * s * 0.88 };
+  var H = { cx: J.C.x, cy: J.C.y, hu: J.hu, hf: J.hf, k: B.hs * s * 0.92 };
   drawHeadAt(look, H, P.ex, blood, J, B, s, P);
 }
 function drawHeadAt(look, H, ex, blood, J, B, s, P) {
@@ -796,7 +797,7 @@ function drawHeadAt(look, H, ex, blood, J, B, s, P) {
     if (hs.ck) { poly(hpts(H, hs.front[i]), MT.HAIR, 11, 0.12, true); poly(hpts(H, hs.front[i]).map(function (v) { return v; }), MT.HAIR, 11, 0.1, true); }
     else poly(hpts(H, hs.front[i]), MT.HAIR, 11, hairShade(H, 0.0));
   }
-  if (!hs.ck && hs.front.length) { hLine(H, -1.0, 5.4, 2.4, 5.1, 0.42, MT.HAIR, 0.97, 11); hLine(H, -3.0, 4.2, -1.0, 5.2, 0.4, MT.HAIR, 0.9, 11); hLine(H, 0.4, 4.4, 3.0, 4.2, 0.35, MT.HAIR, 0.86, 11); hLine(H, -2.4, 2.4, -2.2, 0.2, 0.4, MT.HAIR, 0.05, 11); }
+  if (!hs.ck && hs.front.length) { hLine(H, -1.0, 5.4, 2.4, 5.1, 0.42, MT.HAIR, 0.8, 11); hLine(H, -3.0, 4.2, -1.0, 5.2, 0.4, MT.HAIR, 0.72, 11); hLine(H, 0.4, 4.4, 3.0, 4.2, 0.35, MT.HAIR, 0.68, 11); hLine(H, -2.4, 2.4, -2.2, 0.2, 0.4, MT.HAIR, 0.05, 11); }
   // mask over everything
   if (mk) drawMask(H, mk, ex, look);
   if (look.acc) drawHeadAcc(H, look);
@@ -816,16 +817,17 @@ function drawEyes(H, ex, look, fp) {
     else hLine(H, 0.9, 2.4, 3.9, 2.4, 0.5, MT.HAIR, 0.05, 0);
     return;
   }
-  var tall = ex === 'e' || ex === 's' ? 1.1 : ex === 'm' ? 1.0 : 1.55;
-  hPoly(H, [0.9, tall, 3.4, tall, 3.4, 0.0, 0.9, 0.0], MT.WHITE, 0.8, 0);
-  hPoly(H, [2.3, tall, 3.4, tall, 3.4, 0.0, 2.3, 0.0], MT.INK, 0.12, 0);
+  var tall = ex === 'e' || ex === 's' ? 1.0 : ex === 'm' ? 0.9 : 1.3;
+  hPoly(H, [1.1, tall, 3.4, tall, 3.4, 0.1, 1.1, 0.1], MT.WHITE, 0.7, 0);
+  hPoly(H, [2.3, tall, 3.4, tall, 3.4, 0.1, 2.3, 0.1], MT.INK, 0.12, 0);
+  hLine(H, 0.9, tall + 0.15, 3.6, tall + 0.1, 0.5, MT.INK, 0.06, 0);
   if (ex === 'm') hLine(H, 1.0, 1.15, 3.9, 1.3, 0.55, MT.SKIN, 0.1, 0);
   // brows
   var bm = look.hairColor ? MT.HAIR : MT.INK;
   if (ex === 'e' || ex === 's') hLine(H, 0.7, 3.0, 4.0, 1.55, 0.7, bm, 0.05, 0);
   else if (ex === 'm') hLine(H, 0.9, 2.5, 4.0, 3.1, 0.55, bm, 0.05, 0);
   else if (ex === 'h') hLine(H, 0.9, 2.8, 4.0, 3.1, 0.55, bm, 0.05, 0);
-  else hLine(H, 0.9, 2.55, 4.0, 2.4, 0.55, bm, 0.05, 0);
+  else hLine(H, 0.9, 2.6, 4.0, 2.4, 0.75, bm, 0.08, 0);
 }
 function drawMouth(H, ex, look, bd) {
   if (ex === 'e') {
@@ -849,7 +851,7 @@ function drawBeard(H, bd) {
   var m = MT.BEARD, g = 12, jaw;
   var mou = [2.0, -1.2, 4.6, -1.0, 4.9, -2.0, 3.0, -2.3];
   switch (bd) {
-    case 'stubble': poly(hpts(H, [-2.8, -0.8, 3.8, -1.3, 3.4, -3.6, 2.2, -4.9, 0.2, -5.3, -1.8, -4.8, -3.1, -2.8]), m, g, 0.18, true); break;
+    case 'stubble': poly(hpts(H, [-2.8, -0.8, 3.8, -1.3, 3.4, -3.6, 2.2, -4.9, 0.2, -5.3, -1.8, -4.8, -3.1, -2.8]), m, g, 0.36, true); break;
     case 'moustache': poly(hpts(H, mou), m, g, beardShade(H, 0.05)); break;
     case 'goatee': poly(hpts(H, mou), m, g, beardShade(H, 0.05)); poly(hpts(H, [1.4, -3.5, 3.8, -3.4, 3.2, -5.8, 1.0, -5.6]), m, g, beardShade(H, 0.05)); break;
     case 'full': poly(hpts(H, [-3.4, 0.4, -3.8, -2.2, -2.6, -4.5, 0, -6.0, 2.4, -5.8, 3.8, -4.6, 4.8, -3.6, 5.1, -2.1, 4.8, -1.0, 3.2, -1.6, 1.0, -1.5, -1.2, -0.3]), m, g, beardShade(H, 0.05)); break;
@@ -980,7 +982,7 @@ function defPose(name, n, fn) { POSEF[name] = { n: n, fn: fn }; }
 function C(o) { return mkPose(o); }
 var sin = Math.sin, cos = Math.cos, abs = Math.abs, max = Math.max, PI = Math.PI;
 
-defPose('stand', 2, function (f) { return f ? C({ sp: 6, fa: [20, 104], ba: [4, 112], bf: true, fl: [8, 10], bl: [-8, 8], y: -0.5, hd: 4 }) : C({ sp: 5, fa: [22, 98], ba: [6, 106], bf: true, fl: [8, 10], bl: [-8, 8] }); });
+defPose('stand', 2, function (f) { return f ? C({ sp: 6, fa: [28, 84], ba: [-14, 70], bf: false, fl: [8, 10], bl: [-8, 8], y: -0.5, hd: 4 }) : C({ sp: 5, fa: [30, 78], ba: [-16, 66], bf: false, fl: [8, 10], bl: [-8, 8] }); });
 defPose('walk', 4, function (f) {
   var ph = (f & 3) / 4 * PI * 2, s1 = sin(ph), c1 = cos(ph);
   return C({ sp: 7, y: -1.1 * abs(c1), fl: [26 * s1 + 2, 8 + 36 * max(0, c1)], bl: [-26 * s1 - 2, 8 + 36 * max(0, -c1)], fa: [10 - 24 * s1, 46 + 22 * max(0, -s1)], ba: [-6 + 24 * s1, 46 + 22 * max(0, s1)], lf: s1 > 0 ? 'f' : 'b', g: 'feet' });
