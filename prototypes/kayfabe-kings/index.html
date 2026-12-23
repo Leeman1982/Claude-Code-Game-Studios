@@ -8,11 +8,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kayfabe Kings</title>
 <style>
+  @font-face { font-family: 'KK Text'; src: url(vendor/fonts/vt323-latin-400-normal.woff2) format('woff2'); font-display: block; }
+  @font-face { font-family: 'KK Head'; src: url(vendor/fonts/press-start-2p-latin-400-normal.woff2) format('woff2'); font-display: block; }
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
   body { font-variant-numeric: tabular-nums; }
   canvas#game { display: block; margin: 0 auto; }
   #ui { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; color: #f4ecd8;
-    font: 13px/1.35 'Courier New', 'Lucida Console', monospace; display: none; image-rendering: pixelated; }
+    font: 17px/1.1 'KK Text', 'Courier New', monospace; -webkit-font-smoothing: none; display: none; image-rendering: pixelated; }
   #ui canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
   #ui .panel, #ui .modal { border-style: solid; border-width: 8px; border-image-source: var(--frame, none); border-image-slice: var(--pslice, 8) fill; border-image-repeat: stretch; }
   #ui .panel { background: rgba(14,8,28,.88); }
@@ -23,60 +25,66 @@
   .cw { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; } .cw label { display: flex; justify-content: space-between; gap: 6px; }
   .pts button { padding: 0 6px !important; }
   #ui * { box-sizing: border-box; }
-  #ui button { font: bold 12px 'Courier New', monospace; background: linear-gradient(#4a3a6a, #2a1e44); color: #ffe9a8; border: 2px solid #120a20;
+  #ui button { font: 17px/1.05 'KK Text', monospace; background: linear-gradient(#4a3a6a, #2a1e44); color: #ffe9a8; border: 2px solid #120a20;
     box-shadow: inset 1px 1px 0 #7a6aa0, 2px 2px 0 #000; padding: 3px 8px; cursor: pointer; text-transform: uppercase; margin: 1px; }
   #ui button:hover { background: linear-gradient(#6a5a9a, #3a2e64); }
   #ui button:disabled { opacity: .4; cursor: default; }
-  #ui button.big { font-size: 13px; padding: 6px 12px; }
+  #ui button.big { font-size: 17px; padding: 6px 12px; }
   #ui button.hot { background: linear-gradient(#e05020, #902010); color: #fff; }
   #ui button.danger { background: linear-gradient(#702020, #401010); }
-  #ui button small { opacity: .6; font-size: 10px; }
-  #ui select, #ui input { font: 12px 'Courier New', monospace; background: #120c22; color: #ffe9a8; border: 1px solid #6a5a9a; padding: 1px 2px; max-width: 260px; }
-  #ui a { color: #8fd0ff; cursor: pointer; text-decoration: none; font-weight: bold; } #ui a:hover { text-decoration: underline; }
+  #ui button small { opacity: .6; font-size: 14px; }
+  #ui select, #ui input { font: 16px 'KK Text', monospace; background: #120c22; color: #ffe9a8; border: 1px solid #6a5a9a; padding: 1px 2px; max-width: 260px; }
+  #ui a { color: #8fd0ff; cursor: pointer; text-decoration: none; } #ui a:hover { text-decoration: underline; }
   #top { position: absolute; left: 0; top: 0; right: 0; height: 46px; display: flex; align-items: center; gap: 14px; padding: 0 10px;
     background: linear-gradient(#2a1a10, #120a06); border-bottom: 3px solid #f0b020; }
-  #top .promo { font: bold 18px 'Courier New', monospace; text-shadow: 2px 2px 0 #000; max-width: 290px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #top .promo { font: 12px 'KK Head', monospace; text-shadow: 2px 2px 0 #000; max-width: 290px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   #top .date { color: #ffd060; font-weight: bold; } #top .kv { white-space: nowrap; } .spacer { flex: 1; }
   #nav { position: absolute; left: 0; top: 49px; bottom: 0; width: 150px; background: rgba(12,6,20,.92); border-right: 3px solid #3a2a5a; padding: 6px 4px; display: flex; flex-direction: column; }
-  #nav button { text-align: left; font-size: 13px; padding: 6px 8px; margin: 2px 0; }
+  #nav button { text-align: left; font-size: 17px; padding: 6px 8px; margin: 2px 0; }
   #nav button.on { background: linear-gradient(#f0b020, #a06010); color: #200; }
-  .navfoot { margin-top: auto; display: flex; flex-wrap: wrap; } .navfoot button { font-size: 11px !important; flex: 1 1 45%; }
+  .navfoot { margin-top: auto; display: flex; flex-wrap: wrap; } .navfoot button { font-size: 15px !important; flex: 1 1 45%; }
   .dot { background: #f03020; color: #fff; padding: 0 5px; border-radius: 8px; }
   #main { position: absolute; left: 154px; top: 50px; right: 0; bottom: 0; overflow-y: auto; padding: 8px; }
   #main.wide { left: 0; }
   .panel { background: rgba(16,10,30,.9); border: 2px solid #4a3a6a; box-shadow: 3px 3px 0 #000; padding: 8px 10px; margin-bottom: 8px; }
   .panel.alert { border-color: #f05030; background: rgba(60,10,10,.92); }
-  .panel h3 { margin: 0 0 6px; font-size: 14px; color: #ffd040; letter-spacing: 1px; text-shadow: 2px 2px 0 #000; }
-  h2 { margin: 0 0 4px; font-size: 18px; color: #ffd040; text-shadow: 2px 2px 0 #000; } h4 { margin: 8px 0 4px; color: #ffb060; font-size: 13px; }
+  .panel h3 { margin: 2px 0 8px; font: 11px/1.5 'KK Head', monospace; color: #ffd040; letter-spacing: 1px; text-shadow: 2px 2px 0 #000; }
+  h2 { margin: 2px 0 6px; font: 14px/1.4 'KK Head', monospace; color: #ffd040; text-shadow: 2px 2px 0 #000; } h4 { margin: 10px 0 4px; color: #ffb060; font: 10px/1.4 'KK Head', monospace; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .grid2.wideL { grid-template-columns: 1.45fr 1fr; } .grid2.wideR { grid-template-columns: 1fr 1.25fr; }
-  .t { width: 100%; border-collapse: collapse; } .t th { text-align: left; color: #ffb060; border-bottom: 1px solid #4a3a6a; padding: 2px 4px; font-size: 12px; }
+  .t { width: 100%; border-collapse: collapse; } .t th { text-align: left; color: #ffb060; border-bottom: 1px solid #4a3a6a; padding: 2px 4px; font-size: 16px; }
   .t td { padding: 2px 4px; border-bottom: 1px solid rgba(80,60,120,.35); vertical-align: top; } .t.sort th { cursor: pointer; } .t th.on { color: #fff; text-decoration: underline; }
-  .t.small td { font-size: 12px; } tr.home { background: rgba(240,176,32,.08); } tr.done { opacity: .5; }
-  .sub { color: #b8a8c8; font-size: 12px; } .good { color: #50f080; } .bad { color: #ff6050; } .warn { color: #ffb040; font-size: 12px; } .row { margin: 4px 0; }
+  .t.small td { font-size: 16px; } tr.home { background: rgba(240,176,32,.08); } tr.done { opacity: .5; }
+  .sub { color: #b8a8c8; font-size: 16px; } .good { color: #50f080; } .bad { color: #ff6050; } .warn { color: #ffb040; font-size: 16px; } .row { margin: 4px 0; }
   .bar { display: inline-block; height: 9px; background: #2a1830; border: 1px solid #000; vertical-align: middle; } .bar i { display: block; height: 100%; }
-  .tag { font-size: 11px; padding: 0 4px; border: 1px solid #000; background: #3a2a5a; } .tag.face { background: #1060c0; color: #fff; } .tag.heel { background: #b01818; color: #fff; }
-  .belt { font-size: 11px; color: #200; padding: 0 4px; margin-left: 3px; border: 1px solid #000; font-weight: bold; }
+  .tag { font-size: 15px; padding: 0 4px; border: 1px solid #000; background: #3a2a5a; } .tag.face { background: #1060c0; color: #fff; } .tag.heel { background: #b01818; color: #fff; }
+  .belt { font-size: 15px; color: #200; padding: 0 4px; margin-left: 3px; border: 1px solid #000; font-weight: bold; }
   .goal { margin: 3px 0; } .news { max-height: 640px; overflow-y: auto; } .n { margin: 3px 0; padding-left: 4px; border-left: 3px solid #555; }
   .n.good { border-color: #40c060; } .n.bad { border-color: #e04040; } .n.event { border-color: #f0b020; } .n.world { border-color: #c050e0; background: rgba(120,40,160,.15); }
-  .nd { color: #ffb060; font-size: 11px; }
+  .nd { color: #ffb060; font-size: 15px; }
   .match select { max-width: 215px; } .match { border: 2px solid #3a2a5a; padding: 5px; margin: 5px 0; background: rgba(30,20,50,.8); } .match.main { border-color: #f0b020; }
   .mhead { color: #ffd040; font-weight: bold; } .mbtn { float: right; } .mline { margin: 3px 0; }
-  .chips { display: flex; flex-wrap: wrap; gap: 3px; } .chip { padding: 1px 5px; border: 1px solid #000; font-size: 12px; } .chip.face { background: #103870; } .chip.heel { background: #701010; }
+  .mvs { display: flex; align-items: center; gap: 8px; margin: 5px 0; } .mvs > div { flex: 1; min-width: 0; } .mvs select { width: 100%; margin: 1px 0; } .mvs > b { font: 12px 'KK Head', monospace; color: #ff5030; } .faces { display: flex; gap: 2px; min-width: 48px; }
+  .mgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px 8px; } .mgrid label { display: flex; flex-direction: column; color: #b8a8c8; font-size: 15px; } .mgrid select { width: 100%; }
+  #main .panel { display: flow-root; }
+  .faceoff { display: flex; align-items: center; gap: 18px; margin: 10px 0; } .faceoff canvas { border: 2px solid #f0b020 !important; } .faceoff b { font: 22px 'KK Head', monospace; color: #ff5030; text-shadow: 3px 3px 0 #000; }
+  .chips { display: flex; flex-wrap: wrap; gap: 3px; } .chip { padding: 1px 5px; border: 1px solid #000; font-size: 16px; } .chip.face { background: #103870; } .chip.heel { background: #701010; }
   .share { display: flex; width: 160px; height: 12px; background: #333; border: 1px solid #000; } .share i { display: block; height: 100%; }
   #modalbg { position: absolute; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; }
   .modal { background: #160e28; border: 3px solid #f0b020; box-shadow: 6px 6px 0 #000; padding: 12px; width: 1100px; max-height: 680px; overflow-y: auto; }
-  .modal.event, .modal.offer { width: 760px; } .mfoot { text-align: right; margin-top: 6px; }
-  .prof { display: grid; grid-template-columns: 170px minmax(0, 1fr) 340px; gap: 12px; } .pright { min-width: 0; overflow: hidden; } .pright select { max-width: 330px !important; } .pleft canvas { display: block; margin-bottom: 6px; border: 2px solid #4a3a6a; image-rendering: pixelated; }
-  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1px 10px; } .st span { display: inline-block; width: 92px; } .st small { color: #888; margin-left: 3px; }
-  .stats.small .st span { width: 100px; }
+  .modal.m-event, .modal.m-offer, .modal.m-result { width: 760px; } .mfoot { text-align: right; margin-top: 6px; }
+  .prof { display: grid; grid-template-columns: 196px minmax(0, 1fr) 330px; gap: 8px 16px; align-items: start; }
+  .phead { grid-column: 1 / -1; border-bottom: 2px solid #4a3a6a; padding-bottom: 6px; } .phead h2 { font-size: 16px; }
+  .pmid, .pright { min-width: 0; } .pright select, .pmid select { max-width: 100%; } .pleft canvas { display: block; margin-bottom: 8px; border: 2px solid #f0b020; }
+  .create { display: flex; gap: 10px; } .create > canvas { border: 2px solid #f0b020; flex: none; } .picks { display: flex; flex-wrap: wrap; gap: 2px; } .pick { cursor: pointer; } .pick canvas { display: block; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1px 10px; } .st { display: flex; align-items: center; gap: 4px; white-space: nowrap; min-width: 0; } .st > span:first-child { flex: 0 0 104px; overflow: hidden; text-overflow: ellipsis; } .st small { color: #888; margin-left: 3px; }
   .moves { max-height: 260px; overflow-y: auto; } .mv { display: flex; gap: 5px; align-items: center; } .mv span { flex: 1; } .mv small { color: #b8a8c8; } .mv.fin span { color: #ffd040; }
-  .evt { display: flex; gap: 12px; } .evt canvas { border: 2px solid #4a3a6a; image-rendering: pixelated; } .evt p { font-size: 14px; }
+  .evt { display: flex; gap: 12px; } .evt canvas { border: 2px solid #4a3a6a; image-rendering: pixelated; } .evt p { font-size: 18px; }
   button.choice { display: block; width: 100%; text-align: left; text-transform: none !important; margin: 4px 0 !important; }
   .shownight { display: flex; gap: 14px; } .shownight canvas { border: 3px solid #000; }
   #toast { position: absolute; right: 12px; bottom: 12px; } #toast div { background: #f0b020; color: #200; padding: 6px 10px; margin-top: 4px; font-weight: bold; box-shadow: 3px 3px 0 #000; }
-  #setup { position: absolute; inset: 20px 30px; } #setup h1 { color: #ffd040; text-shadow: 3px 3px 0 #a02010, 6px 6px 0 #000; margin: 0 0 10px; font-size: 30px; }
+  #setup { position: absolute; inset: 16px 30px 0; overflow-y: auto; } #setup h1 { color: #ffd040; text-shadow: 3px 3px 0 #a02010, 6px 6px 0 #000; margin: 0 0 12px; font: 22px 'KK Head', monospace; }
   button.seat { display: block; width: 100%; text-align: left; margin: 4px 0 !important; text-transform: none !important; } button.seat.on { background: linear-gradient(#f0b020, #a06010) !important; color: #200 !important; }
-  button.seat small { display: block; opacity: .85 !important; font-weight: normal; font-size: 12px !important; }
+  button.seat small { display: block; opacity: .85 !important; font-weight: normal; font-size: 16px !important; }
   .swatch { width: 34px; height: 26px; } .swatch.on { outline: 3px solid #fff; }
   .beltrow { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
 </style>
@@ -90,7 +98,9 @@
 <script src="data/underworld.js"></script>
 <script src="data/moves.js"></script>
 <script src="data/gimmicks.js"></script>
+<script src="data/cast.js"></script>
 <script src="data/events.js"></script>
+<script src="assets/sprites/index.js"></script>
 <script src="pixel/sprites.js"></script>
 <script src="pixel/stage.js"></script>
 <script src="audio.js"></script>
@@ -207,21 +217,18 @@ function startCareer() {
   }
 }
 // ---- the title: a demo fight in the ring
-const DEMO = { fams: ['punch', 'bodyslam', 'suplex', 'clothesline', 'dropkick', 'piledriver', 'chop', 'elbowdrop', 'headlock', 'ddt', 'powerslam', 'german'], i: 0, t: 0 };
+const DEMO = { fams: ['gorillapress', 'suplex', 'clothesline', 'dropkick', 'piledriver', 'chokeslam', 'german', 'bodyslam', 'superkick', 'chairshot', 'powerslam', 'backbreaker'],
+  order: ['w_theogre', 'w_lancelot', 'w_kodiak', 'w_velvetvic', 'w_barrelbryant', 'w_colossus', 'w_fantasma', 'w_missourimauler', 'w_capnliberty', 'w_moneybags', 'w_bigmuddy', 'w_hellcat', 'w_hammerstone', 'w_brimstone', 'w_daigoro', 'w_axel', 'w_lightninglamar', 'w_wallywolfe', 'w_jukebox', 'w_maddenmaurice'] };
 function drawFigsDemo(t, tier) {
   const geo = PIX.stage(px, { tier, t, excite: 0.6 + 0.4 * Math.sin(t * 2) ** 2, logo: { text: 'KK', color: '#f0c020', color2: '#ffffff' }, apron: 'KAYFABE KINGS' });
   const ros = (window.ROSTER || []).filter(r => r.look);
   if (ros.length > 1) {
-    const k = Math.floor(t / 2.4);
-    const A = ros[(k * 7) % ros.length], B = ros[(k * 13 + 5) % ros.length];
-    const fam = DEMO.fams[k % DEMO.fams.length];
-    const at = (t % 2.4) / 2.4;
-    const base = geo.toScreen(0.4, 0.55), reach = PIX.REACH || 22;
-    const f = PIX.anim ? PIX.anim(fam, Math.min(1, at * 1.25)) : null;
-    const a = f && f.a || { pose: 'stand' }, d = f && f.d || { pose: 'stand' };
-    const draws = [{ L: B.look, p: d, x: base.x + reach + (d.x || 0), y: base.y + (d.y || 0), fc: -1, id: B.id, z: 0 }, { L: A.look, p: a, x: base.x + (a.x || 0), y: base.y + (a.y || 0), fc: 1, id: A.id, z: 1 }];
-    draws.forEach(o => PIX.drawSprite(px, o.L, o.p.pose || 'stand', Math.round(o.x), Math.round(o.y), { facing: o.p.face != null ? o.p.face : o.fc, frame: o.p.frame || 0, rot: (o.p.rot || 0), prop: o.p.prop || null, lookId: o.id }));
-    PIX.drawSprite(px, PIX.REF_LOOK, 'stand', Math.round(geo.toScreen(0.7, 0.3).x), Math.round(geo.toScreen(0.7, 0.3).y), { facing: -1, frame: Math.floor(t * 2) % 2, lookId: 'ref' });
+    const k = Math.floor(t / 3.1), n = DEMO.order.length, pair = i => [DEMO.order[(i * 2) % n], DEMO.order[(i * 2 + 1) % n]].map(id => ros.find(r => r.id === id) || ros[i % ros.length]);
+    const [A, B] = pair(k), fam = DEMO.fams[k % DEMO.fams.length], c = PIX.clip(fam), at = clamp((t % 3.1 - 0.45) / c.dur, 0, 1), sp = PIX.clipSpan(fam);
+    if (DEMO.k !== k) { DEMO.k = k; PIX.load(pair(k + 1).map(r => r.look).concat([PIX.REF_LOOK])); }
+    const base = geo.toScreen(0.5, 0.58);
+    PIX.drawSprite(px, PIX.REF_LOOK, 'stand', geo.toScreen(0.80, 0.2).x, geo.toScreen(0.8, 0.2).y, { facing: -1, t });
+    if (PIX.ready(A.look) && PIX.ready(B.look)) PIX.drawPair(px, fam, at, A.look, B.look, base.x - (sp.lo + sp.hi) / 2, base.y, 1); else PIX.load([A.look, B.look]);
   }
   geo.front(px);
 }
@@ -230,8 +237,8 @@ function titleDraw() {
   if (!hasPIX()) { clear('#100818'); text('KAYFABE KINGS', W / 2, H / 3, 72, '#ffd040'); text('Press Enter', W / 2, H - 80, 28, '#fff'); return; }
   drawFigsDemo(t, 5);
   px.fillStyle = 'rgba(0,0,0,0.62)'; px.fillRect(0, 0, PXW, 66);
-  bigPixelText('KAYFABE KINGS', PXW / 2, 6, 4, '#ffd040', '#a01808');
-  pxText('TERRITORY WARS  -  1981 - 1989', PXW / 2, 52, '#ffffff', 'center', 1);
+  const logo = titleDraw.logo || (titleDraw.logo = PIX.bigText('KAYFABE KINGS', 5, '#f03018', '#ffe050', '#180410', '#5a0c30')); px.drawImage(logo, Math.round(PXW / 2 - logo.width / 2), -4);
+  pxText('TERRITORY WARS  -  1981 - 1989', PXW / 2, 55, '#ffffff', 'center', 1);
   px.fillStyle = 'rgba(0,0,0,0.72)'; px.fillRect(0, PXH - 30, PXW, 30);
   CONTROLS.forEach((c, i) => pxText(c, 10 + (i % 3) * 140, PXH - 27 + Math.floor(i / 3) * 10, '#e8dcc0', 'left', 1));
   const blink = Math.floor(t * 2) % 2;
@@ -241,7 +248,7 @@ function titleDraw() {
 function hasSave() { try { return !!localStorage.getItem('kayfabe-kings-save-v2'); } catch (e) { return false; } }
 function saveGame() { try { localStorage.setItem('kayfabe-kings-save-v2', JSON.stringify({ S, seed, GEN_ID })); toast('Saved.'); } catch (e) { toast('Could not save: ' + e.message); } }
 function loadGame() {
-  try { const d = JSON.parse(localStorage.getItem('kayfabe-kings-save-v2')); if (!d) { toast('No save found.'); return; } indexData(); S = d.S; GEN_ID = d.GEN_ID || 0; reset(); seed = d.seed; UI.modal = null; UI.screen = S.seat === 'promoter' ? 'office' : S.seat === 'wrestler' ? 'career' : 'stable'; go('play'); toast('Loaded.'); }
+  try { const d = JSON.parse(localStorage.getItem('kayfabe-kings-save-v2')); if (!d) { toast('No save found.'); return; } indexData(); S = d.S; CAST.forEach(id => { const w = S.wrestlers[id]; if (w) w.look = Object.assign({}, ROSTER.find(r => r.id === id).look); }); if (S.mgr) S.mgr.look = PIX.MY_LOOK; CAST_MANAGERS.forEach(id => { if (S.managers[id]) S.managers[id].look.sheet = id; }); GEN_ID = d.GEN_ID || 0; reset(); seed = d.seed; UI.modal = null; UI.screen = S.seat === 'promoter' ? 'office' : S.seat === 'wrestler' ? 'career' : 'stable'; go('play'); toast('Loaded.'); }
   catch (e) { toast('Could not load: ' + e.message); }
 }
 
@@ -251,15 +258,12 @@ const scenes = {
     draw() {
       px.fillStyle = '#1a1030'; px.fillRect(0, 0, PXW, PXH);
       if (!hasPIX()) { blitPixels(); return; }
-      const ros = (window.ROSTER || []).filter((r, i) => i % 19 === 0).slice(0, 12);
-      const poses = ['stand', 'taunt', 'stand', 'point', 'stand', 'cheer'];
+      const ros = window.ROSTER.filter((r, i) => i % 4 === 0).slice(0, 12), poses = ['stand', 'taunt', 'walk', 'point', 'run', 'cheer'];
       ros.forEach((r, i) => {
-        const x = 36 + (i % 6) * 71, y = 108 + Math.floor(i / 6) * 116;
-        PIX.drawSprite(px, r.look, poses[i % poses.length], x, y, { facing: 1, frame: 0, lookId: r.id });
-        pxText(r.name.replace(/"[^"]*"\s*/, '').split(' ').slice(-1)[0].slice(0, 7), x, y + 2, '#ffffff', 'center', 1);
+        const x = 36 + (i % 6) * 71, y = 112 + Math.floor(i / 6) * 116;
+        if (PIX.ready(r.look)) PIX.drawSprite(px, r.look, poses[i % poses.length], x, y, { facing: 1, t: state.t }); else PIX.load([r.look]);
+        pxText(r.name.replace(/"[^"]*"\s*/, '').split(' ').slice(-1)[0].slice(0, 9), x, y + 3, '#ffffff', 'center', 1);
       });
-      const extra = [[PIX.REF_LOOK, 'Referee']].concat(((window.MANAGERS || []).slice(0, 3)).map(m => [m.look, m.name.split(' ').slice(-1)[0]]));
-      extra.forEach(([L, n], i) => { if (!L) return; const x = 260 - i * 0, y = 0; });
       pxText('THE TERRITORIES — A FEW OF THE BOYS', PXW / 2, 2, '#ffd040', 'center', 1);
       blitPixels();
     },
@@ -274,7 +278,7 @@ const scenes = {
   },
   setup: {
     update(dt) { state.t += dt; if (pressed('Enter') && !typing()) startCareer(); if (pressed('Escape')) go('title'); },
-    draw() { if (hasPIX()) { PIX.office(px, 1, state.t); px.fillStyle = 'rgba(0,0,0,0.55)'; px.fillRect(0, 0, PXW, PXH); blitPixels(); } else clear('#100818'); },
+    draw() { if (hasPIX()) { PIX.office(px, 1, state.t); px.fillStyle = 'rgba(8,4,20,0.86)'; px.fillRect(0, 0, PXW, PXH); blitPixels(); } else clear('#100818'); },
   },
   play: {
     update(dt) {
@@ -330,7 +334,7 @@ function defaultSetup() {
   const regs = (window.HISTORY && HISTORY.regions) || [];
   return { seat: 'promoter', name: 'Backwoods Championship Wrestling', wname: '"Rookie" Rex Ramsey', color: '#e8b020', region: (regs.find(r => r.id === 'midsouth') || regs[0] || { id: '' }).id,
     create: { style: 'brawler', align: 'face', bonus: {}, points: 25, specialty: 'mouth', catch: 'Let\'s rock this joint!',
-      look: { body: 'muscle', height: 1, skin: '#e8b080', hair: 'mullet', hairColor: '#f0d040', beard: 'none', mask: null, facepaint: null, gear: 'trunks', gearColor: '#e02060', gearColor2: '#ffffff', pattern: null, boots: '#f0f0f0', kneepads: '#e02060', wristtape: '#ffffff', acc: 'headband', tattoo: null, scars: false } } };
+      look: Object.assign(tplLook('t01'), { skin: '#e8b080', gearColor: '#e02060', gearColor2: '#ffffff', kneepads: '#e02060' }) } };
 }
 
 // ---- Actions (buttons and inputs in the DOM) -----------------------------------------------
@@ -447,7 +451,7 @@ function act(a, arg, el) {
     case 'begin': startCareer(); return;
     case 'cstyle': UI.setup.create.style = arg; break;
     case 'cpt': { const [k, d] = arg.split(':'); const c = UI.setup.create; c.bonus[k] = c.bonus[k] || 0; const n = +d; if (n > 0 && c.points <= 0) break; if (n < 0 && c.bonus[k] <= 0) break; c.bonus[k] += n; c.points -= n; break; }
-    case 'clook': { const [k, v] = arg.split('='); const L = UI.setup.create.look; if (k === 'mask') L.mask = v === 'none' ? null : { color: L.gearColor, color2: L.gearColor2, style: v }; else L[k] = v === 'null' ? null : v; break; }
+    case 'ctpl': { const L = UI.setup.create.look; UI.setup.create.look = Object.assign(tplLook(arg), { skin: L.skin, gearColor: L.gearColor, gearColor2: L.gearColor2 }); break; }
     case 'crandom': UI.setup.create.look = randomLook(); break;
     // ---- the wrestler's career
     case 'work': { const ch = Object.assign({ approach: S.career.approach, follow: UI.follow !== false, blade: !!UI.blade }, {}); const r = workSheet(ch); UI.blade = false; UI.follow = true; UI.modal = null;
@@ -467,11 +471,9 @@ function act(a, arg, el) {
 }
 function randomLook() {
   const pk = a => a[Math.floor(Math.random() * a.length)]; // cosmetic: the create-a-wrestler dice
-  const cols = ['#e02020', '#2040e0', '#20a040', '#f0c020', '#a020c0', '#f07020', '#101010', '#f0f0f0', '#20c0d0', '#e040a0'];
-  return { body: pk(['muscle', 'lean', 'heavy', 'stocky', 'roided', 'wiry', 'giant']), height: 1, skin: pk(['#f0c8a0', '#e0a878', '#c88858', '#a06840', '#7a4a2a', '#5a3420']), hair: pk(['mullet', 'short', 'long', 'bald', 'mohawk', 'afro', 'flattop', 'curly', 'pompadour']),
-    hairColor: pk(['#2a1a0a', '#5a3a1a', '#f0d040', '#101010', '#a03010', '#c0c0c0']), beard: pk(['none', 'none', 'moustache', 'goatee', 'full', 'stubble']), mask: null, facepaint: pk([null, null, null, 'warpaint', 'stripes']),
-    gear: pk(['trunks', 'briefs', 'tights', 'singlet']), gearColor: pk(cols), gearColor2: pk(cols), pattern: pk([null, null, 'stars', 'flames', 'lightning']), boots: pk(['#202020', '#f0f0f0', '#a01010', '#2030a0']), kneepads: pk([null, '#202020', '#f0f0f0']), wristtape: pk([null, '#ffffff']),
-    acc: pk(['none', 'headband', 'bandana', 'sunglasses', 'armband']), tattoo: pk([null, null, 'arms']), scars: false };
+  const cols = ['#e02020', '#2040e0', '#20a040', '#f0c020', '#a020c0', '#f07020', '#303038', '#f0f0f0', '#20c0d0', '#e040a0'];
+  return Object.assign(tplLook(pk(PIX.TEMPLATES).id), { skin: pk(['#f0c8a0', '#e0a878', '#c88858', '#a06840', '#7a4a2a', '#5a3420']), hairColor: pk(['#2a1a0a', '#5a3a1a', '#f0d040', '#101010', '#a03010', '#c0c0c0']),
+    gearColor: pk(cols), gearColor2: pk(cols), boots: pk(['#202020', '#f0f0f0', '#a01010', '#2030a0']), kneepads: pk(['#202020', '#f0f0f0']), wristtape: '#f0f0f0' });
 }
 function setVal(key, arg, v, el) {
   const P = S && S.promo;
@@ -497,8 +499,6 @@ function setVal(key, arg, v, el) {
     case 'setupname': if (UI.setup.seat === 'promoter') UI.setup.name = v; else UI.setup.wname = v; return;
     case 'setupregion': UI.setup.region = v; break;
     case 'clookc': UI.setup.create.look[arg] = v; if (arg === 'gearColor' && UI.setup.create.look.mask) UI.setup.create.look.mask.color = v; break;
-    case 'clooks': UI.setup.create.look[arg] = v === 'null' ? null : v; break;
-    case 'cmask': { const L = UI.setup.create.look; L.mask = v === 'none' ? null : { color: L.gearColor, color2: L.gearColor2, style: v }; break; }
     case 'calign': UI.setup.create.align = v; break;
     case 'cspec': UI.setup.create.specialty = v; break;
     case 'plan': S.mgr.plans[arg] = v; if (UI.modal && UI.modal.kind === 'msheet') break; return;
@@ -529,8 +529,11 @@ function tick() {
   ALPHA = acc / STEP;
   drawFrame();
 }
-let lastToast = 0;
-function drawFrame() { scenes[scene].draw(); if (UI.toast.length && performance.now() - lastToast > 500 && scene === 'play') { lastToast = performance.now(); const now = performance.now(); if (UI.toast.some(x => x.until < now)) renderUI(); } }
+let lastToast = 0, lastLive = 0;
+function drawFrame() {
+  scenes[scene].draw();
+  if (PIX.artArrived()) { PIX.clearPosters(); drawUICanvases(); } else if (performance.now() - lastLive > 100) { lastLive = performance.now(); drawLiveCanvases(); }
+  if (UI.toast.length && performance.now() - lastToast > 500 && scene === 'play') { lastToast = performance.now(); const now = performance.now(); if (UI.toast.some(x => x.until < now)) renderUI(); } }
 function frame() { tick(); requestAnimationFrame(frame); }
 function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
 

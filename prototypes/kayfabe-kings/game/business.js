@@ -746,6 +746,7 @@ function genWrestler(rid, level) {
   const cols = ['#e02020', '#2040e0', '#20a040', '#f0c020', '#a020c0', '#f07020', '#101010', '#f0f0f0', '#20c0d0', '#e040a0'];
   const look = { body: pl(L.body, 'lean'), skin: pick(skins), hair: pl(L.hair, 'short'), hairColor: pick(['#2a1a0a', '#5a3a1a', '#d0b040', '#101010', '#a03010', '#c0c0c0']),
     beard: pl(L.beard, 'none'), mask: null, facepaint: null, gear: pl(L.gear, 'trunks'), gearColor: pick(cols), gearColor2: pick(cols), boots: pick(['#202020', '#f0f0f0', '#a01010', '#2030a0']), acc: pl(L.acc, 'none') };
+  if (/luchador|masked|ninja/i.test(g.name || g.id)) look.mask = { color: look.gearColor, color2: look.gearColor2, style: 'full' };
   const moves = (g.favMoves || []).filter(id => MOVE_BY_ID[id]).slice(0, level === 'green' ? 3 : 6);
   ['punch', 'bodyslam', 'headlock', 'dropkick', 'elbowdrop'].forEach(id => { if (MOVE_BY_ID[id] && moves.length < 5 && !moves.includes(id)) moves.push(id); });
   const fin = moves.map(moveOf).filter(m => m.finisher).sort((a, b) => b.tier - a.tier)[0];

@@ -45,7 +45,7 @@ function setupManagerSeat(opts) {
   const rid = opts.region, emp = S.regions[rid].rivalId;
   const c = opts.create || {};
   S.me = 'manager'; S.promo.name = empName(emp);
-  S.mgr = { name: opts.wname || 'Mo "The Mouth" Money', look: c.look || { body: 'fat', skin: '#f0c8a0', hair: 'pompadour', hairColor: '#202020', beard: 'moustache', gear: 'suit', gearColor: '#c0a020', gearColor2: '#202020', boots: '#402010', acc: 'sunglasses' },
+  S.mgr = { name: opts.wname || 'Mo "The Mouth" Money', look: (window.PIX && PIX.MY_LOOK) || { body: 'fat', gear: 'suit', sheet: 'm_you' },
     mic: 62, cheat: 50, cunning: 55, presence: 50, cash: 900, trust: 30, heat: 10, employer: emp, clients: [], plans: {}, banned: 0, cut: 0.15,
     vices: { drink: 20, coke: 5, gamble: 30 }, earned: 0, specialty: c.specialty || 'mouth', rivals: [], sheet: null, xp: {} };
   // one hungry kid already signed with you
@@ -321,7 +321,7 @@ function workMgrSheet() {
     const res = workMatch(M, null);
     if (w) { w.heat = clamp((w.heat || 0) + P.heat * 30 + MG.presence / 60, 0, 100); w.pop = clamp(w.pop + P.heat * 2 * (MG.mic / 70), 0, 100); w.push = clamp((w.push || 0) + (res.stars - 2) * 0.8 + P.heat * 4, 0, 100); }
     MG.heat = clamp(MG.heat + P.heat * 6, 0, 100);
-    const pay = w ? Math.round(w.contract.perShow * (M.belt ? 2 : 1)) : 0;
+    const pay = w ? Math.round((w.contract ? w.contract.perShow : w.salary) * (M.belt ? 2 : 1)) : 0;
     const cut = Math.round(pay * MG.cut); earned += cut;
     if (caught) addNews(`The referee caught you at ringside — ${w ? w.name : 'your man'} was DQ'd and you're banned from ringside for ${MG.banned} days.`, 'bad');
     out.push({ m: M, res, cut });

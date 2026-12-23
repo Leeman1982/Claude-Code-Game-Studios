@@ -211,13 +211,13 @@ function newGame(opts) {
     if (!S.regions[r.region]) r.region = pick(regionIds());
     let emp = null;
     const rv = S.regions[r.region] && S.regions[r.region].rivalId;
-    if ((r.pop || 0) >= 45 && rv) emp = chance(0.85) ? rv : null;
-    else if ((r.pop || 0) >= 25 && rv) emp = chance(0.55) ? rv : null;
+    if ((r.pop || 0) >= 45 && rv) emp = chance(0.92) ? rv : null;
+    else if (rv) emp = chance(0.7) ? rv : null;   // the cast is 5 a territory, so most of them are on the local books
     const w = newWrestler(r, emp);
     S.wrestlers[w.id] = w;
   });
-  regionIds().forEach(rid => { for (let i = 0; i < (rid === opts.region ? 6 : 2); i++) { const g = genWrestler(rid, 'green'); S.wrestlers[g.id] = g; } });
-  regionIds().forEach(rid => { for (let i = 0; i < 2; i++) { const g = genWrestler(rid, 'mid'); g.salary = Math.round(g.salary * 0.6); S.wrestlers[g.id] = g; } });
+  regionIds().forEach(rid => { for (let i = 0; i < (rid === opts.region ? 6 : 1); i++) { const g = genWrestler(rid, 'green'); S.wrestlers[g.id] = g; } });
+  regionIds().forEach(rid => { for (let i = 0; i < 2; i++) { const g = genWrestler(rid, 'mid'); g.salary = Math.round(g.salary * 0.6); if (i === 0 && S.regions[rid].rivalId) { g.employer = S.regions[rid].rivalId; g.contract = { perShow: g.salary, until: irnd(120, 500) }; } S.wrestlers[g.id] = g; } });
   // managers work for whoever employs their clients
   Object.values(S.wrestlers).forEach(w => { if (w.manager && S.managers[w.manager] && w.employer && w.employer !== 'player') S.managers[w.manager].employer = w.employer; });
   // referees

@@ -126,7 +126,7 @@ function rosterHTML() {
   return `<div class="panel"><h3>ROSTER — ${list.length}/${rosterCap()} · base payroll ${money(payroll)} per show · envelopes:
     <select data-set="payPolicy">${opt('short', 'Short them (-20%)', S.promo.payPolicy)}${opt('fair', 'Fair payoffs', S.promo.payPolicy)}${opt('generous', 'Generous (+15%)', S.promo.payPolicy)}</select></h3>
   <table class="t sort"><tr><th></th>${ROSTER_COLS.map(([id, n]) => `<th data-act="sort" data-arg="${id}" class="${k === id ? 'on' : ''}">${n}</th>`).join('')}<th>Status</th><th>Vices</th><th>Belts</th></tr>
-  ${list.map(w => `<tr><td><canvas data-look="${w.id}" width="24" height="24" style="width:32px;height:32px"></canvas></td><td>${wlink(w.id)}<div class="sub">${esc(gimName(w))} · ${w.age} · ${esc(w.style || '')}</div></td><td>${alignTag(w)}</td><td>${sv(ovr(w))}</td><td>${sv(starPower(w))}</td><td>${sv(w.pop)}</td><td>${sv(w.regionPop[S.promo.home] || 0)}</td>
+  ${list.map(w => `<tr><td><canvas data-look="${w.id}" width="48" height="48" style="width:48px;height:48px"></canvas></td><td>${wlink(w.id)}<div class="sub">${[gimName(w), w.age, w.style].filter(Boolean).map(esc).join(' · ')}</div></td><td>${alignTag(w)}</td><td>${sv(ovr(w))}</td><td>${sv(starPower(w))}</td><td>${sv(w.pop)}</td><td>${sv(w.regionPop[S.promo.home] || 0)}</td>
     <td class="${w.momentum >= 0 ? 'good' : 'bad'}">${w.momentum > 0 ? '+' : ''}${Math.round(w.momentum)}</td><td>${sv(w.morale)}</td><td>${bar(w.fatigue, 100, w.fatigue > 70 ? '#f04040' : '#f0a020', 36)}</td><td>${sv(w.health)}</td>
     <td>${money(w.contract ? w.contract.perShow : 0)}<div class="sub">${w.contract ? Math.max(0, Math.round(w.contract.until / 7)) + 'wk' : ''}</div></td><td>${w.record.w}-${w.record.l}-${w.record.d}</td>
     <td>${status(w)}${w.learning ? `<div class="sub">learning ${esc(moveOf(w.learning.id).name)}</div>` : ''}</td><td>${w.scouted ? viceFlag(w) : '<span class="sub">?</span>'}</td><td>${beltsOf(w).map(b => `<span class="belt" style="background:${b.color}">${esc(b.short)}</span>`).join('')}</td></tr>`).join('')
@@ -144,11 +144,13 @@ function profileHTML(id) {
   const regions = Object.entries(w.regionPop).filter(([, v]) => v > 1).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([r, v]) => `${S.regions[r] ? S.regions[r].name : r} ${Math.round(v)}`).join(' · ');
   const scout = mine || w.scouted || (S.mgr && S.mgr.clients.includes(w.id));
   return `<div class="prof">
-    <div class="pleft"><canvas data-look="${id}" data-mood="${w.morale < 35 ? 'angry' : 'neutral'}" width="48" height="48" style="width:160px;height:160px"></canvas><canvas class="fullbody" data-body="${id}" width="60" height="80" style="width:160px;height:213px"></canvas></div>
-    <div class="pmid">
+    <div class="phead">
       <h2>${esc(w.name)} ${alignTag(w)} ${beltsOf(w).map(b => `<span class="belt" style="background:${b.color}">${esc(b.short)}</span>`).join('')}</h2>
-      <div class="sub">${esc(gimName(w))} · ${w.age} yrs · ${esc(w.height || '')} ${w.weight ? w.weight + ' lbs' : ''} · billed from ${esc(w.billed || (S.regions[w.region] || {}).name || '')} · ${esc(emp)}</div>
-      <div class="sub">"${esc(w.catch || '')}"</div>
+      <div>${[gimName(w), w.age + ' yrs', [w.height, w.weight && w.weight + ' lbs'].filter(Boolean).join(' '), 'billed from ' + (w.billed || (S.regions[w.region] || {}).name || ''), emp].filter(Boolean).map(esc).join(' · ')}</div>
+      ${w.catch ? `<div class="sub">"${esc(w.catch)}"</div>` : ''}
+    </div>
+    <div class="pleft"><canvas data-look="${id}" width="96" height="96" style="width:192px;height:192px"></canvas><canvas class="fullbody" data-body="${id}" width="96" height="112" style="width:192px;height:224px"></canvas></div>
+    <div class="pmid">
       ${STAT_GROUPS.map(([g, ks]) => `<h4>${g}</h4><div class="stats">${ks.map(k => `<div class="st"><span>${STAT_NAMES[k]}</span>${bar(w.stats[k], 100, statCol(w.stats[k]), 100)} ${sv(w.stats[k])}<small>${mine ? Math.round((w.xp[k] || 0) / (6 + w.stats[k] / 6) * 100) + '%' : ''}</small></div>`).join('')}</div>`).join('')}
       <div class="row">OVR ${sv(ovr(w))} · Star power ${sv(starPower(w))} · Pop ${sv(w.pop)} · Push ${Math.round(w.push || 0)} · Momentum ${Math.round(w.momentum)} · Heat ${Math.round(w.heat || 0)} · Morale ${sv(w.morale)} · Health ${sv(w.health)} · Times bled ${w.bleeds || 0}</div>
       <div class="row">Record ${w.record.w}-${w.record.l}-${w.record.d} · Avg ${avgStars(w).toFixed(2)}★ · ${status(w)}</div>
@@ -228,6 +230,7 @@ function bookingHTML() {
       <div class="row">House rule on blood: <button data-act="bloodpolicy">${S.promo.bloodPolicy === 'banned' ? 'Blood BANNED (click to allow)' : 'Blood allowed (click to ban)'}</button></div></div>
   </div></div>`;
 }
+function matchFaces(ids) { return `<span class="faces">${ids.filter(Boolean).map(id => `<canvas data-look="${id}" width="48" height="48" style="width:48px;height:48px"></canvas>`).join('')}</span>`; }
 function matchRow(m, i, n) {
   const sideSel = (sd) => m[sd].map((id, k) => `<select data-set="mw" data-arg="${i}:${sd}:${k}">${wOpts(id)}</select>`).join(' & ');
   const belts = S.belts.filter(b => !!b.tag === (m.type === 'tag'));
@@ -236,19 +239,12 @@ function matchRow(m, i, n) {
   return `<div class="match ${i === n - 1 ? 'main' : ''}">
     <div class="mhead">${i === n - 1 ? 'MAIN EVENT' : i === 0 ? 'OPENER' : 'MATCH ' + (i + 1)} · ${m.type === 'tag' ? 'TAG' : 'SINGLES'}
       <span class="mbtn"><button data-act="mup" data-arg="${i}">▲</button><button data-act="mdown" data-arg="${i}">▼</button><button data-act="mdel" data-arg="${i}" class="danger">✕</button></span></div>
-    <div class="mline">${sideSel('a')} <b>vs</b> ${sideSel('b')}</div>
-    <div class="mline">
-      Winner <select data-set="mf" data-arg="${i}:winner">${opt('a', 'Side A', m.winner)}${opt('b', 'Side B', m.winner)}${opt('draw', 'Draw / no contest', m.winner)}</select>
-      Finish <select data-set="mf" data-arg="${i}:finish">${Object.entries(FINISHES).map(([k, f]) => opt(k, f.name, m.finish)).join('')}</select>
-      <select data-set="mf" data-arg="${i}:length">${Object.entries(LENGTHS).map(([k, f]) => opt(k, f.name, m.length)).join('')}</select>
+    <div class="mvs">${matchFaces(m.a)}<div>${sideSel('a')}</div><b>VS</b><div>${sideSel('b')}</div>${matchFaces(m.b)}</div>
+    <div class="mgrid">
+      <label>Winner <select data-set="mf" data-arg="${i}:winner">${opt('a', 'Side A', m.winner)}${opt('b', 'Side B', m.winner)}${opt('draw', 'Draw / no contest', m.winner)}</select></label><label>Finish <select data-set="mf" data-arg="${i}:finish">${Object.entries(FINISHES).map(([k, f]) => opt(k, f.name, m.finish)).join('')}</select></label><label>Length <select data-set="mf" data-arg="${i}:length">${Object.entries(LENGTHS).map(([k, f]) => opt(k, f.name, m.length)).join('')}</select></label>
+      <label>Stip <select data-set="mf" data-arg="${i}:stip">${Object.entries(STIPS).map(([k, f]) => opt(k, f.name + (f.cost ? ` ($${f.cost})` : ''), m.stip)).join('')}</select></label><label>Juice <select data-set="mf" data-arg="${i}:blood">${Object.entries(BLOOD_PLANS).map(([k, f]) => opt(k, f, m.blood || 'none')).join('')}</select></label><label>Title <select data-set="mf" data-arg="${i}:belt">${opt('', 'Non-title', m.belt || '')}${belts.map(b => opt(b.id, b.name + (b.holder.length ? '' : ' (vacant)'), m.belt || '')).join('')}</select></label>
+      <label>Angle <select data-set="mf" data-arg="${i}:angle">${Object.entries(ANGLES).map(([k, f]) => opt(k, f.name, m.angle)).join('')}</select></label>${['save', 'runin'].includes(m.angle) ? `<label>By <select data-set="mf" data-arg="${i}:angleBy">${opt('', '—', m.angleBy || '')}${others.map(w => opt(w.id, w.name, m.angleBy || '')).join('')}</select></label>` : ''}
     </div>
-    <div class="mline">
-      Stip <select data-set="mf" data-arg="${i}:stip">${Object.entries(STIPS).map(([k, f]) => opt(k, f.name + (f.cost ? ` ($${f.cost})` : ''), m.stip)).join('')}</select>
-      Juice <select data-set="mf" data-arg="${i}:blood">${Object.entries(BLOOD_PLANS).map(([k, f]) => opt(k, f, m.blood || 'none')).join('')}</select>
-      Title <select data-set="mf" data-arg="${i}:belt">${opt('', 'Non-title', m.belt || '')}${belts.map(b => opt(b.id, b.name + (b.holder.length ? '' : ' (vacant)'), m.belt || '')).join('')}</select>
-    </div>
-    <div class="mline">Angle <select data-set="mf" data-arg="${i}:angle">${Object.entries(ANGLES).map(([k, f]) => opt(k, f.name, m.angle)).join('')}</select>
-      ${['save', 'runin'].includes(m.angle) ? `by <select data-set="mf" data-arg="${i}:angleBy">${opt('', '—', m.angleBy || '')}${others.map(w => opt(w.id, w.name, m.angleBy || '')).join('')}</select>` : ''}</div>
     <div class="sub">${esc(FINISHES[m.finish].desc)} ${STIPS[m.stip] && STIPS[m.stip].desc ? '· ' + esc(STIPS[m.stip].desc) : ''} ${m.angle !== 'none' ? '· ' + esc(ANGLES[m.angle].desc) : ''}</div>
     ${warn.length ? `<div class="warn">⚠ ${warn.map(esc).join(' · ')}</div>` : ''}
   </div>`;
@@ -345,7 +341,7 @@ function talentHTML() {
     <select data-set="tf" data-arg="region">${opt('all', 'All regions', f.region)}${regionIds().map(r => opt(r, S.regions[r].name, f.region)).join('')}</select>
     <input placeholder="search name/gimmick" value="${esc(f.q)}" data-set="tf" data-arg="q"></h3>
   <table class="t"><tr><th></th><th>Name</th><th>Side</th><th>OVR</th><th>STAR</th><th>Pop</th><th>Str/Agi/Tec/Brw/Air</th><th>Mic/Psy</th><th>Age</th><th>Pot</th><th>Asks</th><th>Where</th><th></th></tr>
-  ${list.slice(0, 70).map(w => { const ask = askingPrice(w) * (f.who === 'free' ? 1 : 1.4); return `<tr><td><canvas data-look="${w.id}" width="24" height="24" style="width:28px;height:28px"></canvas></td><td>${wlink(w.id)}<div class="sub">${esc(gimName(w))}</div></td><td>${alignTag(w)}</td><td>${sv(ovr(w))}</td><td>${sv(starPower(w))}</td><td>${sv(w.pop)}</td>
+  ${list.slice(0, 70).map(w => { const ask = askingPrice(w) * (f.who === 'free' ? 1 : 1.4); return `<tr><td><canvas data-look="${w.id}" width="32" height="32" style="width:32px;height:32px"></canvas></td><td>${wlink(w.id)}<div class="sub">${esc(gimName(w))}</div></td><td>${alignTag(w)}</td><td>${sv(ovr(w))}</td><td>${sv(starPower(w))}</td><td>${sv(w.pop)}</td>
     <td>${sv(w.stats.str)}/${sv(w.stats.agi)}/${sv(w.stats.tech)}/${sv(w.stats.brawl)}/${sv(w.stats.air)}</td><td>${sv(w.stats.charisma)}/${sv(w.stats.psychology)}</td><td>${w.age}</td><td>${w.scouted ? sv(w.hidden.potential) : '?'}</td><td>${money(ask)}</td>
     <td class="sub">${S.regions[w.region] ? esc(S.regions[w.region].name) : ''}${w.employer ? '<br>' + esc(w.employer === 'invader' ? S.invader.name : (S.rivals[w.employer] || {}).name || '') : ''}</td>
     <td><button data-act="offer" data-arg="${w.id}">${f.who === 'free' ? 'Offer' : 'Raid'}</button></td></tr>`; }).join('') || '<tr><td colspan=13>Nobody fits.</td></tr>'}
@@ -370,7 +366,7 @@ function titlesHTML() {
       <div class="sub">${b.history.slice(0, 5).map(h => `${shortDate(h.day)} ${h.holder.map(wName).join(' & ')} (${esc(h.town)})`).join(' · ')}</div></div></div>`).join('')}
     <div class="sub">The ${esc(S.alliance.champTitle)}: ${S.alliance.champId ? wlink(S.alliance.champId) : 'vacant'} · ${esc(S.invader.belts[0].name)}: ${S.invader.belts[0].holder.length ? wlink(S.invader.belts[0].holder[0]) : 'vacant'}</div>
   </div>
-  <div class="panel"><h3>MANAGERS</h3>${Object.values(S.managers).map(m => `<div class="row"><canvas data-mlook="${m.id}" width="24" height="24" style="width:32px;height:32px;vertical-align:middle"></canvas> <b>${esc(m.name)}</b> ${m.align === 'heel' ? '<span class="tag heel">HEEL</span>' : '<span class="tag face">FACE</span>'} Mic ${m.mic || m.charisma} · Cheat ${m.cheat} · ${money(m.pay * inflate(S.day))}/show
+  <div class="panel"><h3>MANAGERS</h3>${Object.values(S.managers).map(m => `<div class="row"><canvas data-mlook="${m.id}" width="32" height="32" style="width:32px;height:32px;vertical-align:middle"></canvas> <b>${esc(m.name)}</b> ${m.align === 'heel' ? '<span class="tag heel">HEEL</span>' : '<span class="tag face">FACE</span>'} Mic ${m.mic || m.charisma} · Cheat ${m.cheat} · ${money(m.pay * inflate(S.day))}/show
     ${m.employer === 'player' ? `<button data-act="mgrfire" data-arg="${m.id}" class="danger">Let go</button>` : m.employer ? '<span class="sub">elsewhere</span>' : `<button data-act="mgrhire" data-arg="${m.id}">Hire</button>`}<div class="sub">${esc(m.desc || '')}</div></div>`).join('')}</div></div>
   <div class="col"><div class="panel"><h3>PROGRAMS (FEUDS)</h3>
     <div class="row">Start a program: <select data-set="feudpick" data-arg="0">${wOpts(UI.feudA || '')}</select> vs <select data-set="feudpick" data-arg="1">${wOpts(UI.feudB || '')}</select> <button data-act="newfeud">Start (TV angle)</button></div>
@@ -510,7 +506,7 @@ function lockerHTML() {
   const ros = me.employer ? promoRoster(me.employer).sort((a, b) => b.pop - a.pop) : [];
   return `<div class="panel"><h3>THE LOCKER ROOM — ${esc(me.employer ? empName(me.employer) : 'nobody')}</h3>
     <table class="t"><tr><th></th><th>Name</th><th>Side</th><th>OVR</th><th>Pop</th><th>Spot</th><th>Belts</th><th>Record</th></tr>
-    ${ros.map(w => `<tr class="${w.id === S.me ? 'home' : ''}"><td><canvas data-look="${w.id}" width="24" height="24" style="width:28px;height:28px"></canvas></td><td>${wlink(w.id)}</td><td>${alignTag(w)}</td><td>${sv(ovr(w))}</td><td>${sv(w.pop)}</td><td>${spotOf(w.push || 0)}</td><td>${beltsOf(w).map(b => `<span class="belt" style="background:${b.color}">${esc(b.short)}</span>`).join('')}</td><td>${w.record.w}-${w.record.l}</td></tr>`).join('')}
+    ${ros.map(w => `<tr class="${w.id === S.me ? 'home' : ''}"><td><canvas data-look="${w.id}" width="32" height="32" style="width:32px;height:32px"></canvas></td><td>${wlink(w.id)}</td><td>${alignTag(w)}</td><td>${sv(ovr(w))}</td><td>${sv(w.pop)}</td><td>${spotOf(w.push || 0)}</td><td>${beltsOf(w).map(b => `<span class="belt" style="background:${b.color}">${esc(b.short)}</span>`).join('')}</td><td>${w.record.w}-${w.record.l}</td></tr>`).join('')}
     </table></div>`;
 }
 function offersHTML() {
@@ -526,11 +522,11 @@ function offersHTML() {
 function stableHTML() {
   const M = S.mgr;
   return `<div class="grid2"><div class="col"><div class="panel"><h3>YOUR STABLE (${M.clients.length}/4) — your cut: ${Math.round(M.cut * 100)}%</h3>
-    ${M.clients.map(id => { const w = S.wrestlers[id]; if (!w) return ''; return `<div class="match"><canvas data-look="${id}" width="24" height="24" style="width:40px;height:40px;float:left;margin-right:6px"></canvas>${wlink(id)} ${alignTag(w)} OVR ${sv(ovr(w))} Pop ${sv(w.pop)} · ${spotOf(w.push || 0)} · ${money(w.contract ? w.contract.perShow : 0)}/show ${beltsOf(w).map(b => `<span class="belt" style="background:${b.color}">${esc(b.short)}</span>`).join('')}
+    ${M.clients.map(id => { const w = S.wrestlers[id]; if (!w) return ''; return `<div class="match"><canvas data-look="${id}" width="48" height="48" style="width:48px;height:48px;float:left;margin-right:6px"></canvas>${wlink(id)} ${alignTag(w)} OVR ${sv(ovr(w))} Pop ${sv(w.pop)} · ${spotOf(w.push || 0)} · ${money(w.contract ? w.contract.perShow : 0)}/show ${beltsOf(w).map(b => `<span class="belt" style="background:${b.color}">${esc(b.short)}</span>`).join('')}
       <div class="mline">Ringside plan: <select data-set="plan" data-arg="${id}">${Object.entries(PLANS).map(([k, p]) => opt(k, p.name, M.plans[id] || 'ringside')).join('')}</select> ${status(w)}</div>
       <div class="mline"><button data-act="mact" data-arg="promo:${id}">Cut a TV promo</button> <button data-act="mact" data-arg="lobby:${id}">Lobby the booker</button> <button data-act="mact" data-arg="raise:${id}">Squeeze the office for money</button> <button data-act="mact" data-arg="drop:${id}" class="danger">Drop</button></div></div>`; }).join('') || '<p>No clients. Recruit some.</p>'}
     <p class="sub">Dirty plans steal wins and build heat, but referees catch managers: DQs, bans and an office that stops trusting you. Win: your stable holds the promotion's heavyweight AND tag titles, a client wins a world title, or you bank ${money(tune.mgrWinEarn * inflate(S.day))} in cuts.</p></div></div>
-    <div class="col"><div class="panel"><h3>YOU</h3><canvas data-mgr="1" width="60" height="80" style="width:120px;height:160px;float:right"></canvas>
+    <div class="col"><div class="panel"><h3>YOU</h3><canvas data-mgr="1" width="96" height="112" style="width:192px;height:224px;float:right"></canvas>
       <div class="row">Mic ${sv(M.mic)} · Cheating ${sv(M.cheat)} · Cunning ${sv(M.cunning)} · Presence ${sv(M.presence)}</div>
       <div class="row">Vices: booze ${M.vices.drink} · cocaine ${M.vices.coke} · gambling ${M.vices.gamble}</div>
       <div class="row"><button data-act="mact" data-arg="drink">Close the bar with the booker</button></div>
@@ -548,7 +544,7 @@ function recruitHTML() {
   const M = S.mgr;
   const ros = promoRoster(M.employer).filter(w => !M.clients.includes(w.id)).sort((a, b) => b.pop - a.pop);
   return `<div class="panel"><h3>WRESTLERS WHO NEED A MOUTHPIECE — ${esc(empName(M.employer))}</h3><table class="t"><tr><th></th><th>Name</th><th>Side</th><th>OVR</th><th>Pop</th><th>Mic</th><th>Pot</th><th>Manager now</th><th></th></tr>
-    ${ros.map(w => `<tr><td><canvas data-look="${w.id}" width="24" height="24" style="width:28px;height:28px"></canvas></td><td>${wlink(w.id)}</td><td>${alignTag(w)}</td><td>${sv(ovr(w))}</td><td>${sv(w.pop)}</td><td>${sv(w.stats.charisma)}</td><td>${sv(w.hidden.potential)}</td><td class="sub">${w.manager && S.managers[w.manager] ? esc(S.managers[w.manager].name) : ''}</td><td>${M.clients.length < 4 ? `<button data-act="mact" data-arg="pitch:${w.id}">Pitch him</button>` : ''}</td></tr>`).join('')}</table></div>`;
+    ${ros.map(w => `<tr><td><canvas data-look="${w.id}" width="32" height="32" style="width:32px;height:32px"></canvas></td><td>${wlink(w.id)}</td><td>${alignTag(w)}</td><td>${sv(ovr(w))}</td><td>${sv(w.pop)}</td><td>${sv(w.stats.charisma)}</td><td>${sv(w.hidden.potential)}</td><td class="sub">${w.manager && S.managers[w.manager] ? esc(S.managers[w.manager].name) : ''}</td><td>${M.clients.length < 4 ? `<button data-act="mact" data-arg="pitch:${w.id}">Pitch him</button>` : ''}</td></tr>`).join('')}</table></div>`;
 }
 
 const SCREEN_FN = { office: officeHTML, roster: rosterHTML, booking: bookingHTML, loop: loopHTML, tv: tvHTML, territory: territoryHTML, talent: talentHTML, titles: titlesHTML, backroom: backroomHTML, national: nationalHTML, ledger: ledgerHTML, almanac: almanacHTML,
@@ -562,21 +558,22 @@ function modalHTML() {
   if (md.kind === 'offer') inner = offerHTML(md.id);
   if (md.kind === 'event') { const e = S.pending[0]; if (!e) { UI.modal = null; return ''; }
     const w = e.w && S.wrestlers[e.w];
-    inner = `<div class="evt">${w ? `<canvas data-look="${e.w}" data-mood="hurt" width="48" height="48" style="width:120px;height:120px"></canvas>` : ''}<div><h2>${esc(fillText(e.title, e))}</h2><p>${esc(fillText(e.text, e))}</p>
+    inner = `<div class="evt">${w ? `<canvas data-look="${e.w}" data-mood="hurt" width="96" height="96" style="width:192px;height:192px;flex:none"></canvas>` : ''}<div><h2>${esc(fillText(e.title, e))}</h2><p>${esc(fillText(e.text, e))}</p>
       ${e.choices.map((c, i) => `<button class="big choice" data-act="choose" data-arg="${i}">${i + 1}. ${esc(fillText(c.label, e))}</button>`).join('')}</div></div>`; }
   if (md.kind === 'result') inner = md.html + '<div class="mfoot"><button class="big" data-act="close">OK</button></div>';
   if (md.kind === 'shownight') inner = showNightHTML(md.show);
   if (md.kind === 'showres') inner = showResultsHTML(md.show) + '<div class="mfoot"><button class="big" data-act="close">OK</button></div>';
   if (md.kind === 'wsheet') inner = wsheetHTML();
   if (md.kind === 'msheet') inner = msheetHTML();
-  return `<div id="modalbg"><div class="modal ${md.kind}">${inner}</div></div>`;
+  return `<div id="modalbg"><div class="modal m-${md.kind}">${inner}</div></div>`;
 }
 function showNightHTML(sh) {
-  return `<div class="shownight"><canvas id="posterc" width="90" height="120" style="width:360px;height:480px"></canvas><div>
+  return `<div class="shownight"><canvas id="posterc" width="180" height="240" style="width:360px;height:480px;flex:none"></canvas><div style="flex:1;min-width:0">
     <h2>${sh.super ? '★ SUPERCARD ★ ' : ''}SHOW NIGHT — ${esc(sh.town)}</h2>
     <div class="sub">${esc(sh.venue)} · ${dateStr(sh.day)}</div>
     <p>The house is in: <b>${sh.att.toLocaleString()}</b> of ${sh.cap.toLocaleString()} at $${sh.price}${sh.att >= sh.cap ? ' — <b class="good">SOLD OUT!</b>' : ''}${sh.ppv ? ` · <b>${sh.ppv.buyers.toLocaleString()}</b> buys at home` : ''}</p>
     ${sh.results.map((r, i) => `<div class="row">${i === sh.results.length - 1 ? '<b>MAIN:</b> ' : ''}${r.m.a.map(wName).join(' & ')} vs ${r.m.b.map(wName).join(' & ')}${r.m.belt ? ' (title)' : ''}${r.m.stip && r.m.stip !== 'none' ? ` — ${esc(STIPS[r.m.stip].name)}` : ''}</div>`).join('')}
+    <div class="faceoff"><canvas data-body="${sh.results[sh.results.length - 1].m.a[0]}" width="96" height="112" style="width:192px;height:224px"></canvas><b>VS</b><canvas data-body="${sh.results[sh.results.length - 1].m.b[0]}" data-flip="1" width="96" height="112" style="width:192px;height:224px"></canvas></div>
     <div class="row"><button class="big hot" data-act="watch" data-arg="main">Watch the main event</button>
     <button class="big" data-act="watch" data-arg="all">Watch the whole card</button>
     <button class="big" data-act="watch" data-arg="none">Results only</button></div>
@@ -603,7 +600,7 @@ function wsheetHTML() {
   const C = S.career, sh = C.sheet; if (!sh) { UI.modal = null; return ''; }
   const M = sh.M, me = S.wrestlers[S.me], opp = S.wrestlers[M.b[0]];
   const won = M.winner === 'a';
-  return `<div class="evt"><canvas data-look="${opp.id}" data-mood="angry" width="48" height="48" style="width:120px;height:120px"></canvas><div>
+  return `<div class="evt"><canvas data-look="${opp.id}" data-mood="angry" width="96" height="96" style="width:192px;height:192px;flex:none"></canvas><div>
     <h2>THE BOOKING SHEET — ${sh.tv ? 'TV TAPING' : 'HOUSE SHOW'}</h2>
     <p>Tonight: <b>${esc(me.name)}</b> vs <b>${wlink(opp.id)}</b> ${alignTag(opp)} (OVR ${ovr(opp)}, pop ${Math.round(opp.pop)})${M.belt ? ' — <b class="good">FOR THE TITLE</b>' : ''}${M.stip !== 'none' ? ` — ${esc(STIPS[M.stip].name)}` : ''}. Spot: ${esc(M.spot)}.</p>
     <p>The booker's finish: <b class="${won ? 'good' : 'bad'}">${won ? 'You go over' : 'You do the job'}</b> — ${esc(FINISHES[M.finish].name)}.${M.blood !== 'none' ? ` <span class="bad">${M.blood === 'a' ? 'You blade.' : M.blood === 'b' ? 'He blades.' : 'Both blade.'}</span>` : ''}</p>
@@ -626,23 +623,16 @@ function setupHTML() {
   const seatBtns = [['promoter', 'PROMOTER', 'Run the company. Backyard to arena to the national stage. Book the cards, sign the talent, count the gate, pay the envelopes.'],
     ['wrestler', 'WRESTLER', 'Create a greenhorn and lace up the boots. The booker decides who wins; you decide how you work, what you put in your body, and whose boots you lick.'],
     ['manager', 'MANAGER', 'A mouth, a loaded purse and a stable of clients. Interfere, cut promos, squeeze the office, take your 15%.']];
-  const sel = (k, opts) => `<select data-set="clooks" data-arg="${k}">${opts.map(o => opt(o, o, L[k] == null ? 'null' : L[k])).join('')}</select>`;
-  const col = k => `<input type="color" value="${L[k] || '#ffffff'}" data-set="clookc" data-arg="${k}" style="width:38px;height:20px;padding:0">`;
+  const col = k => `<input type="color" value="${L[k] || '#ffffff'}" data-set="clookc" data-arg="${k}" style="width:44px;height:24px;padding:0">`;
   const create = st.seat === 'wrestler' ? `<h3>3. CREATE YOUR WRESTLER</h3>
-      <div class="row"><canvas id="cpreview" width="60" height="80" style="width:120px;height:160px;float:right;border:2px solid #3a2a5a;background:#1a1030"></canvas>
-      Style: ${Object.entries(STYLES).map(([k, s]) => `<button class="${c.style === k ? 'hot' : ''}" data-act="cstyle" data-arg="${k}">${s.name}</button>`).join('')}
-      <div class="row">Start as <select data-set="calign">${opt('face', 'Babyface', c.align)}${opt('heel', 'Heel', c.align)}</select> <button data-act="crandom">Random look</button></div>
-      <div class="cw">
-        <label>Body ${sel('body', ['muscle', 'lean', 'heavy', 'giant', 'stocky', 'fat', 'wiry', 'roided', 'female'])}</label><label>Skin ${col('skin')}</label>
-        <label>Hair ${sel('hair', ['bald', 'short', 'mullet', 'long', 'mohawk', 'afro', 'flattop', 'ponytail', 'curly', 'pompadour', 'buzz'])}</label><label>Hair colour ${col('hairColor')}</label>
-        <label>Beard ${sel('beard', ['none', 'stubble', 'moustache', 'goatee', 'full', 'handlebar'])}</label><label>Face ${sel('facepaint', ['null', 'warpaint', 'skull', 'stripes', 'star', 'demon'])}</label>
-        <label>Gear ${sel('gear', ['trunks', 'briefs', 'singlet', 'tights', 'longjohns', 'overalls', 'kilt', 'jeans', 'leotard'])}</label><label>Colours ${col('gearColor')} ${col('gearColor2')}</label>
-        <label>Pattern ${sel('pattern', ['null', 'stars', 'stripes', 'flames', 'lightning', 'checker', 'leopard'])}</label><label>Boots ${col('boots')}</label>
-        <label>Extra ${sel('acc', ['none', 'headband', 'bandana', 'sunglasses', 'armband', 'cowboyhat', 'chain', 'feathers', 'eyepatch', 'dogcollar'])}</label>
-        <label>Mask <select data-set="cmask">${['none', 'full', 'half', 'eyes'].map(o => opt(o, o, L.mask ? L.mask.style : 'none')).join('')}</select></label>
+      <div class="create"><canvas id="cpreview" width="96" height="112" style="width:192px;height:224px"></canvas><div>
+        <div class="picks">${PIX.TEMPLATES.map(t => `<span class="pick ${L.tpl === t.id ? 'on' : ''}" title="${esc(t.look.name || '')}" data-act="ctpl" data-arg="${t.id}"><canvas data-tpl="${t.id}" width="48" height="48" style="width:48px;height:48px"></canvas></span>`).join('')}</div>
+        <div class="row"><b>${esc(L.name || '')}</b> · start as <select data-set="calign">${opt('face', 'Babyface', c.align)}${opt('heel', 'Heel', c.align)}</select> <button data-act="crandom">Random look</button></div>
+        <div class="cw"><label>Skin ${col('skin')}</label><label>Hair ${col('hairColor')}</label><label>Gear ${col('gearColor')}</label><label>Trim ${col('gearColor2')}</label><label>Boots ${col('boots')}</label><label>Pads ${col('kneepads')}</label></div>
       </div></div>
-      <h4>BONUS POINTS: ${c.points} left</h4><div class="cw pts">${['str', 'agi', 'tech', 'brawl', 'air', 'stamina', 'toughness', 'charisma', 'psychology', 'looks'].map(k => `<label>${STAT_NAMES[k]} <span><button data-act="cpt" data-arg="${k}:-1">-</button> <b>${c.bonus[k] || 0}</b> <button data-act="cpt" data-arg="${k}:1">+</button></span></label>`).join('')}</div>`
+      <div class="row">Style: ${Object.entries(STYLES).map(([k, s]) => `<button class="${c.style === k ? 'hot' : ''}" data-act="cstyle" data-arg="${k}">${s.name}</button>`).join('')}</div>`
     : st.seat === 'manager' ? `<h3>3. YOUR GIMMICK</h3><div class="row">Specialty <select data-set="cspec">${['mouth', 'cane', 'powder', 'loadedpurse', 'money', 'contacts', 'voodoo', 'muscle'].map(k => opt(k, k, c.specialty)).join('')}</select></div>` : '';
+  const bonus = st.seat === 'wrestler' ? `<h4>BONUS POINTS: ${c.points} left</h4><div class="cw pts">${['str', 'agi', 'tech', 'brawl', 'air', 'stamina', 'toughness', 'charisma', 'psychology', 'looks'].map(k => `<label>${STAT_NAMES[k]} <span><button data-act="cpt" data-arg="${k}:-1">-</button> <b>${c.bonus[k] || 0}</b> <button data-act="cpt" data-arg="${k}:1">+</button></span></label>`).join('')}</div>` : '';
   return `<div id="setup"><h1>NEW CAREER — 1981</h1>
     <div class="grid2"><div class="col panel">
       <h3>1. YOUR SEAT</h3>
@@ -654,20 +644,30 @@ function setupHTML() {
       <select data-set="setupregion">${regionIdsData().map(r => opt(r.id, `${r.name} — ${r.states}`, st.region)).join('')}</select>
       <p class="sub">${esc((REGION_DATA[st.region] || {}).culture || '')}</p>
       <p class="sub">${st.seat === 'promoter' ? 'Rival' : 'You start with'}: <b>${esc(((REGION_DATA[st.region] || {}).rival || {}).name || '')}</b>, run by ${esc(((REGION_DATA[st.region] || {}).rival || {}).owner || '')}.</p>
+      ${bonus}
       <button class="big hot" data-act="begin">BEGIN — ENTER</button></div></div></div>`;
 }
 function regionIdsData() { return ((window.HISTORY && HISTORY.regions) || []); }
 
 // ================================================================ canvases inside the DOM
+/** Full-body figures on the profile, manager and creator screens; called ten times a second so they move. */
+function drawLiveCanvases() {
+  const t = performance.now() / 1000, show = ['stand', 'taunt', 'stand', 'cheer'];
+  const body = (c, L, poses) => { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#2a2050'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#3a2f6c'; g.fillRect(0, c.height - 16, c.width, 16); if (PIX.ready(L)) PIX.drawSprite(g, L, poses[Math.floor(t / 2.4) % poses.length], c.width / 2, c.height - 8, { facing: c.dataset.flip ? -1 : 1, t }); else PIX.load([L]); };
+  document.querySelectorAll('canvas[data-body]').forEach(c => { const w = S && S.wrestlers[c.dataset.body]; if (w) body(c, w.look, show); });
+  document.querySelectorAll('canvas[data-mgr]').forEach(c => { if (S && S.mgr) body(c, S.mgr.look, ['stand', 'point', 'stand', 'cheer']); });
+  const cp = document.getElementById('cpreview'); if (cp && UI.setup) body(cp, UI.setup.create.look, show);
+}
+function tplLook(id) { return Object.assign({}, PIX.TEMPLATES.find(t => t.id === id).look, { tpl: id }); }
 function drawUICanvases() {
   if (!(window.PIX && PIX.portrait)) return;
   const prep = (c, bg) => { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, c.width, c.height); if (bg) { g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height); } return g; };
-  document.querySelectorAll('canvas[data-look]').forEach(c => { const w = S && S.wrestlers[c.dataset.look]; if (!w) return; const g = prep(c, '#1a1030'); const sz = c.width >= 48 ? 48 : c.width >= 32 ? 32 : 24; g.drawImage(PIX.portrait(w.look, c.dataset.mood || (w.morale < 35 ? 'angry' : w.momentum > 10 ? 'smug' : 'neutral'), sz), 0, 0, c.width, c.height); });
-  document.querySelectorAll('canvas[data-mlook]').forEach(c => { const m = S && S.managers[c.dataset.mlook]; if (!m || !m.look) return; const g = prep(c, '#1a1030'); g.drawImage(PIX.portrait(m.look, 'smug', 24), 0, 0, c.width, c.height); });
-  document.querySelectorAll('canvas[data-body]').forEach(c => { const w = S && S.wrestlers[c.dataset.body]; if (!w) return; const g = prep(c, '#20183a'); PIX.drawSprite(g, w.look, 'taunt', Math.round(c.width / 2), c.height - 6, { facing: 1, frame: 0, lookId: w.id }); });
-  document.querySelectorAll('canvas[data-mgr]').forEach(c => { if (!S || !S.mgr) return; const g = prep(c, '#20183a'); PIX.drawSprite(g, S.mgr.look, 'point', Math.round(c.width / 2), c.height - 6, { facing: 1, frame: 0, lookId: 'me-mgr' }); });
+  const face = (c, L) => { const g = prep(c, '#2a2050'); g.drawImage(PIX.portrait(L, 'neutral', c.width), 0, 0, c.width, c.height); };
+  document.querySelectorAll('canvas[data-look]').forEach(c => { const w = S && S.wrestlers[c.dataset.look]; if (w) face(c, w.look); });
+  document.querySelectorAll('canvas[data-mlook]').forEach(c => { const m = S && S.managers[c.dataset.mlook]; if (m && m.look) face(c, m.look); });
+  document.querySelectorAll('canvas[data-tpl]').forEach(c => { const L = UI.setup.create.look; face(c, L.tpl === c.dataset.tpl ? L : Object.assign({}, tplLook(c.dataset.tpl), { skin: L.skin, gearColor: L.gearColor, gearColor2: L.gearColor2, boots: L.boots })); });
+  drawLiveCanvases();
   document.querySelectorAll('canvas[data-belt]').forEach(c => { const b = S.belts.find(x => x.id === c.dataset.belt); const g = prep(c); if (PIX.belt && b) PIX.belt(g, 3, 2, +(c.dataset.style || 0), b.color); });
-  const cp = document.getElementById('cpreview'); if (cp && UI.setup) { const g = prep(cp, '#1a1030'); PIX.drawSprite(g, UI.setup.create.look, 'taunt', 30, 74, { facing: 1, frame: 0 }); }
   const mc = document.getElementById('mapc'); if (mc && PIX.map && S) drawMap(mc, UI.mapSel);
   const sm = document.getElementById('setupmap'); if (sm && PIX.map) drawSetupMap(sm);
   const cc = document.getElementById('chartc'); if (cc) drawChart(cc);

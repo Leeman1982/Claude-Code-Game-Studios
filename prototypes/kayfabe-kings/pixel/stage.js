@@ -883,7 +883,7 @@ function plate(g, x, d, side) {
   RX('#f8d838', 1, PH - 2, PW - 12, 1);
   RX(OL, 2, 3, 36, 36); RX('#f8d838', 3, 4, 34, 32 - 0); RX(OL, 4, 5, 32, 30);
   hudPortrait(g, d, dir > 0 ? x + 4 : x + PW - 4 - 32, y + 4, hp);
-  var nm = String(d.name || '???').toUpperCase(), sc = 2; while (textWidth(nm, sc) > 118 && sc > 1) sc--; while (textWidth(nm, sc, sc === 1) > 118 && nm.length > 3) nm = nm.slice(0, -2) + '.';
+  var nm = String(d.name || '???').toUpperCase(), sc = 1; while (textWidth(nm, sc, sc === 1) > 118 && nm.length > 3) nm = nm.slice(0, -2) + '.';
   text(g, nm, dir > 0 ? x + 44 : x + PW - 44, y + (sc === 2 ? 5 : 8), { color: '#ffffff', shadow: OL, scale: sc, bold: sc === 1, align: dir > 0 ? 'left' : 'right' });
   lifeBar(g, dir > 0 ? x + 44 : x + PW - 44 - 4, y + 21, hp, dir, true);
   if (d.bleed >= 1) for (var k = 0; k < Math.min(3, d.bleed | 0); k++) drop(g, dir > 0 ? x + 150 + 0 - k * 0 + k * 5 - 30 : x + 20 - k * 5, y + 23, '#e02a3a');
@@ -1166,7 +1166,9 @@ function bigTextCanvas(str, s, fill, fill2, outline, shadow) {
   g.drawImage(tint(mk2.c, fill, fill2, pad + s + 4 * s), 0, 0);
   return m.c;
 }
+PIX.bigText = bigTextCanvas;
 var posterCache = {};
+PIX.clearPosters = function () { posterCache = {}; };
 PIX.poster = function (g, w, h, card) {
   card = card || {}; var ms = card.matches || [];
   var key = [w, h, card.promo, card.venue, card.town, card.date, ms.map(function (m) { return (m.a && m.a.name) + '/' + (m.b && m.b.name) + '/' + (m.title || ''); }).join(';')].join('|');
@@ -1195,7 +1197,7 @@ PIX.poster = function (g, w, h, card) {
       [[main.a, w * 0.25, '#2a50c8'], [main.b, w * 0.75, '#c83a1a']].forEach(function (s2, k) {
         var fx = rd(s2[1] - size / 2 - 2), fy = py2; R(p, ink, fx, fy, size + 4, size + 4); R(p, s2[2], fx + 1, fy + 1, size + 2, size + 2); dg(p, '#ffffff', fx + 1, fy + 1, size + 2, size + 2, 3); R(p, ink, fx + 2, fy + 2, size, size); R(p, s2[2], fx + 2, fy + 2, size, size); dg(p, lit(s2[2], 0.45), fx + 2, fy + 2, size, size, 5);
         var drawn = false;
-        if (typeof PIX.portrait === 'function' && s2[0] && s2[0].look) { try { var pc = PIX.portrait(s2[0].look, k ? 'angry' : 'neutral', size); if (pc) { p.drawImage(pc, fx + 2, fy + 2); drawn = true; } } catch (e) { /* fallback */ } }
+        if (typeof PIX.portrait === 'function' && s2[0] && s2[0].look) { try { var pc = PIX.portrait(s2[0].look, 'neutral', size); if (pc) { p.save(); if (k) { p.translate(2 * (fx + 2) + size, 0); p.scale(-1, 1); } p.drawImage(pc, fx + 2, fy + 2); p.restore(); drawn = true; } } catch (e) { /* fallback */ } }
         if (!drawn) { p.save(); p.beginPath(); p.rect(fx + 2, fy + 2, size, size); p.clip(); disc(p, ink, fx + 2 + (size >> 1), fy + 2 + (size >> 1) - 3, size >> 2, (size * 0.3) | 0); disc(p, ink, fx + 2 + (size >> 1), fy + 2 + size + 4, (size * 0.42) | 0, (size * 0.32) | 0); p.restore(); }
         text(p, fit(String((s2[0] && s2[0].name) || '???').toUpperCase(), (w >> 1) - 6), rd(s2[1]), fy + size + 7, { color: ink, align: 'center' });
       });
@@ -1293,6 +1295,7 @@ function mapBase(w, h, regions, key) {
   R(g, OL, 0, 0, w, 2); R(g, OL, 0, h - 2, w, 2); R(g, OL, 0, 0, 2, h); R(g, OL, w - 2, 0, 2, h); R(g, '#5a7ad0', 2, 2, w - 4, 1); R(g, '#5a7ad0', 2, 2, 1, h - 4); R(g, '#243a8a', 2, h - 3, w - 4, 1); R(g, '#243a8a', w - 3, 2, 1, h - 4);
   mapCache[key] = { c: m.c, pr: pr }; return mapCache[key];
 }
+var MAPNAME = { pacnw: 'NORTHWEST', midwest: 'MIDWEST', central: 'CENTRAL', northeast: 'NORTHEAST', midatlantic: 'CAROLINAS', memphis: 'MEMPHIS' };
 PIX.map = function (g, x, y, w, h, regions, highlight) {
   regions = regions || []; x = rd(x); y = rd(y); w = rd(w); h = rd(h);
   var key = w + 'x' + h + ':' + regions.map(function (r) { return r.id + r.ownerColor + r.x + r.y; }).join(','), base = mapBase(w, h, regions, key);
@@ -1303,8 +1306,11 @@ PIX.map = function (g, x, y, w, h, regions, highlight) {
     var q = base.pr(r.x, r.y), px_ = x + rd(q[0]), py = y + rd(q[1]), c = r.ownerColor || '#aaaaaa', isH = hid && r.id === hid;
     if (isH) { ring(g, OL, px_, py, 11, 9, 3); ring(g, '#ffe860', px_, py, 10, 8, 1); for (var a = 0; a < 12; a++) { var an = a * Math.PI / 6 + 0.26; P(g, '#ffffff', px_ + rd(Math.cos(an) * 12), py + rd(Math.sin(an) * 10)); } }
     R(g, OL, px_ - 3, py - 4, 7, 9); R(g, OL, px_ - 4, py - 3, 9, 7); R(g, c, px_ - 3, py - 3, 7, 7); R(g, c, px_ - 2, py - 4, 5, 9); R(g, lit(c, 0.55), px_ - 3, py - 3, 3, 1); R(g, lit(c, 0.4), px_ - 3, py - 2, 1, 3); R(g, sh(c, 0.6), px_ + 1, py + 2, 3, 2); P(g, OL, px_, py);
-    if (!labels) return;
-    var nm = fit(String(r.name || r.id || '').toUpperCase(), 78), tw = textWidth(nm), opts = [[px_ - (tw >> 1), py + 6], [px_ - (tw >> 1), py - 14], [px_ + 7, py - 3], [px_ - tw - 7, py - 3], [px_ - (tw >> 1), py + 15], [px_ - (tw >> 1), py - 23]], pos = opts[0];
+    placed.push([px_ - 4, py - 4, 9]);
+  });
+  if (labels) regions.forEach(function (r) {
+    var q = base.pr(r.x, r.y), px_ = x + rd(q[0]), py = y + rd(q[1]), isH = hid && r.id === hid;
+    var nm = fit(MAPNAME[r.id] || String(r.name || r.id || '').toUpperCase(), 78), tw = textWidth(nm), opts = [[px_ - (tw >> 1), py + 6], [px_ - (tw >> 1), py - 14], [px_ + 7, py - 3], [px_ - tw - 7, py - 3], [px_ - (tw >> 1), py + 15], [px_ - (tw >> 1), py - 23], [px_ + 7, py + 6], [px_ - tw - 7, py + 6], [px_ + 7, py - 12], [px_ - tw - 7, py - 12]], pos = opts[0];
     for (var oi = 0; oi < opts.length; oi++) { var o2 = opts[oi], ok = o2[0] >= x + 2 && o2[0] + tw <= x + w - 2 && o2[1] >= y + 2 && o2[1] + 8 <= y + h - 2; for (var pi = 0; ok && pi < placed.length; pi++) { var pl = placed[pi]; if (o2[0] < pl[0] + pl[2] + 1 && o2[0] + tw + 1 > pl[0] && o2[1] < pl[1] + 9 && o2[1] + 9 > pl[1]) ok = false; } if (ok) { pos = o2; break; } }
     placed.push([pos[0], pos[1], tw]); text(g, nm, pos[0], pos[1], { color: isH ? '#ffe860' : '#ffffff', shadow: null, outline: OL });
   });

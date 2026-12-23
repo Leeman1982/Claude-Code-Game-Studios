@@ -1,0 +1,12 @@
+{"t01":{"name":"Beach muscle","body":"muscle","hair":"mullet","hairColor":"#d0b040","beard":"none","gear":"trunks","boots":"#f0f0f0","kneepads":"#f0f0f0","wristtape":"#f0f0f0","acc":"none"},
+"t02":{"name":"Lean technician","body":"lean","hair":"short","hairColor":"#5a3a1a","beard":"none","gear":"tights","boots":"#202020","kneepads":null,"wristtape":"#f0f0f0","acc":"none"},
+"t03":{"name":"Bald bruiser","body":"heavy","hair":"bald","hairColor":"#3a2410","beard":"full","gear":"singlet","boots":"#202020","kneepads":null,"wristtape":null,"acc":"none","chesthair":true},
+"t04":{"name":"Backwoods giant","body":"giant","hair":"long","hairColor":"#5a3a1a","beard":"full","gear":"overalls","boots":"#704020","kneepads":null,"wristtape":null,"acc":"none"},
+"t05":{"name":"Flat-top brawler","body":"stocky","hair":"flattop","hairColor":"#3a2410","beard":"stubble","gear":"trunks","boots":"#202020","kneepads":"#33333c","wristtape":"#f0f0f0","acc":"none"},
+"t06":{"name":"Mohawk powerhouse","body":"roided","hair":"mohawk","hairColor":"#d0b040","beard":"goatee","gear":"tights","pattern":"flames","boots":"#202020","kneepads":null,"wristtape":"#f0f0f0","acc":"none"},
+"t07":{"name":"Masked flyer","body":"wiry","hair":"bald","hairColor":"#3a2410","beard":"none","mask":{"color":"#2050d0","color2":"#f0c020","style":"full"},"gear":"tights","pattern":"lightning","boots":"#f0f0f0","kneepads":null,"wristtape":null,"acc":"none"},
+"t08":{"name":"Ponytail grappler (woman)","body":"female","hair":"ponytail","hairColor":"#5a3a1a","beard":"none","gear":"leotard","boots":"#f0f0f0","kneepads":"#f0f0f0","wristtape":null,"acc":"headband"},
+"t09":{"name":"Big belly","body":"fat","hair":"curly","hairColor":"#5a3a1a","beard":"moustache","gear":"singlet","boots":"#202020","kneepads":null,"wristtape":null,"acc":"none"},
+"t10":{"name":"Afro soul man","body":"lean","hair":"afro","hairColor":"#30241c","beard":"moustache","gear":"tights","boots":"#f0f0f0","kneepads":null,"wristtape":null,"acc":"none"},
+"t11":{"name":"Pompadour pretty boy","body":"muscle","hair":"pompadour","hairColor":"#30241c","beard":"none","gear":"tights","pattern":"stars","boots":"#f0f0f0","kneepads":null,"wristtape":null,"acc":"none"},
+"t12":{"name":"Curly powerhouse (woman)","body":"female","hair":"curly","hairColor":"#a03010","beard":"none","gear":"leotard","pattern":"lightning","boots":"#202020","kneepads":null,"wristtape":"#f0f0f0","acc":"none"}}

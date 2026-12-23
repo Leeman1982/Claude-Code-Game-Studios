@@ -1,7 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 // Question: Is booking a card and watching it play out deep enough for a full season?
-// The match viewer v2: plays a simulated match beat by beat as 16-bit pixel art in a 320×180
-// buffer (PIX stage + PIX sprites + PIX two-person animations), then blits it ×4.
+// The match viewer v3: plays a simulated match beat by beat in a 427×240 buffer shown at ×3.
+// Every move is a two-man clip (PIX.clipAt) drawn from the wrestlers' own sprite sheets.
 'use strict';
 
 const PXW = 427, PXH = 240, PXS = 3; // native arcade-height buffer, blitted ×3
@@ -9,6 +9,12 @@ const PXC = document.createElement('canvas'); PXC.width = PXW; PXC.height = PXH;
 const px = PXC.getContext('2d'); px.imageSmoothingEnabled = false;
 function blitPixels() { ctx.imageSmoothingEnabled = false; ctx.drawImage(PXC, 0, 0, PXW, PXH, 0, 0, PXW * PXS, PXH * PXS); }
 const hasPIX = () => !!(window.PIX && PIX.sprite && PIX.stage);
+const lvlOf = p => /^down$|pinned/.test(p) ? 'down' : p === 'downfront' || p === 'cover' ? 'front' : p === 'sit' ? 'sit' : /kneel|kneeb|bladed/.test(p) ? 'kneel' : 'up';
+const frameLvl = f => /^(down|bump|flat|pinned|roll1)/.test(f) ? 'down' : /^front/.test(f) ? 'front' : /^sit/.test(f) ? 'sit' : 'up';
+// drawings that carry a man from one position to another between moves
+const CHANGE = { 'down>up': ['sit1', 'kneel1', 'crouch'], 'front>up': ['getA', 'kneel1', 'crouch'], 'sit>up': ['kneel1', 'crouch'], 'kneel>up': ['crouch'], 'up>down': ['hitHi2', 'fall1', 'fall2', 'fall3', 'bump'], 'kneel>down': ['fall2', 'bump'], 'sit>down': ['bump'], 'front>down': ['downhurt'],
+  'up>front': ['bentL', 'kneeb', 'getA'], 'kneel>front': ['getA'], 'down>front': ['downhurt'], 'sit>front': ['kneeb', 'getA'], 'up>sit': ['hitHi2', 'fall1', 'fall2', 'bump'], 'kneel>sit': ['kneeb'], 'down>sit': ['downhurt'], 'front>sit': ['getA', 'kneeb'] };
+const AERIAL = /^(top|moonsault|missile|divingheadbutt)/, EDGE = /^(postslam|railthrow|cageram|cornerwhip|cornersplash|tenpunch)$/;
 
 const VIEW = { q: null, i: 0, beat: -1, bt: 0, phaseT: 0, done: false, show: null, onEnd: null, fast: false, figs: {}, ref: null, impacts: [], dusts: [], blood: [],
   text: '', count: 0, flash: 0, shake: 0, excite: 0.3, intro: 0, over: 0, ring: null, mgrs: [] };
@@ -31,20 +37,22 @@ function startMatchView() {
   VIEW.ring = ringGeo();
   const T = VIEW.ring.toScreen;
   VIEW.figs = {};
-  const put = (id, u, v, facing, apron) => { const p = T(u, v); VIEW.figs[id] = { id, x: p.x, y: p.y, pose: 'stand', frame: 0, facing, apron: !!apron, bleed: 0, rot: 0, prop: null }; };
+  const put = (id, u, v, facing, apron) => { const p = T(u, v); VIEW.figs[id] = { id, x: p.x, y: p.y, pose: 'stand', frame: null, lift: 0, facing, apron: !!apron, bleed: 0, poseT: 0 }; };
   it.m.a.forEach((id, k) => put(id, k ? -0.06 : 0.33, k ? 0.06 : 0.56, 1, k > 0));
   it.m.b.forEach((id, k) => put(id, k ? 1.06 : 0.67, k ? 0.92 : 0.5, -1, k > 0));
   VIEW.legal = { a: it.m.a[0], b: it.m.b[0] };
-  const rp = T(0.5, 0.28); VIEW.ref = { x: rp.x, y: rp.y, pose: 'stand', frame: 0, facing: 1 };
+  const rp = T(0.5, 0.28); VIEW.ref = { x: rp.x, y: rp.y, pose: 'stand', facing: 1, poseT: 0 };
   VIEW.mgrs = [];
   it.m.a.concat(it.m.b).forEach(id => { const w = S.wrestlers[id]; const m = w && w.manager && (w.manager === 'me' ? (S.mgr && { look: S.mgr.look, name: S.mgr.name }) : S.managers[w.manager]); if (m && m.look) VIEW.mgrs.push({ look: m.look, side: it.m.a.includes(id) ? 'a' : 'b', name: m.name }); });
-  VIEW.title = it.label || '';
+  // load both corners' sheets before the bell
+  VIEW.loading = true; const my = it;
+  PIX.load(it.m.a.concat(it.m.b).map(id => S.wrestlers[id] && S.wrestlers[id].look).concat(VIEW.mgrs.map(m => m.look), [PIX.REF_LOOK])).then(() => { if (VIEW.q && VIEW.q[VIEW.i] === my) VIEW.loading = false; });
+  VIEW.stop = 0; VIEW.title = it.label || '';
   VIEW.intro = 2.4;
   VIEW.minutes = it.res.minutes || 10;
   SFX.play('bell', { times: 1 });
 }
 const speed = () => tune.matchViewSpeed * (VIEW.fast ? 3 : 1);
-function animInfo(fam) { return (window.PIX && PIX.ANIMS && PIX.ANIMS[fam]) || { dur: 1.1, hitAt: 0.5, end: { a: 'stand', d: 'hurt' } }; }
 function clampToRing(f) {
   const T = VIEW.ring.toScreen;
   const top = T(0.5, 0.06).y, bot = T(0.5, 0.94).y;
@@ -62,7 +70,13 @@ function viewerUpdate(dt) {
   VIEW.dusts.forEach(p => p.t += dt); VIEW.dusts = VIEW.dusts.filter(p => p.t < 0.6);
   if (VIEW.shake > 0) VIEW.shake = Math.max(0, VIEW.shake - dt * 5);
   if (VIEW.flash > 0) VIEW.flash = Math.max(0, VIEW.flash - dt * 3);
-  Object.values(VIEW.figs).forEach(f => { f.idleT = (f.idleT || 0) + dt; if (f.pose === 'stand' || f.pose === 'walk') f.frame = Math.floor(f.idleT * (f.pose === 'walk' ? 8 : 2)) % (f.pose === 'walk' ? 4 : 2); });
+  // the camera tilts up when a lift or a dive would go behind the score panel
+  let top = 99; if (VIEW.phase === 'anim') for (const f of Object.values(VIEW.figs)) if (f.frame && S.wrestlers[f.id]) top = Math.min(top, f.y - (f.lift || 0) - PIX.frameTop(S.wrestlers[f.id].look, f.frame));
+  const pan = top < 24 ? clamp(42 - top, 0, 42) : 0; VIEW.pan = (VIEW.pan || 0) + (pan - (VIEW.pan || 0)) * Math.min(1, dt * 7); if (!pan && VIEW.pan < 0.5) VIEW.pan = 0;
+  if (VIEW.stop > 0) { VIEW.stop -= dt; return; }   // the hit freezes both men for a moment
+  Object.values(VIEW.figs).forEach(f => { f.poseT = (f.poseT || 0) + dt; });
+  stepRef(dt);
+  if (VIEW.loading) return;
   if (VIEW.intro > 0) { VIEW.intro -= dt; return; }
   if (VIEW.done) { VIEW.over += dt; return; }
   const beats = it.res.beats;
@@ -74,113 +88,138 @@ function viewerUpdate(dt) {
   else if (VIEW.phase === 'hold') { if (VIEW.bt >= VIEW.holdFor) VIEW.phase = 'next'; }
   VIEW.excite += ((b.crowd || 0.3) * 0.75 - VIEW.excite) * Math.min(1, dt * 2);
 }
+function setPose(f, pose) { if (f.pose !== pose || f.frame) f.poseT = 0; f.pose = pose; f.frame = null; f.lift = 0; }
+/** The referee circles behind the action, drops to count, and stays down after a bump. */
+function stepRef(dt) {
+  const R = VIEW.ref; R.poseT = (R.poseT || 0) + dt;
+  if (VIEW.refDown) { R.pose = 'ref_down'; return; }
+  if (R.goal) { const dx = R.goal.x - R.x, dy = R.goal.y - R.y, d = Math.hypot(dx, dy), v = R.goal.fast ? 190 : 70; if (d > 3) { const k = Math.min(1, v * dt / d); R.x += dx * k; R.y += dy * k; if (Math.abs(dx) > 2) R.facing = Math.sign(dx); R.pose = R.goal.fast ? 'run' : 'walk'; return; } R.facing = R.goal.facing || R.facing; R.pose = R.goal.pose || 'stand'; if (R.goal.keep) return; R.goal = null; return; }
+  if (['walk', 'run'].includes(R.pose)) R.pose = 'stand';
+  const L = [VIEW.figs[VIEW.legal.a], VIEW.figs[VIEW.legal.b]]; if (!L[0] || !L[1] || VIEW.done || R.pose !== 'stand') return;
+  const mx = (L[0].x + L[1].x) / 2, T = VIEW.ring.toScreen, side = mx > PXW / 2 ? -1 : 1, x = clamp(mx + side * 92, T(0.12, 0.2).x, T(0.88, 0.2).x), y = T(0.5, 0.16).y;
+  if (Math.hypot(x - R.x, y - R.y) > 46) R.goal = { x, y, facing: -side };
+}
 function nextBeat(it) {
   VIEW.beat++;
   const b = it.res.beats[VIEW.beat];
   if (!b) { VIEW.done = true; VIEW.over = 0; SFX.crowd(0.25); return; }
   VIEW.text = b.text || ''; VIEW.textAt = state.t; VIEW.count = 0; VIEW.bt = 0;
-  const att = VIEW.figs[b.att], def = VIEW.figs[b.def];
+  const T = VIEW.ring.toScreen;
   // a run-in or save: the man comes from outside
-  if (!att) { VIEW.figs[b.att] = { id: b.att, x: VIEW.ring.toScreen(0.03, 0.9).x, y: VIEW.ring.toScreen(0.03, 0.9).y, pose: 'run', frame: 0, facing: 1, bleed: 0 }; }
+  if (!VIEW.figs[b.att]) { const p = T(0.03, 0.9); VIEW.figs[b.att] = { id: b.att, x: p.x, y: p.y, pose: 'run', frame: null, lift: 0, facing: 1, bleed: 0, poseT: 0 }; }
   const A = VIEW.figs[b.att], D = VIEW.figs[b.def] || A;
+  if (S.wrestlers[b.att]) PIX.load([S.wrestlers[b.att].look]);
   const side = it.m.a.includes(b.att) ? 'a' : 'b';
   // the attacker becomes the legal man; the old one goes to the apron
   if (it.m.a.includes(b.att) || it.m.b.includes(b.att)) {
     if (VIEW.legal[side] !== b.att && b.phase !== 'angle') {
       const old = VIEW.figs[VIEW.legal[side]];
-      if (old) { const p = VIEW.ring.toScreen(side === 'a' ? -0.06 : 1.06, side === 'a' ? 0.06 : 0.92); old.x = p.x; old.y = p.y; old.apron = true; old.pose = 'stand'; }
+      if (old) { const p = T(side === 'a' ? -0.06 : 1.06, side === 'a' ? 0.06 : 0.92); old.x = p.x; old.y = p.y; old.apron = true; old.facing = side === 'a' ? 1 : -1; setPose(old, 'stand'); }
       VIEW.legal[side] = b.att; A.apron = false;
-      const p = VIEW.ring.toScreen(side === 'a' ? 0.12 : 0.88, side === 'a' ? 0.2 : 0.8); A.x = p.x; A.y = p.y;
+      const p = T(side === 'a' ? 0.12 : 0.88, side === 'a' ? 0.2 : 0.8); A.x = p.x; A.y = p.y; setPose(A, 'stand');
     }
   }
-  if (D && D.apron && b.def !== b.att) { D.apron = false; const p = VIEW.ring.toScreen(side === 'a' ? 0.8 : 0.2, 0.5); D.x = p.x; D.y = p.y; }
+  if (D && D.apron && b.def !== b.att) { D.apron = false; const p = T(side === 'a' ? 0.8 : 0.2, 0.5); D.x = p.x; D.y = p.y; }
   A.bleed = (b.bleed && b.bleed[b.att]) || A.bleed || 0;
   if (D) D.bleed = (b.bleed && b.bleed[b.def]) || D.bleed || 0;
-  // a downed man gets up for standing offence
-  if (b.def !== b.att && D && (D.pose === 'down' || D.pose === 'downfront' || D.pose === 'pinned' || D.pose === 'sit') && !/drop|stomp|cover|splash|legdrop|elbow|knee|top|moonsault|headbutt|choke|camel|crab|figure|chin|surf|scorp/.test(b.anim)) D.pose = 'kneel';
-  if (b.anim === 'tag' || b.result === 'tag') { A.pose = 'tag'; VIEW.phase = 'hold'; VIEW.holdFor = 0.9; SFX.play('pop'); VIEW.flash = 1; return; }
-  if (b.att === b.def) { A.pose = b.anim === 'refbump' ? 'stagger' : 'taunt'; VIEW.phase = 'anim'; VIEW.animStart = null; prepAnim(b, it); return; }
-  // walk into range
-  A.facing = D.x >= A.x ? 1 : -1; D.facing = -A.facing;
-  const reach = (window.PIX && PIX.REACH) || 22;
-  VIEW.goal = { x: D.x - A.facing * reach, y: D.y };
-  clampToRing(VIEW.goal);
-  const dist = Math.hypot(VIEW.goal.x - A.x, VIEW.goal.y - A.y);
-  VIEW.approachDur = Math.min(0.7, dist / 90);
-  VIEW.from = { x: A.x, y: A.y };
-  VIEW.phase = dist > 3 ? 'approach' : 'anim';
-  if (VIEW.phase === 'anim') prepAnim(b, it);
+  if (b.anim === 'tag' || b.result === 'tag') { setPose(A, 'tag'); VIEW.phase = 'hold'; VIEW.holdFor = 0.9; SFX.play('pop'); VIEW.flash = 1; return; }
+  VIEW.hitN = 0; VIEW.info = PIX.clip(b.anim);
+  if (A === D) { VIEW.solo = true; VIEW.phase = 'anim'; setPose(A, b.anim === 'refbump' ? 'stagger' : 'taunt'); return; }
+  VIEW.solo = false; stage2(b, A, D);
+}
+/** Works out where both men must be for the move, and how each gets there. */
+function stage2(b, A, D) {
+  const c = VIEW.info, T = VIEW.ring.toScreen, a0 = c.a[0], d0 = c.d[0], need = frameLvl(d0[1]), from = lvlOf(D.pose), aFrom = lvlOf(A.pose), y0 = T(0.5, 0).y, y1 = T(0.5, 1).y;
+  let fc = D.x >= A.x ? 1 : -1;
+  if (need !== 'up' && from !== 'up' && from !== 'kneel') fc = d0[4] ? D.facing : -D.facing;     // a man on the mat decides which side you come from
+  const span = PIX.clipSpan(b.anim); let y = clamp(D.y, y0 + (y1 - y0) * 0.24, y0 + (y1 - y0) * 0.86);
+  if (/^cage(climb|escape)/.test(b.anim)) y = y0 + 6;
+  const v = (y - y0) / (y1 - y0), L = T(0.03, v).x + 14, R = T(0.97, v).x - 14;
+  let base = D.x - fc * d0[2];                            // attacker's origin so that D does not have to move
+  if (AERIAL.test(b.anim)) { base = clamp(D.x, L + 70, R - 40) - fc * d0[2]; if (fc < 0) base = clamp(D.x, L + 40, R - 70) - fc * d0[2]; }
+  else {
+    if (EDGE.test(b.anim)) base = fc > 0 ? R - 8 - span.hi : L + 8 + span.hi;
+    const lo = Math.min(base + fc * span.lo, base + fc * span.hi), hi = Math.max(base + fc * span.lo, base + fc * span.hi);
+    if (hi - lo < R - L) { if (lo < L) base += L - lo; else if (hi > R) base -= hi - R; }
+  }
+  VIEW.base = { x: base, y, fc }; VIEW.corner = null;
+  let ax = base + fc * a0[2], ay = y;
+  if (AERIAL.test(b.anim)) { const p = T(fc > 0 ? 0.045 : 0.955, 0.10); VIEW.corner = p; ax = p.x; ay = p.y; }
+  const dx = base + fc * d0[2];
+  const chg = (f, a, z) => a === z ? [] : CHANGE[a + '>' + z] || [];
+  const plan = (f, x, yy, seq, face) => { const dist = Math.hypot(x - f.x, yy - f.y); return { x0: f.x, y0: f.y, x, y: yy, seq, st: seq.length * 0.085, wt: dist < 3 ? 0 : Math.min(1.15, dist / (dist > 90 ? 185 : 115)), run: dist > 90, face, dist }; };
+  VIEW.pa = plan(A, ax, ay, chg(A, aFrom, 'up'), a0[4] ? -fc : fc);
+  VIEW.pd = plan(D, dx, y, chg(D, from, need), d0[4] ? fc : -fc);
+  if (need !== 'up') VIEW.pd.slide = true; else if (VIEW.pd.dist > 3) VIEW.pd.wt = Math.max(VIEW.pd.wt, Math.min(0.5, VIEW.pd.dist / 80));
+  VIEW.approachDur = Math.max(VIEW.pa.st + VIEW.pa.wt, VIEW.pd.st + VIEW.pd.wt);
+  VIEW.pdNeed = need; VIEW.phase = VIEW.approachDur > 0.02 ? 'approach' : 'anim';
 }
 function stepApproach(b) {
-  const A = VIEW.figs[b.att];
-  const k = Math.min(1, VIEW.bt / Math.max(0.05, VIEW.approachDur));
-  A.x = lerp(VIEW.from.x, VIEW.goal.x, k); A.y = lerp(VIEW.from.y, VIEW.goal.y, k); A.pose = 'walk';
-  if (k >= 1) { VIEW.phase = 'anim'; VIEW.bt = 0; prepAnim(b); }
-}
-function prepAnim(b) {
-  const A = VIEW.figs[b.att], D = VIEW.figs[b.def];
-  const reach = (window.PIX && PIX.REACH) || 22;
-  VIEW.base = { x: A.x, y: A.y, facing: A.facing || 1, dx: D && D !== A ? D.x : A.x + A.facing * reach, dy: D ? D.y : A.y };
-  VIEW.info = animInfo(b.anim);
-  VIEW.hitDone = false; VIEW.bt = 0;
-  if (b.result === 'blade') { SFX.play('punch'); }
+  const A = VIEW.figs[b.att], D = VIEW.figs[b.def], t = VIEW.bt;
+  const go = (f, p, rest) => {
+    if (t < p.st) { const i = Math.min(p.seq.length - 1, Math.floor(t / 0.085)); f.frame = p.seq[i]; f.lift = 0; return; }
+    const k = p.wt ? clamp((t - p.st) / p.wt, 0, 1) : 1; f.x = lerp(p.x0, p.x, k); f.y = lerp(p.y0, p.y, k);
+    if (k < 1 && !p.slide) { if (f.pose !== (p.run ? 'run' : 'walk') || f.frame) setPose(f, p.run ? 'run' : 'walk'); if (Math.abs(p.x - p.x0) > 4) f.facing = Math.sign(p.x - p.x0); }
+    else { f.facing = p.face; if (f.pose !== rest || f.frame) setPose(f, rest); }
+  };
+  go(A, VIEW.pa, 'stand'); go(D, VIEW.pd, VIEW.pdNeed === 'down' ? 'down' : VIEW.pdNeed === 'front' ? 'downfront' : VIEW.pdNeed === 'sit' ? 'sit' : lvlOf(D.pose) === 'up' && /hurt|stagger/.test(D.pose) && !VIEW.pd.wt ? D.pose : 'stand');
+  if (t >= VIEW.approachDur) { A.x = VIEW.pa.x; A.y = VIEW.pa.y; D.x = VIEW.pd.x; D.y = VIEW.pd.y; VIEW.phase = 'anim'; VIEW.bt = 0; }
 }
 function stepAnim(b, it) {
-  const A = VIEW.figs[b.att], D = VIEW.figs[b.def];
-  const info = VIEW.info || animInfo(b.anim);
-  const isCover = b.anim === 'cover' || b.result === 'pin' && b.anim === 'cover';
-  const dur = isCover ? (b.result === 'pin' ? 2.2 : 1.9) : (info.dur || 1.1);
-  const t = Math.min(1, VIEW.bt / dur);
-  const fam = b.anim;
-  const reach = (window.PIX && PIX.REACH) || 22;
-  if (window.PIX && PIX.anim && A !== D && D) {
-    const f = PIX.anim(fam, isCover ? Math.min(t * 1.6, 1) : t) || {};
-    const B = VIEW.base, fc = B.facing;
-    // PIX.anim: x offsets along the attack direction, face is ±1 relative to it, rot is in the body's own frame
-    if (f.a) { A.x = B.x + fc * (f.a.x || 0); A.y = B.y + (f.a.y || 0); A.pose = f.a.pose || 'stand'; A.frame = f.a.frame || 0; A.rot = f.a.rot || 0; A.facing = fc * (f.a.face != null ? f.a.face : (f.a.flip ? -1 : 1)); A.prop = f.a.prop || propFor(b); }
-    if (f.d) { D.x = B.x + fc * (reach + (f.d.x || 0)); D.y = B.y + (f.d.y || 0); D.pose = f.d.pose || 'hurt'; D.frame = f.d.frame || 0; D.rot = f.d.rot || 0; D.facing = fc * (f.d.face != null ? f.d.face : (f.d.flip ? 1 : -1)); if (f.d.blood != null) D.bleed = Math.max(D.bleed || 0, f.d.blood); }
-    if (f.hit && !VIEW.hitDone) impact(b, f, D, A);
-  } else {
-    // no animation table: a simple lunge
-    A.pose = t < 0.4 ? 'walk' : (b.pose || 'punch'); if (D && D !== A) D.pose = t > 0.5 ? 'hurt' : 'stand';
-    if (t > 0.5 && !VIEW.hitDone && D !== A) impact(b, { sfx: 'punch' }, D, A);
+  const A = VIEW.figs[b.att], D = VIEW.figs[b.def] || A, info = VIEW.info, R = VIEW.ref;
+  const isCover = b.anim === 'cover', rolls = /^(rollup|schoolboy|sunsetflip)$/.test(b.anim);
+  const dur = isCover ? (b.result === 'pin' ? 2.4 : 2.0) : info.dur, t = Math.min(1, VIEW.bt / dur);
+  if (!VIEW.solo) {
+    const f = PIX.clipAt(b.anim, t), B = VIEW.base, fc = B.fc;
+    A.frame = f.a.frame; D.frame = f.d.frame; A.facing = f.a.away ? -fc : fc; D.facing = f.d.away ? fc : -fc;
+    A.x = B.x + fc * f.a.x; A.lift = Math.round(f.a.y); D.x = B.x + fc * f.d.x; D.lift = Math.round(f.d.y); A.y = D.y = B.y;
+    if (VIEW.corner) {                                     // off the top rope: fly from the real corner post to wherever he lies
+      const x0 = info.a[0][2], perch = info.a.filter(k => /^perch/.test(k[1])).pop() || info.a[0], hit = info.hits[0], land = PIX.clipAt(b.anim, hit).a.x, k = clamp((t - perch[0]) / (hit - perch[0]), 0, 1), q = x => VIEW.corner.x + (B.x + fc * land - VIEW.corner.x) * k;
+      if (t < hit) { A.x = q(); A.y = lerp(VIEW.corner.y, B.y, k); }
+    }
+    if (f.blood) D.bleed = Math.max(D.bleed || 0, f.blood);
+    while (VIEW.hitN < info.hits.length && t >= info.hits[VIEW.hitN] && !isCover) { impact(b, info, D, A, VIEW.hitN); VIEW.hitN++; }
   }
-  if (A === D) { A.pose = b.anim === 'refbump' ? 'stagger' : 'taunt'; if (b.anim === 'refbump' && t > 0.4 && !VIEW.refDown) { VIEW.refDown = true; VIEW.ref.pose = 'ref_down'; SFX.play('thud'); VIEW.shake = 0.5; } }
-  if (b.anim === 'refbump' && A !== D && t > 0.5 && !VIEW.refDown) { VIEW.refDown = true; VIEW.ref.pose = 'ref_down'; SFX.play('thud'); }
+  if (b.anim === 'refbump' && t > 0.45 && !VIEW.refDown) { VIEW.refDown = true; R.pose = 'ref_down'; R.poseT = 0; SFX.play('thud'); VIEW.shake = 0.5; }
   // the referee's count
-  if (isCover || b.result === 'kickout' || (b.result === 'pin' && b.anim === 'cover')) {
+  if (isCover || b.result === 'kickout' || (rolls && b.result === 'pin')) {
     if (!VIEW.refDown || b.fast) {
-      VIEW.ref.x = lerp(VIEW.ref.x, D.x + 14, 0.2); VIEW.ref.y = lerp(VIEW.ref.y, D.y - 4, 0.2); VIEW.ref.pose = 'ref_count';
-      const c = Math.floor((t - 0.35) / (b.fast ? 0.1 : 0.18)) + 1;
-      const max = b.count || (b.result === 'pin' ? 3 : 2);
-      if (t > 0.35 && c > VIEW.count && c <= max) { VIEW.count = c; SFX.play('count'); }
-      if (b.result === 'kickout' && t > 0.9 && !b._ko) { b._ko = true; SFX.play('kickout'); SFX.play('pop'); D.pose = 'sit'; A.pose = 'kneel'; VIEW.ref.pose = 'ref_signal'; }
+      const dir = D.x > PXW / 2 ? -1 : 1; R.goal = { x: D.x + dir * 74, y: D.y - 5, fast: true, facing: -dir, pose: 'ref_count', keep: true };
+      const from = rolls ? 0.58 : 0.36, c = Math.floor((t - from) / (b.fast ? 0.1 : rolls ? 0.14 : 0.19)) + 1, max = b.count || (b.result === 'pin' ? 3 : 2);
+      if (t > from && c > VIEW.count && c <= max) { VIEW.count = c; SFX.play('count'); VIEW.shake = Math.max(VIEW.shake, 0.12); }
+      if (b.result === 'kickout' && t > 0.94 && !b._ko) { b._ko = true; SFX.play('kickout'); SFX.play('pop'); }
       if (b.result === 'pin' && VIEW.count >= 3 && !b._bell) { b._bell = true; SFX.play('bell', { times: 3 }); SFX.play('pop'); VIEW.flash = 1; }
     }
   }
   if (['submit', 'dq', 'countout', 'draw', 'escape', 'firstblood', 'bloodstop'].includes(b.result) && t > 0.75 && !b._bell) {
     b._bell = true; SFX.play('bell', { times: 3 }); SFX.play(b.result === 'draw' ? 'boo' : b.result === 'dq' ? 'gasp' : 'pop');
-    if (VIEW.refDown && b.result !== 'dq') { VIEW.refDown = false; }
-    VIEW.ref.pose = b.result === 'dq' ? 'ref_signal' : 'ref_signal';
+    if (VIEW.refDown && b.result !== 'dq') VIEW.refDown = false;
+    R.goal = null; R.pose = 'ref_signal';
   }
   if (b.result === 'blade' && t > 0.5 && !b._bl) { b._bl = true; SFX.play('gasp'); VIEW.flash = 0.4; }
   if (t >= 1) {
-    const end = info.end || {};
-    if (!isCover) { if (A !== D) { A.pose = end.a || 'stand'; if (D) D.pose = end.d || 'hurt'; } }
-    A.rot = 0; if (D) D.rot = 0; A.prop = null;
-    if (b.phase === 'finish' && it.res.winners.includes(b.att) && (b.result !== 'hit')) { A.pose = 'cheer'; VIEW.ref.pose = VIEW.refDown ? 'ref_down' : 'ref_raise'; }
-    if (b.result === 'escape') { A.y -= 30; A.pose = 'cheer'; }
-    clampToRing(A); if (D) clampToRing(D);
-    VIEW.phase = 'hold'; VIEW.holdFor = b.phase === 'finish' && b.result !== 'hit' ? 1.6 : Math.max(0.25, (b.text || '').length * 0.018 - (VIEW.info ? VIEW.info.dur || 1 : 1) * 0.5); VIEW.bt = 0;
-    if (!VIEW.refDown && VIEW.ref.pose !== 'ref_raise') { VIEW.ref.pose = 'stand'; }
+    const end = info.end || {}, won = b.phase === 'finish' && it.res.winners.includes(b.att) && b.result !== 'hit';
+    A.lift = D.lift = 0;
+    if (!VIEW.solo) {
+      if (b.result === 'kickout') { A.x -= A.facing * 14; setPose(A, 'kneel'); setPose(D, 'sit'); }
+      else if (b.anim === 'cageescape') { A.lift = 108; }
+      else { setPose(A, isCover && !won ? 'kneel' : end.a || 'stand'); setPose(D, end.d || 'hurt'); }
+    } else setPose(A, 'stand');
+    if (!VIEW.refDown) { R.goal = null; if (R.pose !== 'ref_signal') R.pose = 'stand'; }
+    if (won) {
+      const keep = A.lift; if (!keep) { if (lvlOf(end.a || '') !== 'up') A.x -= A.facing * 30; clampToRing(A); setPose(A, 'cheer'); } else { A.pose = 'cheer'; A.frame = null; A.lift = keep; }
+      if (!VIEW.refDown) { R.goal = null; R.x = A.x - (A.x > PXW / 2 ? 1 : -1) * 52; R.y = A.y - 4; R.facing = A.x > R.x ? 1 : -1; R.pose = 'ref_raise'; }
+    }
+    if (!A.lift) clampToRing(A); clampToRing(D);
+    VIEW.phase = 'hold'; VIEW.holdFor = b.phase === 'finish' && b.result !== 'hit' ? 1.8 : Math.max(0.12, (b.text || '').length * 0.016 - dur * 0.7); VIEW.bt = 0;
   }
 }
-function propFor(b) { return /chair/.test(b.anim) ? 'chair' : /belt/.test(b.anim) ? 'belt' : /cane/.test(b.anim) ? 'cane' : /bottle/.test(b.anim) ? 'bottle' : /foreign/.test(b.anim) ? 'object' : null; }
-function impact(b, f, D, A) {
-  VIEW.hitDone = true;
-  const big = /slam|suplex|pile|tomb|bomb|press|drop|splash|ddt|brain|german|chair|cage|post/.test(b.anim) || b.phase === 'finish';
-  VIEW.impacts.push({ x: D.x + (A.facing || 1) * -2, y: D.y - 30, t: 0, size: big ? 2 : 1 });
-  if (big) VIEW.dusts.push({ x: D.x, y: D.y, t: 0 });
+function impact(b, f, D, A, n) {
+  const big = /slam|suplex|pile|tomb|bomb|press|drop|splash|ddt|brain|german|chair|cage|post/.test(b.anim) && !/thud/.test(f.sfx || '');
+  const low = /^(down|bump|crump|front|inv|flat|gerD|fall3|splashG|drape)/.test(D.frame || ''), hold = f.sfx === 'thud' && !/stomp|drop/.test(b.anim);
+  if (!hold) VIEW.impacts.push({ x: D.x - VIEW.base.fc * (low ? 0 : 14), y: D.y - (low ? 10 : /kick|knee|lowblow|stomp/.test(b.anim) ? 46 : 74) - (low ? 0 : D.lift || 0), t: 0, size: big ? 2 : 1 });
+  VIEW.stop = hold ? 0 : big ? 0.09 : 0.05;
+  if (big && low) VIEW.dusts.push({ x: D.x, y: D.y, t: 0 });
   const s = f.sfx || (big ? 'slam' : 'punch');
   if (b.result === 'botch') SFX.play('thud'); else SFX.play(s === 'slam' && b.phase === 'finish' ? 'bodyslam_big' : s);
   if (/cage/.test(b.anim)) SFX.play('cage');
@@ -198,8 +237,9 @@ function screenToMat(x, y, n) {
 }
 function viewerDraw() {
   const it = VIEW.q && VIEW.q[VIEW.i]; if (!it) return;
-  const t = state.t;
+  const t = state.t, cam = Math.round(VIEW.pan || 0);
   px.save();
+  if (cam) { px.fillStyle = '#0a0814'; px.fillRect(0, 0, PXW, cam); px.translate(0, cam); }
   if (VIEW.shake > 0) px.translate(Math.round((Math.random() - 0.5) * 4 * VIEW.shake), Math.round((Math.random() - 0.5) * 3 * VIEW.shake)); // cosmetic only
   if (!hasPIX()) { px.fillStyle = '#102040'; px.fillRect(0, 0, PXW, PXH); px.restore(); blitPixels(); drawMatchHUDFallback(it); return; }
   const promoName = S.seat === 'promoter' ? S.promo.name : S.promo.name;
@@ -210,30 +250,35 @@ function viewerDraw() {
   // managers on the floor
   // everyone in the ring, back to front
   const ents = Object.values(VIEW.figs).map(f => ({ f, y: f.y })).concat([{ ref: true, y: VIEW.ref.y }]);
-  ents.sort((a, b) => a.y - b.y || (a.ref ? -1 : 1));
+  const cb = it.res.beats[VIEW.beat], front = cb && cb.att;
+  ents.sort((a, b) => a.y - b.y || (a.ref ? -1 : b.ref ? 1 : a.f.id === front ? 1 : b.f.id === front ? -1 : 0));
+  const high = [];
   ents.forEach(e => {
-    if (e.ref) { PIX.drawSprite(px, PIX.REF_LOOK || { gear: 'striped', body: 'lean', skin: '#e0a878', hair: 'short', hairColor: '#202020' }, VIEW.ref.pose, Math.round(VIEW.ref.x), Math.round(VIEW.ref.y), { facing: VIEW.ref.facing || 1, frame: Math.floor(t * 3) % 2, lookId: 'ref' }); return; }
+    if (e.ref) { PIX.drawSprite(px, PIX.REF_LOOK, VIEW.ref.pose, VIEW.ref.x, VIEW.ref.y, { facing: VIEW.ref.facing || 1, t: VIEW.ref.poseT }); return; }
     const f = e.f, w = S.wrestlers[f.id]; if (!w) return;
-    PIX.drawSprite(px, w.look, f.pose || 'stand', Math.round(f.x), Math.round(f.y), { facing: f.facing || 1, frame: f.frame || 0, rot: f.rot || 0, blood: f.bleed || 0, prop: f.prop || null, lookId: f.id });
+    if ((f.lift || 0) > 30 && f.id === front && (VIEW.corner || /^cage(climb|escape)/.test(cb.anim))) { high.push(f); return; }      // off the ropes or up the cage: drawn last, in front of the score panel
+    PIX.drawFrame(px, w.look, f.frame || PIX.loopFrame(w.look, f.pose || 'stand', f.poseT || 0), f.x, f.y, { facing: f.facing || 1, blood: f.bleed || 0, lift: f.lift || 0 });
   });
   geo.front && geo.front(px);
   // managers on the floor outside the near apron: only their top half shows, in front of the ropes
-  VIEW.mgrs.forEach((m, k) => PIX.drawSprite(px, m.look, VIEW.excite > 0.7 ? 'cheer' : 'point', m.side === 'a' ? 40 + k * 34 : PXW - 40 - k * 34, PXH + 44, { facing: m.side === 'a' ? 1 : -1, frame: Math.floor(t * 2) % 2 }));
+  VIEW.mgrs.forEach((m, k) => PIX.drawSprite(px, m.look, VIEW.excite > 0.7 ? 'cheer' : 'point', m.side === 'a' ? 40 + k * 34 : PXW - 40 - k * 34, PXH + 40, { facing: m.side === 'a' ? 1 : -1, t: t + k, shadow: false }));
   VIEW.dusts.forEach(d => PIX.dust && PIX.dust(px, Math.round(d.x), Math.round(d.y), d.t));
   VIEW.impacts.forEach(p => PIX.impact && PIX.impact(px, Math.round(p.x), Math.round(p.y), p.t, p.size));
   px.restore();
   if (VIEW.flash > 0) { px.fillStyle = `rgba(255,255,255,${VIEW.flash * 0.3})`; px.fillRect(0, 0, PXW, PXH); }
   drawMatchHUD(it);
+  if (VIEW.intro <= 0) high.forEach(f => PIX.drawFrame(px, S.wrestlers[f.id].look, f.frame || PIX.loopFrame(S.wrestlers[f.id].look, f.pose, f.poseT || 0), f.x, f.y + cam, { facing: f.facing || 1, blood: f.bleed || 0, lift: f.lift }));
   blitPixels();
 }
+const countArt = {};
 function hpAt(it) { const b = it.res.beats[Math.max(0, VIEW.beat)]; return VIEW.beat < 0 || !b || !b.hp ? { a: 100, b: 100 } : b.hp; }
 function drawMatchHUD(it) {
   const hp = hpAt(it);
   const nm = side => it.m[side].map(id => S.wrestlers[id] ? S.wrestlers[id].name.replace(/"[^"]*"\s*/, '') : '?').join(' & ');
   const lead = side => S.wrestlers[it.m[side][0]];
-  const elapsed = VIEW.done ? VIEW.minutes : Math.round(VIEW.minutes * Math.max(0, VIEW.beat) / Math.max(1, it.res.beats.length));
+  const secs = Math.round(VIEW.done ? VIEW.minutes * 60 : (VIEW.minutes || 0) * 60 * Math.max(0, VIEW.beat) / Math.max(1, it.res.beats.length));
   if (PIX.hud) PIX.hud(px, { a: { name: nm('a'), look: lead('a').look, hp: hp.a, bleed: VIEW.figs[it.m.a[0]] ? VIEW.figs[it.m.a[0]].bleed : 0 }, b: { name: nm('b'), look: lead('b').look, hp: hp.b, bleed: VIEW.figs[it.m.b[0]] ? VIEW.figs[it.m.b[0]].bleed : 0 },
-    crowd: clamp(VIEW.excite, 0, 1), label: VIEW.title || '', timer: `${String(elapsed).padStart(2, '0')}:${String((VIEW.beat * 17) % 60).padStart(2, '0')}` });
+    crowd: clamp(VIEW.excite, 0, 1), label: VIEW.title || '', timer: `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}` });
   // commentary
   const ph = (it.res.beats[VIEW.beat] || {}).phase || 'intro';
   const line = `${ph.toUpperCase()}: ${VIEW.text || `${nm('a')} vs ${nm('b')}`}`;
@@ -243,13 +288,13 @@ function drawMatchHUD(it) {
   if (VIEW.intro > 0) {
     const iy = Math.round(PXH * 0.36);
     px.fillStyle = 'rgba(0,0,0,0.65)'; px.fillRect(0, iy, PXW, 64);
-    if (PIX.portrait) { px.drawImage(PIX.portrait(lead('a').look, 'angry', 48), 30, iy + 8); px.drawImage(PIX.portrait(lead('b').look, 'angry', 48), PXW - 78, iy + 8); }
+    if (PIX.portrait) { px.drawImage(PIX.portrait(lead('a').look, 'angry', 96), 8, iy - 32); px.save(); px.scale(-1, 1); px.drawImage(PIX.portrait(lead('b').look, 'angry', 96), -PXW + 8, iy - 32); px.restore(); }
     pxText(nm('a'), PXW / 2, iy + 8, '#ff7050', 'center', 1);
     pxText('VS', PXW / 2, iy + 22, '#ffd040', 'center', 2);
     pxText(nm('b'), PXW / 2, iy + 42, '#60b0ff', 'center', 1);
     if (it.m.stip && it.m.stip !== 'none') pxText(STIPS[it.m.stip].name.toUpperCase(), PXW / 2, iy + 53, '#ffffff', 'center', 1);
   }
-  if (VIEW.count > 0 && !VIEW.done) pxText(String(VIEW.count), PXW / 2, Math.round(PXH * 0.36), '#ffffff', 'center', 2);
+  if (VIEW.count > 0 && !VIEW.done) { const n = countArt[VIEW.count] || (countArt[VIEW.count] = PIX.bigText(VIEW.count + (VIEW.count > 2 ? '!' : ''), 6, '#ffffff', '#ffd040', '#180410', '#a01808')); px.drawImage(n, Math.round(PXW / 2 - n.width / 2), 48); }
   if (VIEW.done) {
     const r = it.res;
     const by = Math.round(PXH * 0.22), bx = Math.round(PXW * 0.16);
@@ -290,7 +335,14 @@ function viewerKey(code) {
   if (code === 'Space' || code === 'Enter') {
     if (VIEW.intro > 0) { VIEW.intro = 0; return; }
     if (VIEW.done) { if (VIEW.i < VIEW.q.length - 1) { VIEW.i++; startMatchView(); } else endViewer(); }
-    else { VIEW.phase = 'next'; Object.values(VIEW.figs).forEach(f => { f.rot = 0; }); }
+    else if (VIEW.beat >= 0) skipBeat(VIEW.q[VIEW.i]);
   }
+}
+/** Space: jump to the end of the current move. */
+function skipBeat(it) {
+  const b = it.res.beats[VIEW.beat]; if (!b) return;
+  if (VIEW.phase === 'approach') { VIEW.bt = 99; stepApproach(b); }
+  if (VIEW.phase === 'anim') { VIEW.bt = 99; stepAnim(b, it); }
+  VIEW.phase = 'next';
 }
 function endViewer() { const cb = VIEW.onEnd; VIEW.q = null; SFX.crowd(0); if (cb) cb(); }

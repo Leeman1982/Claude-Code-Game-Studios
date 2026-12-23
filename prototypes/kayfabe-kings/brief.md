@@ -13,6 +13,7 @@ ok i want to make a 1980s usa pro wrestling managmaent game, you can play as a w
 8. just start making it please.
 After play: Please do a complete graphical overhaul. I want the exact 16bit arcade style graphics of wrestlefest. Arcade game. Also expand all layers.. make the game deeper and lean more into the seedy underworld . Expand all game modes. increase stats and depth. Accurate ISH moves. And lots of them. Blood in matches. Cage matches etc. Real 80s territories, moving up to WWE levels if you are successful.
 After play: Those graphics look nothing like the wrestlefest ones. Not good!
+After play: i was so disapointed with this. it looks a mess. the graphics are nothing like the arcade wrestelfest sprites. please! improve this. . sprites and animation is absolutley terrible. please research the wwf wrestlefest arcade sprites, and make custom 2d sprite sheets for each character. maybe reduce the amount of wrestlers at first until the art is correct. maybe 50 to start.
 
 **Pitch:** Start in 1981 as a nobody running backyard and barn shows, then book, hustle, work the gate and scheme your way to owning the hottest wrestling territory in America before the national invasion swallows everyone.
 
@@ -27,6 +28,7 @@ After play: Those graphics look nothing like the wrestlefest ones. Not good!
 **Intent:** staged failure *(no)* · payoff builds *(inferred (strong))*
 
 ## Look and references
+- Sprites: each of the 50 wrestlers and 12 managers has their own 2D sheet (394 drawings a wrestler, 89 two-man moves), rendered by `art/` and saved as editable PNGs in `assets/sprites/`; walk-ons and the created wrestler recolour 12 templates.
 - Look: early-90s arcade 16-bit pixel art in the arcade technique (v3): a 427×240 native screen upscaled ×3; ~96-px wrestlers with realistic heroic anatomy, volumetric 7–9-tone shading, selective outlines and readable faces; the arcade camera — big packed crowd across the top ~40%, far ropes horizontal across the screen, near ropes crossing in front at the bottom; light-blue mat with an original logo; blood and steel cages drawn in the ring. Original characters, logos and HUD only. Menus look like a 1984 promoter's office: wood-panel desk, newsprint posters, VHS-label typography, CRT scanline TV for the TV taping. Signature detail: hand-lettered "TONIGHT!" fight-poster for every card you book.
 - References: early-90s arcade wrestling (WrestleFest-era): the 3/4 ring, chunky outlined sprites, big impact frames — style only, never its characters, names or screens.
 - View: 2D · Camera: static 3/4 ring view for matches; static screens for the office.
@@ -64,7 +66,7 @@ Weeks 1-4: money is tight, every show must clear payroll and the venue. By month
 - [x] The underworld: loan sharks and the vig, envelopes, the ring doctor, skimming, hustles, back-room jobs, four heat meters (press, commission, feds, IRS), the Outfit
 - [x] The national tier: going national, syndication, a cable superstation, closed-circuit and pay-per-view supercards, stadiums, merchandise, celebrities
 - [x] Blood (blade jobs and hardway), cages and gimmick matches (dog collar, bunkhouse, Texas death, first blood, barbed wire)
-- [x] 423 moves with era years, 225 wrestlers with 16 stats and 15 backstage traits, 26 tag teams, 26 managers, 14 referees, 250 events
+- [x] 423 moves with era years, 50 wrestlers (175 more parked until their art is made) with 16 stats and 15 backstage traits, tag teams from the active cast, 12 managers, 14 referees, 250 events
 - [x] Save/load
 
 ## Your systems

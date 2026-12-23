@@ -9,3 +9,1015 @@
 #   date: 2026-01-31
 #   ships: true               # false for a file only the build uses
 #   placeholder: true         # until it is replaced; leave the line out otherwise
+
+- path: assets/sprites/index.js
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/m_bigdaddybarlow.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/m_colonelcash.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/m_commissarpetrov.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/m_dollyduncan.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/m_fixerfrank.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/m_flashfreddie.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/m_generalgrimes.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/m_gentlegus.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/m_ladylavinia.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/m_lordluther.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/m_saltyseymour.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/m_whisperingwalt.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/m_you.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/portraits.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/ref.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/ref_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/t01.js
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/t01_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/t02.js
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/t02_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/t03.js
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/t03_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/t04.js
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/t04_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/t05.js
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/t05_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/t06.js
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/t06_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/t07.js
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/t07_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/t08.js
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/t08_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/t09.js
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/t09_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/t10.js
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/t10_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/t11.js
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/t11_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/t12.js
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/t12_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_axel.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_axel_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_bagelbarry.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_bagelbarry_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_barrelbryant.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_barrelbryant_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_bigmuddy.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_bigmuddy_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_bigrig.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_bigrig_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_bluesbobby.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_bluesbobby_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_boardwalk.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_boardwalk_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_brimstone.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_brimstone_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_bumpybob.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_bumpybob_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_capnliberty.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_capnliberty_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_cheesecurd.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_cheesecurd_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_chipdobbs.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_chipdobbs_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_chromecooley.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_chromecooley_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_colossus.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_colossus_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_crawdad.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_crawdad_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_daigoro.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_daigoro_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_dixiedee.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_dixiedee_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_driftwooddylan.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_driftwooddylan_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_fantasma.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_fantasma_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_gatorgaston.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_gatorgaston_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_halvorsen.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_halvorsen_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_hammerstone.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_hammerstone_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_hardhat.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_hardhat_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_hellcat.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_hellcat_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_highwayhal.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_highwayhal_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_jolenetucker.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_jolenetucker_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_jukebox.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_jukebox_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_kodiak.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_kodiak_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_kudzukyle.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_kudzukyle_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_kuroikage.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_kuroikage_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_lancelot.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_lancelot_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_lightninglamar.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_lightninglamar_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_lumpylou.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_lumpylou_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_maddenmaurice.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_maddenmaurice_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_mamagrizzly.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_mamagrizzly_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_mamamarlene.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_mamamarlene_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_manhattanmauler.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_manhattanmauler_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_missourimauler.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_missourimauler_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_moneybags.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_moneybags_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_oldglory.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_oldglory_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_outlaworville.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_outlaworville_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_pollyplastic.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_pollyplastic_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_ritacalloway.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_ritacalloway_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_tahoetommy.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_tahoetommy_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_theogre.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_theogre_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_tidewatertroy.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_tidewatertroy_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_tinytex.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_tinytex_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_velvetvic.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_velvetvic_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_wallywolfe.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_wallywolfe_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_wheatfieldwade.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: assets/sprites/w_wheatfieldwade_blood.png
+  origin: code
+  tool: "art/build.py, this game's own sprite renderer; body proportions start from the MakeHuman base mesh"
+  source: {vendor: "MakeHuman Community", product: "MakeHuman base mesh and targets (via the anny 0.6.2 wheel)", url: "https://pypi.org/project/anny/"}
+  licence: {id: CC0-1.0}
+  date: 2026-12-23
+  ships: true
+- path: vendor/fonts/vt323-latin-400-normal.woff2
+  origin: licensed
+  source: {vendor: "Fontsource", product: "VT323 5.3.1", url: "https://www.npmjs.com/package/@fontsource/vt323"}
+  licence: {id: OFL-1.1}
+  date: 2026-12-23
+  ships: true
+- path: vendor/fonts/press-start-2p-latin-400-normal.woff2
+  origin: licensed
+  source: {vendor: "Fontsource", product: "Press Start 2P 5.3.1", url: "https://www.npmjs.com/package/@fontsource/press-start-2p"}
+  licence: {id: OFL-1.1}
+  date: 2026-12-23
+  ships: true
+- path: vendor/fonts/VT323-OFL.txt
+  origin: licensed
+  source: {vendor: "Fontsource", product: "VT323 5.3.1", url: "https://www.npmjs.com/package/@fontsource/vt323"}
+  licence: {id: OFL-1.1}
+  date: 2026-12-23
+  ships: true
+- path: vendor/fonts/PressStart2P-OFL.txt
+  origin: licensed
+  source: {vendor: "Fontsource", product: "Press Start 2P 5.3.1", url: "https://www.npmjs.com/package/@fontsource/press-start-2p"}
+  licence: {id: OFL-1.1}
+  date: 2026-12-23
+  ships: true
