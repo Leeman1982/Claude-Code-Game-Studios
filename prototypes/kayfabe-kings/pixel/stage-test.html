@@ -1,31 +1,36 @@
 <!-- PROTOTYPE - NOT FOR PRODUCTION -->
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>PIX stage test</title>
+<html lang="en"><head><meta charset="utf-8"><title>PIX stage test v3 (427x240)</title>
 <style>
   body { margin: 0; background: #14101c; color: #cfc8e8; font: 14px/1.3 monospace; }
   h2 { margin: 18px 12px 6px; font-size: 15px; color: #f8d838; }
   .row { display: flex; flex-wrap: wrap; gap: 12px; padding: 0 12px; }
   section { margin-bottom: 8px; }
-  canvas { width: 1280px; height: 720px; image-rendering: pixelated; image-rendering: crisp-edges; display: block; background: #000; }
-  canvas.sm { width: 640px; height: 360px; }
+  canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; background: #000; }
   .cssbox { width: 260px; height: 110px; margin: 10px; color: #fff; padding: 14px; box-sizing: border-box; image-rendering: pixelated; }
   img { image-rendering: pixelated; }
 </style></head><body>
+<script src="sprites.js"></script>
 <script src="stage.js"></script>
 <script>
-var Q = new URLSearchParams(location.search), T = parseFloat(Q.get('t') || '1.3');
+var Q = new URLSearchParams(location.search), T = parseFloat(Q.get('t') || '1.3'), NW = 427, NH = 240;
 var errors = []; window.addEventListener('error', function (e) { errors.push(e.message); });
 function scene(id, title, w, h, scale, fn) {
   var s = document.createElement('section'); s.id = id; s.innerHTML = '<h2>' + title + '</h2>';
   var c = document.createElement('canvas'); c.width = w; c.height = h; c.style.width = (w * scale) + 'px'; c.style.height = (h * scale) + 'px';
   var g = c.getContext('2d'); g.imageSmoothingEnabled = false; s.appendChild(c); document.body.appendChild(s); fn(g, c); return c;
 }
-function figures(g, st) { // 64-px placeholder silhouettes to judge scale
-  [[0.3, 0.5], [0.7, 0.5]].forEach(function (p, i) {
+var LOOKA = { body: 'muscle', skin: '#e0a878', hair: 'mullet', hairColor: '#d8b060', beard: 'moustache', gear: 'trunks', gearColor: '#f0c020' };
+var LOOKB = { body: 'heavy', skin: '#c88858', hair: 'bald', hairColor: '#222222', beard: 'full', gear: 'tights', gearColor: '#202020', facepaint: 'skull' };
+var spriteOK = (function () { // use the sprite agent's art only if it really renders something
+  try { if (typeof PIX.drawSprite !== 'function') return false; var c = document.createElement('canvas'); c.width = 160; c.height = 160; var g = c.getContext('2d'); PIX.drawSprite(g, LOOKA, 'stand', 80, 150, { facing: 1 }); var d = g.getImageData(0, 0, 160, 160).data, n = 0; for (var i = 3; i < d.length; i += 4) if (d[i]) n++; return n > 800; } catch (e) { return false; }
+})();
+function figures(g, st, useSprites) { // 96-px figures (sprites when they render, else dark silhouettes)
+  [[0.35, 0.5, LOOKA, 1], [0.65, 0.55, LOOKB, -1]].forEach(function (p) {
     var s = st.toScreen(p[0], p[1]), x = s.x, y = s.y;
-    g.fillStyle = '#241830'; g.fillRect(x - 13, y - 46, 26, 36); g.fillRect(x - 11, y - 10, 9, 10); g.fillRect(x + 2, y - 10, 9, 10);
-    g.fillRect(x - 20, y - 44, 7, 26); g.fillRect(x + 13, y - 44, 7, 26);
-    var hh = g.fillStyle; g.fillRect(x - 6, y - 64, 12, 16); g.fillStyle = '#3a2a4a'; g.fillRect(x - 13, y - 46, 3, 30); g.fillStyle = hh;
+    if (useSprites !== false && spriteOK) { try { PIX.drawSprite(g, p[2], 'stand', x, y, { facing: p[3] }); return; } catch (e) { /* fall back */ } }
+    g.fillStyle = '#241830'; g.fillRect(x - 20, y - 70, 40, 52); g.fillRect(x - 17, y - 18, 14, 18); g.fillRect(x + 3, y - 18, 14, 18);
+    g.fillRect(x - 31, y - 66, 11, 40); g.fillRect(x + 20, y - 66, 11, 40); g.fillRect(x - 9, y - 96, 18, 26); g.fillStyle = '#3a2a4a'; g.fillRect(x - 20, y - 70, 4, 46);
   });
 }
 var LOGO = { text: 'Kayfabe Kings', color: '#f0c418', color2: '#1c48b8' };
@@ -34,62 +39,62 @@ function ringScene(tier, ex, extra) {
   return function (g) { var st = PIX.stage(g, Object.assign({ tier: tier, excite: ex, t: T, logo: LOGO, apron: 'KAYFABE KINGS WRESTLING' }, extra || {})); figures(g, st); st.front(g); return st; };
 }
 for (var t = 0; t < 7; t++) {
-  scene('ring-t' + t + '-e02', 'Tier ' + NAMES[t] + ' - excite 0.2', 320, 180, 4, ringScene(t, 0.2));
-  scene('ring-t' + t + '-e10', 'Tier ' + NAMES[t] + ' - excite 1.0', 320, 180, 4, ringScene(t, 1.0));
+  scene('ring-t' + t + '-e02', 'Tier ' + NAMES[t] + ' - excite 0.2', NW, NH, 3, ringScene(t, 0.2));
+  scene('ring-t' + t + '-e10', 'Tier ' + NAMES[t] + ' - excite 1.0', NW, NH, 3, ringScene(t, 1.0));
 }
-scene('night', 'night:true variants (tiers 1, 2, 3 at excite 0.6) and day backyard', 320, 180, 2, function (g) {
-  [[1, true, 0, 0], [2, true, 160, 0], [3, true, 0, 90], [0, false, 160, 90]].forEach(function (c) { var cv = document.createElement('canvas'); cv.width = 320; cv.height = 180; var cg = cv.getContext('2d'); cg.imageSmoothingEnabled = false; var st = PIX.stage(cg, { tier: c[0], night: c[1], excite: 0.6, t: T, logo: LOGO, apron: 'NIGHT SHOW' }); figures(cg, st); st.front(cg); g.drawImage(cv, 0, 0, 320, 180, c[2], c[3], 160, 90); });
+scene('cage', 'Cage mode (tier 4)', NW, NH, 3, ringScene(4, 0.7, { cage: true }));
+scene('cage2', 'Cage mode (tier 0 backyard, red mat)', NW, NH, 3, ringScene(0, 0.5, { cage: true, ringColor: '#d04040' }));
+scene('blood', 'Blood splats (tier 2)', NW, NH, 3, ringScene(2, 0.6, { blood: [{ u: 0.22, v: 0.45, n: 6 }, { u: 0.5, v: 0.3, n: 3 }, { u: 0.74, v: 0.62, n: 8 }, { u: 0.4, v: 0.8, n: 2 }, { u: 0.6, v: 0.5, n: 4 }, { u: 0.1, v: 0.7, n: 3 }] }));
+scene('hud', 'HUD + ticker + impact + dust (tier 5)', NW, NH, 3, function (g) {
+  var st = PIX.stage(g, { tier: 5, excite: 0.8, t: T, logo: LOGO, apron: 'KAYFABE KINGS' }); figures(g, st); PIX.dust(g, 120, 186, 0.18); st.front(g);
+  PIX.impact(g, 213, 130, 0.12, 28);
+  PIX.hud(g, { a: { name: 'Big Jim Dolan', look: LOOKA, hp: 0.72, bleed: 0 }, b: { name: 'The Butcher', look: LOOKB, hp: 0.22, bleed: 2 }, crowd: 0.7, label: 'MAIN EVENT', timer: '08:12' });
+  PIX.ticker(g, 'Dolan swings a haymaker and the crowd comes unglued! Butcher stumbles into the ropes... is that blood?', T);
 });
-scene('anim', 'Crowd animation: tier 3 excite 1.0 at t = 0, 0.12, 0.25, 0.4 (top 44 px, rows stacked)', 320, 180, 4, function (g) {
-  [0, 0.12, 0.25, 0.4].forEach(function (tt, i) { var cv = document.createElement('canvas'); cv.width = 320; cv.height = 180; var cg = cv.getContext('2d'); cg.imageSmoothingEnabled = false; var st = PIX.stage(cg, { tier: 3, excite: 1, t: tt, logo: LOGO }); st.front(cg); g.drawImage(cv, 0, 0, 320, 45, 0, i * 45, 320, 45); });
-});
-scene('cage', 'Cage mode (tier 4)', 320, 180, 4, ringScene(4, 0.7, { cage: true }));
-scene('cage2', 'Cage mode (tier 0 backyard, red mat)', 320, 180, 4, ringScene(0, 0.5, { cage: true, ringColor: '#d04040' }));
-scene('blood', 'Blood splats (tier 2)', 320, 180, 4, ringScene(2, 0.6, { blood: [{ u: 0.25, v: 0.45, n: 6 }, { u: 0.5, v: 0.3, n: 3 }, { u: 0.72, v: 0.62, n: 8 }, { u: 0.4, v: 0.75, n: 2 }, { u: 0.6, v: 0.5, n: 4 }, { u: 0.14, v: 0.7, n: 3 }] }));
-scene('hud', 'HUD + impact + dust (tier 5)', 320, 180, 4, function (g) {
-  var st = PIX.stage(g, { tier: 5, excite: 0.8, t: T, logo: LOGO, apron: 'KAYFABE KINGS' }); figures(g, st); PIX.dust(g, 120, 116, 0.18); st.front(g);
-  PIX.impact(g, 160, 80, 0.12, 20);
-  PIX.hud(g, { a: { name: 'Big Jim Dolan', hp: 0.72, bleed: 0 }, b: { name: 'The Butcher', hp: 0.22, bleed: 2 }, crowd: 0.7, label: 'MAIN EVENT', timer: '08:12' });
-  var in_ = PIX.panel(g, 16, 128, 288, 40, 'normal');
-  PIX.text(g, 'Dolan swings a haymaker and the crowd comes unglued!', in_.x, in_.y + 2, { color: '#ffffff', shadow: '#000000' });
-  PIX.text(g, 'Butcher stumbles into the ropes... Is that blood?', in_.x, in_.y + 14, { color: '#ffe860', shadow: '#000000' });
-});
-scene('hud2', 'HUD - second look (tier 3, low health blink, styles)', 320, 180, 4, function (g) {
+scene('hud2', 'HUD low-health blink / short ticker / panel styles (tier 3)', NW, NH, 3, function (g) {
   var st = PIX.stage(g, { tier: 3, excite: 0.4, t: T, logo: LOGO, apron: 'FRIDAY NIGHT FIGHTS' }); figures(g, st); st.front(g);
-  PIX.hud(g, { a: { name: 'Sweet Lou Valentine', hp: 0.12, bleed: 3 }, b: { name: 'Tex', hp: 1, bleed: 0 }, crowd: 0.3, label: 'CAGE MATCH', timer: '00:45' });
-  ['normal', 'dark', 'paper', 'red', 'gold'].forEach(function (s, i) { var p = PIX.panel(g, 8 + i * 62, 120, 58, 52, s); PIX.text(g, s, p.x + 2, p.y + 2, { color: s === 'paper' ? '#2a1a20' : '#fff' }); PIX.text(g, 'ABC 123', p.x + 2, p.y + 14, { color: s === 'paper' ? '#9a0a1c' : '#ffe860', shadow: s === 'paper' ? null : '#000' }); });
+  PIX.hud(g, { a: { name: 'Sweet Lou Valentine', look: LOOKB, hp: 0.12, bleed: 3 }, b: { name: 'Tex', look: LOOKA, hp: 1, bleed: 0 }, crowd: 0.3, label: 'CAGE MATCH', timer: '00:45' });
+  ['normal', 'dark', 'paper', 'red', 'gold'].forEach(function (s, i) { var p = PIX.panel(g, 10 + i * 82, 130, 78, 70, s); PIX.text(g, s, p.x + 2, p.y + 2, { color: s === 'paper' ? '#2a1a20' : '#fff', bold: true }); PIX.text(g, 'ABC 123', p.x + 2, p.y + 16, { color: s === 'paper' ? '#9a0a1c' : '#ffe860', shadow: s === 'paper' ? null : '#000', scale: 2 }); });
+  PIX.ticker(g, 'Short line.', T);
 });
-scene('font', 'PIX.font sheet (x1, x2, outline, gradient)', 320, 180, 4, function (g) {
-  g.fillStyle = '#17287a'; g.fillRect(0, 0, 320, 180); var s = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', l = 'abcdefghijklmnopqrstuvwxyz', d = '0123456789 $%&!?:.,\'"-+/()# \u2605';
-  PIX.text(g, s, 6, 6, { color: '#fff' }); PIX.text(g, l, 6, 16, { color: '#fff' }); PIX.text(g, d, 6, 26, { color: '#fff' });
-  PIX.text(g, s.slice(0, 13), 6, 40, { color: '#ffe860', shadow: '#000', scale: 2 }); PIX.text(g, s.slice(13), 6, 58, { color: '#ffe860', shadow: '#000', scale: 2 });
-  PIX.text(g, l.slice(0, 13), 6, 76, { color: '#9ae0ff', shadow: '#000', scale: 2 }); PIX.text(g, d.slice(0, 15), 6, 94, { color: '#ff9ab0', shadow: '#000', scale: 2 });
-  PIX.text(g, 'KAYFABE KINGS', 160, 118, { color: '#fff4a8', color2: '#ffb028', outline: true, shadow: '#000', scale: 2, align: 'center' });
-  PIX.text(g, 'Left', 6, 140, { color: '#fff', shadow: '#000' }); PIX.text(g, 'Centre', 160, 140, { color: '#fff', shadow: '#000', align: 'center' }); PIX.text(g, 'Right', 314, 140, { color: '#fff', shadow: '#000', align: 'right' });
-  PIX.text(g, 'The quick brown fox jumps over the lazy dog. 1,234 $5.00 50% #1!', 6, 156, { color: '#fff', shadow: '#000' });
-  PIX.text(g, 'Pack my box with five dozen liquor jugs? (Yes) "OK" & -more+', 6, 166, { color: '#cfe', outline: true });
+scene('font', 'PIX.font sheet (x1, x2, x3, bold, outline, gradient)', NW, NH, 3, function (g) {
+  g.fillStyle = '#17287a'; g.fillRect(0, 0, NW, NH); var s = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', l = 'abcdefghijklmnopqrstuvwxyz', d = '0123456789 $%&!?:.,\'"-+/()# \u2605';
+  PIX.text(g, s, 8, 6, { color: '#fff' }); PIX.text(g, l, 8, 17, { color: '#fff' }); PIX.text(g, d, 8, 28, { color: '#fff' });
+  PIX.text(g, s + ' ' + l.slice(0, 5), 8, 42, { color: '#fff', bold: true });
+  PIX.text(g, s.slice(0, 13), 8, 56, { color: '#ffe860', shadow: '#000', scale: 2 }); PIX.text(g, s.slice(13), 8, 74, { color: '#ffe860', shadow: '#000', scale: 2 });
+  PIX.text(g, l.slice(0, 15), 8, 92, { color: '#9ae0ff', shadow: '#000', scale: 2 }); PIX.text(g, d.slice(0, 16), 8, 110, { color: '#ff9ab0', shadow: '#000', scale: 2 });
+  PIX.text(g, 'KAYFABE KINGS', NW / 2, 132, { color: '#fff4a8', color2: '#ffb028', outline: true, shadow: '#000', scale: 3, bold: true, align: 'center' });
+  PIX.text(g, 'Left', 8, 168, { color: '#fff', shadow: '#000' }); PIX.text(g, 'Centre', NW / 2, 168, { color: '#fff', shadow: '#000', align: 'center' }); PIX.text(g, 'Right', NW - 8, 168, { color: '#fff', shadow: '#000', align: 'right' });
+  PIX.text(g, 'The quick brown fox jumps over the lazy dog. 1,234 $5.00 50% #1!', 8, 186, { color: '#fff', shadow: '#000' });
+  PIX.text(g, 'Pack my box with five dozen liquor jugs? (Yes) "OK" & -more+', 8, 198, { color: '#cfe', outline: true });
 });
-for (var o = 0; o < 5; o++) (function (o) { scene('office-' + o, 'Office ' + o, 320, 180, 4, function (g) { PIX.office(g, o, T); }); })(o);
-scene('backroom', 'Back room', 320, 180, 4, function (g) { PIX.backroom(g, T); });
-scene('poster', 'Fight poster (150x180 and 110x160)', 320, 180, 4, function (g) {
-  g.fillStyle = '#3a3040'; g.fillRect(0, 0, 320, 180);
-  var card = { promo: 'Mid-South Mayhem', venue: 'Municipal Armory', town: 'Shreveport', date: 'Fri Oct 9', matches: [{ a: { name: 'Big Jim Dolan' }, b: { name: 'The Butcher' }, title: 'World Title' }, { a: { name: 'Tex Tanner' }, b: { name: 'Mad Dog Mackie' } }, { a: { name: 'Sweet Lou' }, b: { name: 'Prince Pierre' }, title: 'TV Title' }, { a: { name: 'The Rookies' }, b: { name: 'Hillbilly Kings' } }] };
-  g.save(); g.translate(4, 0); PIX.poster(g, 150, 180, card); g.restore(); g.save(); g.translate(170, 10); PIX.poster(g, 110, 160, card); g.restore();
+for (var o = 0; o < 5; o++) (function (o) { scene('office-' + o, 'Office ' + o, NW, NH, 3, function (g) { PIX.office(g, o, T); }); })(o);
+scene('backroom', 'Back room', NW, NH, 3, function (g) { PIX.backroom(g, T); });
+scene('poster', 'Fight posters (190x228 and 130x190)', NW, NH, 3, function (g) {
+  g.fillStyle = '#3a3040'; g.fillRect(0, 0, NW, NH);
+  var card = { promo: 'Mid-South Mayhem', venue: 'Municipal Armory', town: 'Shreveport', date: 'Fri Oct 9', matches: [{ a: { name: 'Big Jim Dolan', look: LOOKA }, b: { name: 'The Butcher', look: LOOKB }, title: 'World Title' }, { a: { name: 'Tex Tanner' }, b: { name: 'Mad Dog Mackie' } }, { a: { name: 'Sweet Lou' }, b: { name: 'Prince Pierre' }, title: 'TV Title' }, { a: { name: 'The Rookies' }, b: { name: 'Hillbilly Kings' } }] };
+  g.save(); g.translate(6, 6); PIX.poster(g, 190, 228, card); g.restore(); g.save(); g.translate(250, 20); PIX.poster(g, 130, 190, card); g.restore();
 });
-scene('belts', 'Belts 0-4 (x4 x1.5)', 320, 180, 4, function (g) {
-  g.fillStyle = '#2a2a50'; g.fillRect(0, 0, 320, 180);
-  for (var i = 0; i < 5; i++) { PIX.belt(g, 10, 8 + i * 34, i, null); PIX.belt(g, 60, 8 + i * 34, i, '#8a2a18'); PIX.belt(g, 110, 8 + i * 34, i, '#1a3a8a'); PIX.text(g, 'style ' + i, 160, 14 + i * 34, { color: '#fff' }); }
-  for (var j = 0; j < 5; j++) PIX.belt(g, 220, 8 + j * 34, j, '#c0a050');
+scene('belts', 'Belts 0-4', NW, NH, 3, function (g) {
+  g.fillStyle = '#2a2a50'; g.fillRect(0, 0, NW, NH);
+  for (var i = 0; i < 5; i++) { PIX.belt(g, 14, 12 + i * 44, i, null); PIX.belt(g, 96, 12 + i * 44, i, '#8a2a18'); PIX.belt(g, 178, 12 + i * 44, i, '#1a3a8a'); PIX.belt(g, 260, 12 + i * 44, i, '#c0a050'); PIX.text(g, 'style ' + i, 340, 20 + i * 44, { color: '#fff' }); }
 });
-scene('map', 'Map (regions from HISTORY)', 320, 180, 4, function (g) {
-  g.fillStyle = '#0a0a20'; g.fillRect(0, 0, 320, 180);
+scene('map', 'Map (regions from HISTORY)', NW, NH, 3, function (g) {
+  g.fillStyle = '#0a0a20'; g.fillRect(0, 0, NW, NH);
   var cols = ['#e8503a', '#3a7af0', '#f0c030', '#38c860', '#c050e0', '#30d0d0', '#f08030', '#e060a0', '#a0c030', '#8a8aa0'], R2 = [['midsouth', 'Mid-South', .56, .68], ['georgia', 'Georgia', .75, .66], ['midatlantic', 'Mid-Atlantic', .81, .52], ['florida', 'Florida', .80, .88], ['texas', 'Texas', .46, .76], ['memphis', 'Memphis', .66, .58], ['midwest', 'Upper Midwest', .50, .23], ['pacnw', 'Pacific NW', .10, .16], ['central', 'Central States', .49, .47], ['northeast', 'Northeast', .89, .32]];
   var regs = R2.map(function (r, i) { return { id: r[0], name: r[1], x: r[2], y: r[3], ownerColor: cols[i] }; });
-  PIX.map(g, 4, 4, 232, 130, regs, 'texas'); PIX.map(g, 244, 4, 72, 44, regs, null); PIX.map(g, 4, 140, 120, 36, regs.slice(0, 4), 'georgia');
+  PIX.map(g, 4, 4, 300, 170, regs, 'texas'); PIX.map(g, 312, 4, 108, 64, regs, null); PIX.map(g, 312, 76, 108, 64, regs.slice(0, 4), 'georgia');
 });
-scene('icons', 'Icons 10x10', 320, 180, 4, function (g) {
-  g.fillStyle = '#2a2a50'; g.fillRect(0, 0, 320, 180); var n = PIX.icon.names;
-  n.forEach(function (nm, i) { var x = 8 + (i % 6) * 52, y = 10 + ((i / 6) | 0) * 34; PIX.icon(g, nm, x + 16, y); PIX.text(g, nm, x + 21, y + 14, { color: '#fff', align: 'center' }); });
+scene('icons', 'Icons 10x10 (and x2)', NW, NH, 3, function (g) {
+  g.fillStyle = '#2a2a50'; g.fillRect(0, 0, NW, NH); var n = PIX.icon.names;
+  n.forEach(function (nm, i) { var x = 8 + (i % 7) * 58, y = 10 + ((i / 7) | 0) * 36; PIX.icon(g, nm, x + 18, y); PIX.text(g, nm, x + 23, y + 14, { color: '#fff', align: 'center' }); });
+  n.slice(0, 8).forEach(function (nm, i) { PIX.icon(g, nm, 10 + i * 30, 170, 2); });
+});
+scene('night', 'night:true variants (tiers 1, 2, 3) and day backyard', NW, NH, 2, function (g) {
+  [[1, true, 0, 0], [2, true, 214, 0], [3, true, 0, 120], [0, false, 214, 120]].forEach(function (c) { var cv = document.createElement('canvas'); cv.width = NW; cv.height = NH; var cg = cv.getContext('2d'); cg.imageSmoothingEnabled = false; var st = PIX.stage(cg, { tier: c[0], night: c[1], excite: 0.6, t: T, logo: LOGO, apron: 'NIGHT SHOW' }); figures(cg, st, false); st.front(cg); g.drawImage(cv, 0, 0, NW, NH, c[2], c[3], 213, 120); });
+});
+scene('anim', 'Crowd animation: tier 3 excite 1.0 at t = 0, 0.12, 0.25, 0.4 (top 60 px of each)', NW, NH, 3, function (g) {
+  [0, 0.12, 0.25, 0.4].forEach(function (tt, i) { var cv = document.createElement('canvas'); cv.width = NW; cv.height = NH; var cg = cv.getContext('2d'); cg.imageSmoothingEnabled = false; var st = PIX.stage(cg, { tier: 3, excite: 1, t: tt, logo: LOGO }); st.front(cg); g.drawImage(cv, 0, 40, NW, 60, 0, i * 60, NW, 60); });
 });
 (function () {
   var c = PIX.css(), s = document.createElement('section'); s.id = 'css'; s.innerHTML = '<h2>PIX.css() images</h2><div class="row"></div>'; var r = s.querySelector('.row');
@@ -99,12 +104,11 @@ scene('icons', 'Icons 10x10', 320, 180, 4, function (g) {
     '<div class="cssbox" style="width:200px;height:60px;border:18px solid transparent;border-image:url(' + c.buttonHot + ') 6 fill / 18px;color:#2a1a20">Button hot</div>';
   document.body.appendChild(s);
 })();
-// benchmark: cached frame cost of stage + front
 window.__bench = function (tier, ex) {
-  var cv = document.createElement('canvas'); cv.width = 320; cv.height = 180; var g = cv.getContext('2d'), n = 300, i;
+  var cv = document.createElement('canvas'); cv.width = NW; cv.height = NH; var g = cv.getContext('2d'), n = 300, i;
   for (i = 0; i < 30; i++) { var s0 = PIX.stage(g, { tier: tier, excite: ex, t: i * 0.1, logo: LOGO, apron: 'X' }); s0.front(g); }
   var t0 = performance.now(); for (i = 0; i < n; i++) { var s1 = PIX.stage(g, { tier: tier, excite: ex, t: i * 0.033, logo: LOGO, apron: 'KAYFABE', blood: [{ u: .3, v: .5, n: 4 }] }); s1.front(g); }
   return (performance.now() - t0) / n;
 };
-document.title = 'PIX stage test - errors: ' + errors.length; window.__errors = errors;
+document.title = 'PIX stage test v3 - sprites ' + (spriteOK ? 'used' : 'silhouettes') + ' - errors: ' + errors.length; window.__errors = errors; window.__spriteOK = spriteOK;
 </script></body></html>

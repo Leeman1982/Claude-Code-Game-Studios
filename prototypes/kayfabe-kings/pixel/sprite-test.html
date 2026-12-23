@@ -91,11 +91,9 @@ function secPortraits() {
   var moods = ['neutral', 'angry', 'smug', 'hurt', 'happy', 'bloody'], names = ['patriot', 'giant', 'lady', 'mask', 'manager', 'paint', 'skull', 'wiry'];
   var g = mk(d, 427, 240, names.join(' '), S, '#30244a'); g.fillStyle = '#30244a'; g.fillRect(0, 0, 427, 240);
   names.forEach(function (n, r) { moods.forEach(function (m, i) { if (r < 4) g.drawImage(PIX.portrait(LOOKS[n], m, 48), 4 + i * 52, 2 + r * 52); }); });
-  names.forEach(function (n, r) { moods.forEach(function (m, i) { g.drawImage(PIX.portrait(LOOKS[n], m, 32), 4 + i * 36, 212 - 0 * r); }); if (r > 0) return; });
-  var g2 = mk(d, 427, 240, 'more portraits at 48 / 32 / 24', S, '#30244a');
+  var g2 = mk(d, 427, 240, 'more portraits at 48, plus 32 and 24 px (right column)', S, '#30244a');
   names.forEach(function (n, r) { moods.forEach(function (m, i) { if (r >= 4) g2.drawImage(PIX.portrait(LOOKS[n], m, 48), 4 + i * 52, 2 + (r - 4) * 52); }); });
-  ['patriot', 'lady', 'giant', 'mask'].forEach(function (n, k) { moods.forEach(function (m, i) { g2.drawImage(PIX.portrait(LOOKS[n], m, 32), 4 + i * 36, 112 + k * 0); }); });
-  ['patriot', 'lady'].forEach(function (n, k) { moods.forEach(function (m, i) { g2.drawImage(PIX.portrait(LOOKS[n], m, 24), 230 + i * 28, 112 + k * 28); }); });
+  ['neutral', 'hurt', 'bloody'].forEach(function (m, i) { ['patriot', 'lady', 'giant', 'mask'].forEach(function (n, k) { g2.drawImage(PIX.portrait(LOOKS[n], m, 32), 322 + i * 34, 2 + k * 36); g2.drawImage(PIX.portrait(LOOKS[n], m, 24), 322 + i * 28, 150 + k * 22); }); });
 }
 var STRIP = ['punch', 'chop', 'kick', 'clothesline', 'bodyslam', 'backbreaker', 'gorillapress', 'suplex', 'german', 'piledriver', 'ddt', 'hiptoss', 'irishwhip', 'airplanespin', 'elbowdrop', 'legdrop', 'splash', 'dropkick', 'topelbow', 'crossbody', 'headlock', 'sleeper', 'bostoncrab', 'cover', 'chairshot', 'tenpunch', 'bladejob', 'postslam', 'cageclimb', 'stomp', 'knee', 'bearhug', 'rollup', 'abstretch', 'headbutt', 'choke', 'cornersplash', 'foreignobject', 'powder', 'lockup', 'figurefour', 'claw', 'refbump', 'taunt', 'tag', 'bigboot', 'eyerake', 'cageram'];
 function strip(d, fam) {
