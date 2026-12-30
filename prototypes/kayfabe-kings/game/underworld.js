@@ -95,7 +95,7 @@ function loansWeekly() {
       addNews(`${victim.name} was jumped in a motel parking lot — both knees. Nobody saw anything. Everyone knows why.`, 'bad');
       legalHeat('press', 4);
     } else if (ln.missed === 3) {
-      const loss = Math.round(Math.max(1500, Math.abs(cashOf()) * 0.25 + 2000 * inflate(S.day)));
+      const loss = Math.round(Math.max(1500 * purse(), Math.abs(cashOf()) * 0.25 + 2000 * purse() * inflate(S.day)));
       addCash(-loss, 'Fire damage (no insurance pays for this)');
       addNews(`Your ${S.seat === 'promoter' ? 'office' : 'apartment'} burned down at 3 a.m. The fire marshal smelled gasoline. You smelled Sal.`, 'bad');
       legalHeat('feds', 6); S.promo.scandal += 4;

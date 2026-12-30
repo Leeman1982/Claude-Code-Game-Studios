@@ -78,6 +78,14 @@ function goals() {
   if (!roster().length) g.push(['Now', 'Sign your first wrestlers (Talent tab). Greenhorns work for gas money.']);
   else if (!S.card.matches.length) g.push(['Now', 'Book this week\'s card (Booking tab), or hit Auto-book.']);
   else if (rt < 5) g.push(['Now', `Reach ${venueOf(rt + 1).rep} reputation to run a ${venueOf(rt + 1).name}. (${Math.round(P.rep)} now)`]);
+  const fit = roster().filter(available).length;
+  if (roster().length && fit < 6) g.push(['Now', `Only ${fit} of your crew can work. Sign cheap help (Talent tab): a thin card draws a thin house.`]);
+  if (S.card.matches.length) {
+    const nets = S.loop.map(e => ({ e, net: projectNet(e, S.card) })), worst = nets.slice().sort((a, b) => a.net - b.net)[0];
+    if (worst && worst.net < 0) g.push(['Now', `${townOf(worst.e.town).name} is projected to lose ${money(-worst.net)} a show. Try a smaller building, a cheaper ticket or another town (Town Loop).`]);
+    const up = nets.map(n => ({ n, b: bestDate(S.card, n.e.town) })).filter(x => x.b && x.b.net > Math.max(20, x.n.net * 1.15) && x.b.entry.tier > x.n.e.tier).sort((a, b) => b.b.net - b.n.net - a.b.net + a.n.net)[0];
+    if (up) g.push(['Now', `${townOf(up.n.e.town).name} could move up to a ${venueOf(up.b.entry.tier).name} at $${up.b.entry.price}: about ${money(up.b.net)} a show instead of ${money(up.n.net)}.`]);
+  }
   if (next && P.office < 3) g.push(['This year', `Move into a ${next.name} (${money(officeCost(P.office + 1))}): ${next.loop} loop towns, ${next.regions} regions.`]);
   if (!P.alliance && P.rep >= S.alliance.repNeeded - 5) g.push(['This year', `Join the ${S.alliance.name} (rep ${S.alliance.repNeeded}+): protection and World Champion dates.`]);
   if (!S.national.on && yearOf(S.day) >= tune.nationalYear - 1) g.push(['The big leagues', `Go national: reputation ${tune.nationalRep}, a Corner Office, ${money(officeCost(4))}. (National tab)`]);
@@ -214,12 +222,13 @@ function bookingHTML() {
   </div>
   <div class="col">
     <div class="panel"><h3>THE OFFICE'S NUMBERS</h3>
-      ${cd ? `<div class="row">Card draw <b>${cd.draw.toFixed(1)}</b> (main event ${cd.main.toFixed(0)}, depth ${cd.depth.toFixed(0)}${cd.feud ? `, feud heat ${Math.round(cd.feud.heat)}` : ''})</div>` : ''}
+      ${cd ? `<div class="row">Card draw <b>${cd.draw.toFixed(1)}</b> (main event ${cd.main.toFixed(0)}, depth ${cd.depth.toFixed(0)}${cd.feud ? `, feud heat ${Math.round(cd.feud.heat)}` : ''})</div>
+        <div class="row sub">${esc(firstGm.town.name)}: ${Math.round(firstGm.known * 100)}% have heard of you (reputation) · word of mouth <b class="${firstGm.buzz >= 1 ? 'good' : 'bad'}">${firstGm.buzz >= 1 ? '+' : ''}${Math.round(firstGm.buzz * 100 - 100)}%</b> · they expect ${expectedStars(firstGm.tier).toFixed(1)}★ and ${expectedMatches(firstGm.tier)} matches${firstGm.short ? ` <span class="bad">(${firstGm.short} short)</span>` : ''}</div>` : ''}
       <table class="t"><tr><th>Show</th><th>Bldg</th><th>House</th><th>Gate</th><th>Net*</th></tr>
-      ${(UI.cardMode === 'super' && sc ? [{ e: sc, gm: gateModel(sc, card) }] : loopRows).map(r => { const c = showCosts(r.e, card, r.gm); const net = r.gm.att * r.gm.price * (1 - tune.commissionTax) + r.gm.att * tune.merchPerHead - c.total; return `<tr><td>${DOW[r.e.dow != null ? r.e.dow : r.e.day % 7]} ${esc(r.gm.town.name)}</td><td>${esc(r.gm.venue.name)}</td><td>${r.gm.att}/${r.gm.cap}</td><td>${money(r.gm.att * r.gm.price)}</td><td class="${net >= 0 ? 'good' : 'bad'}">${money(net)}</td></tr>`; }).join('')}
+      ${(UI.cardMode === 'super' && sc ? [{ e: sc, gm: gateModel(sc, card) }] : loopRows).map(r => { const c = showCosts(r.e, card, r.gm); const net = projectNet(r.e, card, r.gm); return `<tr><td>${DOW[r.e.dow != null ? r.e.dow : r.e.day % 7]} ${esc(r.gm.town.name)}</td><td>${esc(r.gm.venue.name)}</td><td>${r.gm.att}/${r.gm.cap}</td><td>${money(r.gm.att * r.gm.price)}</td><td class="${net >= 0 ? 'good' : 'bad'}">${money(net)}</td></tr>`; }).join('')}
       </table>
       ${cost ? `<div class="sub">*Per show: payoffs ${money(cost.payoffs)}, building ${money(cost.rent)}, ring/crew/refs ${money(cost.ring + cost.refs + cost.setup)}, travel ${money(cost.travel)}, ads ${money(cost.promo)}${cost.stipCost ? `, gimmick matches ${money(cost.stipCost)}` : ''}.</div>` : ''}
-      <div class="row">Ads per show: <input type="range" min="0" max="${Math.max(500, Math.round((firstGm ? firstGm.cap : 500) * 0.4 * inflate(S.day)))}" step="10" value="${UI.cardMode === 'super' && sc ? sc.promo : S.promo.promoBudget}" data-set="${UI.cardMode === 'super' ? 'superPromo' : 'promoBudget'}"> ${money(UI.cardMode === 'super' && sc ? sc.promo : S.promo.promoBudget)}</div>
+      <div class="row">Ads per show: <input type="range" min="0" max="${Math.max(500, Math.round((firstGm ? firstGm.cap : 500) * 0.4 * inflate(S.day)))}" step="10" value="${UI.cardMode === 'super' && sc ? sc.promo : S.promo.promoBudget}" data-set="${UI.cardMode === 'super' ? 'superPromo' : 'promoBudget'}"> ${money(UI.cardMode === 'super' && sc ? sc.promo : S.promo.promoBudget)}${firstGm ? ` <span class="sub">(a ${esc(firstGm.venue.name)} needs about ${money(firstGm.adNeed)}; more does little)</span>` : ''}</div>
       ${UI.cardMode === 'super' && sc ? `
         ${S.promo.alliance ? `<label><input type="checkbox" data-set="attraction" ${card.attraction ? 'checked' : ''}> Bring in ${esc(S.alliance.champ)} (${money(S.alliance.guarantee * inflate(S.day))})</label>` : ''}
         <div class="row">Broadcast: <select data-set="broadcast">${opt('none', 'Live gate only', sc.broadcast)}${yearOf(S.day) >= N.cc.unlock ? opt('cc', `Closed-circuit (${money(N.cc.cost * inflate(S.day))} setup)`, sc.broadcast) : ''}${yearOf(S.day) >= N.ppv.unlock && S.national.cable ? opt('ppv', `Pay-per-view (${money(N.ppv.cost * inflate(S.day))})`, sc.broadcast) : ''}</select></div>
@@ -559,7 +568,7 @@ function modalHTML() {
   if (md.kind === 'event') { const e = S.pending[0]; if (!e) { UI.modal = null; return ''; }
     const w = e.w && S.wrestlers[e.w];
     inner = `<div class="evt">${w ? `<canvas data-look="${e.w}" data-mood="hurt" width="96" height="96" style="width:192px;height:192px;flex:none"></canvas>` : ''}<div><h2>${esc(fillText(e.title, e))}</h2><p>${esc(fillText(e.text, e))}</p>
-      ${e.choices.map((c, i) => `<button class="big choice" data-act="choose" data-arg="${i}">${i + 1}. ${esc(fillText(c.label, e))}</button>`).join('')}</div></div>`; }
+      ${e.choices.map((c, i) => `<button class="big choice" data-act="choose" data-arg="${i}">${i + 1}. ${esc(choiceLabel(c, e))}</button>`).join('')}</div></div>`; }
   if (md.kind === 'result') inner = md.html + '<div class="mfoot"><button class="big" data-act="close">OK</button></div>';
   if (md.kind === 'shownight') inner = showNightHTML(md.show);
   if (md.kind === 'showres') inner = showResultsHTML(md.show) + '<div class="mfoot"><button class="big" data-act="close">OK</button></div>';

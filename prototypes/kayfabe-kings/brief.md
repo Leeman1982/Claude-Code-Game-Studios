@@ -14,6 +14,8 @@ ok i want to make a 1980s usa pro wrestling managmaent game, you can play as a w
 After play: Please do a complete graphical overhaul. I want the exact 16bit arcade style graphics of wrestlefest. Arcade game. Also expand all layers.. make the game deeper and lean more into the seedy underworld . Expand all game modes. increase stats and depth. Accurate ISH moves. And lots of them. Blood in matches. Cage matches etc. Real 80s territories, moving up to WWE levels if you are successful.
 After play: Those graphics look nothing like the wrestlefest ones. Not good!
 After play: i was so disapointed with this. it looks a mess. the graphics are nothing like the arcade wrestelfest sprites. please! improve this. . sprites and animation is absolutley terrible. please research the wwf wrestlefest arcade sprites, and make custom 2d sprite sheets for each character. maybe reduce the amount of wrestlers at first until the art is correct. maybe 50 to start.
+After play: Keep version 3
+After play: Balance the early game
 
 **Pitch:** Start in 1981 as a nobody running backyard and barn shows, then book, hustle, work the gate and scheme your way to owning the hottest wrestling territory in America before the national invasion swallows everyone.
 

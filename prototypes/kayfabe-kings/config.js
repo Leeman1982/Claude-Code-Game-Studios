@@ -19,13 +19,13 @@ window.CONFIG = {
   ringRental: { value: 90, min: 0, max: 500, step: 10 },              // $ per show until you buy a ring
   ringBuyCost: { value: 4500, min: 500, max: 20000, step: 100 },      // $ to own a ring + truck
   inflation: { value: 0.045, min: 0, max: 0.12, step: 0.005 },        // yearly price/wage inflation
-  officeRent1: { value: 150, min: 0, max: 2000, step: 10 },           // $/month office tier 1
-  officeRent2: { value: 450, min: 0, max: 4000, step: 10 },           // $/month office tier 2
-  officeRent3: { value: 1400, min: 0, max: 10000, step: 50 },         // $/month office tier 3
+  officeRent1: { value: 250, min: 0, max: 2000, step: 10 },           // $/month office tier 1
+  officeRent2: { value: 1500, min: 0, max: 4000, step: 10 },           // $/month office tier 2
+  officeRent3: { value: 5000, min: 0, max: 10000, step: 50 },         // $/month office tier 3
   officeCost1: { value: 1500, min: 0, max: 20000, step: 100 },        // $ to move into office tier 1
   officeCost2: { value: 9000, min: 0, max: 60000, step: 500 },        // $ to move into office tier 2
   officeCost3: { value: 40000, min: 0, max: 200000, step: 1000 },     // $ to move into office tier 3
-  officeRent4: { value: 6000, min: 0, max: 40000, step: 100 },        // $/month national headquarters
+  officeRent4: { value: 14000, min: 0, max: 40000, step: 100 },        // $/month national headquarters
   officeCost4: { value: 250000, min: 0, max: 2000000, step: 5000 },   // $ to move into national headquarters (going national)
 
   // ---- Gate model ----
@@ -34,10 +34,24 @@ window.CONFIG = {
   townFatigue: { value: 0.14, min: 0, max: 0.6, step: 0.01 },         // demand lost per show in the same town in the last 28 days
   oppositionHit: { value: 0.35, min: 0, max: 0.8, step: 0.05 },       // demand lost when a rival runs the same town the same night
   adPerSeat: { value: 0.1, min: 0, max: 1, step: 0.01 },              // $ of posters/radio per seat in the building for full hype (less = emptier house)
-  buildingPct: { value: 0.15, min: 0, max: 0.4, step: 0.01 },         // armories and bigger take this share of the gate as rent when it beats the flat rate
+  buildingPct: { value: 0.18, min: 0, max: 0.4, step: 0.01 },         // armories and bigger take this share of the gate as rent when it beats the flat rate
+  knownRep: { value: 45, min: 10, max: 100, step: 1 },                // reputation at which the whole town has heard of you
+  knownCurve: { value: 0.65, min: 0.2, max: 2, step: 0.05 },          // how slowly word spreads before that (higher = nobodies draw fewer)
+  knownFloor: { value: 0.17, min: 0, max: 1, step: 0.01 },            // share of the usual demand a total nobody still gets
+  wordOfMouth: { value: 0.22, min: 0, max: 1, step: 0.01 },           // demand gained or lost in a town per star above or below what that building expects
+  expectStars: { value: 0.5, min: 0, max: 3, step: 0.05 },            // stars a backyard crowd expects
+  expectPerTier: { value: 0.25, min: 0, max: 1, step: 0.05 },         // extra stars expected per step up in building
+  cardSize: { value: 3, min: 1, max: 8, step: 1 },                    // matches a backyard or barn crowd expects; halls expect one more per step up
+  shortCard: { value: 0.08, min: 0, max: 0.4, step: 0.01 },           // demand lost per match the card falls short of that
+  repFill: { value: 0.19, min: 0, max: 0.5, step: 0.01 },             // reputation from a full house
+  repPerTier: { value: 0.65, min: 0, max: 2, step: 0.05 },             // how much slower a name grows per step up in building
+  repStars: { value: 0.12, min: 0, max: 0.5, step: 0.01 },            // reputation per star above what the building expects
+  startAds: { value: 10, min: 0, max: 200, step: 5 },                 // $ of ads per show on day 1 (a backyard needs about $8)
   tvHype: { value: 0.35, min: 0, max: 1, step: 0.05 },                // demand boost in a region where you have weekly TV
   mainEventPct: { value: 0.06, min: 0, max: 0.2, step: 0.01 },        // share of the gate the main event splits (on top of their per-show rate)
-  talentPool: { value: 0.22, min: 0, max: 0.5, step: 0.01 },          // share of every gate that goes into the payoff envelopes on top of base rates
+  talentPool: { value: 0.34, min: 0, max: 0.6, step: 0.01 },          // share of the gate that goes into the payoff envelopes on top of base rates
+  hallPay: { value: 40, min: 0, max: 200, step: 5 },                  // $ minimum per man per step up in building (a legion hall is two steps): nobody works a sold-out hall for gas money
+  poolFree: { value: 300, min: 0, max: 5000, step: 25 },              // $ of gate before that share starts: nobody asks for points on a backyard
   incomeTax: { value: 0.32, min: 0, max: 0.6, step: 0.01 },           // share of last year's show profit the IRS takes every April
   starPower: { value: 1.6, min: 0.5, max: 4, step: 0.1 },             // how much the main event's draw dominates the gate
   walkUpVariance: { value: 0.12, min: 0, max: 0.4, step: 0.01 },      // random +/- share of the gate (weather, payday, the Steelers game)
@@ -45,6 +59,7 @@ window.CONFIG = {
   // ---- Match sim ----
   beatsPerMinute: { value: 1.1, min: 0.5, max: 3, step: 0.1 },        // spots per minute of match time
   botchScale: { value: 1, min: 0, max: 3, step: 0.1 },                // multiplies every move's risk
+  lightInjury: { value: 8, min: 2, max: 60, step: 1 },                // most days a botched basic move (a punch, a slam) keeps a man out
   injuryScale: { value: 1, min: 0, max: 3, step: 0.1 },               // multiplies the chance a botch hurts someone
   matchViewSpeed: { value: 1, min: 0.25, max: 4, step: 0.25 },        // playback speed of the animated match
   beatSeconds: { value: 1.25, min: 0.4, max: 3, step: 0.05 },         // seconds each spot takes on screen at speed 1
@@ -62,6 +77,11 @@ window.CONFIG = {
   raidChance: { value: 0.035, min: 0, max: 0.3, step: 0.005 },        // weekly chance a rival offers your unhappy star a deal
 
   // ---- World ----
+  eventFans: { value: 0.025, min: 0, max: 0.2, step: 0.005 },         // fan points per head an event wins or loses you
+  eventPurse0: { value: 0.35, min: 0.05, max: 3, step: 0.05 },        // size of event money while backyards are your biggest building
+  eventPurse1: { value: 0.5, min: 0.05, max: 3, step: 0.05 },         // ...barns
+  eventPurse2: { value: 0.7, min: 0.05, max: 3, step: 0.05 },         // ...legion halls
+  eventPurse3: { value: 1, min: 0.05, max: 3, step: 0.05 },           // ...armories and up
   eventChance: { value: 0.22, min: 0, max: 1, step: 0.01 },           // chance per day a backstage/business event lands on the desk
   rivalGrowth: { value: 1, min: 0, max: 3, step: 0.1 },               // how fast rival territories grow
   invaderScale: { value: 1, min: 0, max: 3, step: 0.1 },              // how brutal the 1984+ national invasion is

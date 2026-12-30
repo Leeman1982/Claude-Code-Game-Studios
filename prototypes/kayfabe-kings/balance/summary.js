@@ -1,0 +1,10 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Sums up the lines balance/probe.js prints: who went broke and when, cash, reputation, and money per show.
+const L=require('fs').readFileSync(0,'utf8').trim().split('\n').map(x=>JSON.parse(x)),q=(a,p)=>{a=a.filter(x=>x!=null).sort((x,y)=>x-y);return a.length?a[Math.min(a.length-1,Math.floor(p*a.length))]:'-'};
+L.filter(r=>r.err).slice(0,2).forEach(r=>console.log(r.pol,r.seed,r.err));
+for(const p of [...new Set(L.map(r=>r.pol))]){const R=L.filter(r=>r.pol===p&&!r.err),n=R.length;const dead=d=>Math.round(100*R.filter(r=>r.end!=='alive'&&r.day<=d).length/n)+'%';
+console.log(`\n== ${p}  n=${n}  gone by 3mo ${dead(91)} 6mo ${dead(182)} 1yr ${dead(365)} 2yr ${dead(730)}  causes ${JSON.stringify(R.reduce((o,r)=>(o[r.end]=(o[r.end]||0)+1,o),{}))}`);
+for(const d of [28,91,182,364,729])console.log(`  day ${d}: cash p10/50/90 ${[.1,.5,.9].map(x=>q(R.map(r=>r.cash[d]),x)).join(' / ')}   fans ${q(R.map(r=>(r.fan||{})[d]),.5)}  towns ${q(R.map(r=>(r.wk||{})[d]),.5)}  rep ${[.1,.5,.9].map(x=>q(R.map(r=>r.rep[d]),x)).join(' / ')}`);
+console.log(`  lowest cash p10/50/90 ${[.1,.5,.9].map(x=>q(R.map(r=>r.low),x)).join(' / ')}  losing shows ${Math.round(100*R.reduce((t,r)=>t+r.lossShows,0)/R.reduce((t,r)=>t+r.shows,0))}%`);
+for(let k=0;k<6;k++){const T=R.map(r=>r.tier[k]).filter(Boolean);if(T.length){const s=T.reduce((a,t)=>a.map((v,i)=>v+t[i]),[0,0,0,0]);console.log(`  tier ${k}: ${T.length} runs reach, median day ${q(R.map(r=>r['t'+k]),.5)}, ${s[0]} shows, avg gate ${Math.round(s[3]/s[0])}, avg profit ${Math.round(s[1]/s[0])}, fill ${Math.round(100*s[2]/s[0])}%`);const z={};R.forEach(r=>{for(const f in (r.z||{})[k]||{})z[f]=(z[f]||0)+r.z[k][f];});console.log('     '+Object.entries(z).filter(x=>x[1]>0).map(([f,v])=>f+' '+(f==='stars'||f==='men'?(v/s[0]/100).toFixed(2):Math.round(v/s[0]))).join(' '));}}
+const c={},sh=R.reduce((t,r)=>t+r.shows,0);R.forEach(r=>{for(const k in r.cat)c[k]=(c[k]||0)+r.cat[k];});console.log('  $ per show: '+Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+' '+Math.round(v/sh)).join(', '));}

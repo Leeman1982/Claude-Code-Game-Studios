@@ -166,7 +166,7 @@ function newGame(opts) {
     v: 2, seat: opts.seat || 'promoter', day: 0, over: null, won: false,
     promo: { name: opts.name || 'Backwoods Championship Wrestling', color: opts.color || '#e8b020', home: opts.region,
       cash: Math.round(tune.startCash), rep: 3, scandal: 0, office: 0, ownRing: false, payPolicy: 'fair',
-      alliance: false, open: {}, tv: {}, school: false, refs: 1, promoBudget: 50, fanMail: 0, refId: null, bloodPolicy: 'allowed' },
+      alliance: false, open: {}, tv: {}, school: false, refs: 1, promoBudget: tune.startAds, fanMail: 0, refId: null, bloodPolicy: 'allowed' },
     regions: {}, wrestlers: {}, managers: {}, rivals: {}, invader: null,
     loop: [], card: { matches: [], tv: { feature: [], angle: 'promo' } }, supercard: null,
     feuds: [], belts: [], ledger: [], week: null, news: [], pending: [], lastShows: [], flags: {},

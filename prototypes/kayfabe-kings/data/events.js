@@ -893,9 +893,9 @@ window.EVENTS = [
     when: { minDay: 20, tier: [0, 5], need: ['seat:promoter'] },
     text: `The box office is empty, the ring truck needs tires and the bank has stopped returning calls. A man who sells "pipe supplies" slides into your booth at the diner and says, quietly, that money is available. He says it like a wedding toast.`,
     choices: [
-      { label: `Borrow $4,000 from {npc:dewey_tolliver} (3%/wk)`, fx: [{ cash: 4000 }, { loan: { lender: 'shark_dewey', amt: 4000 } }, { npc: 'dewey_tolliver', amt: 5 }, { flag: 'sharkDebt' }, { chain: 'shark_first_reminder', days: 21 }] },
-      { label: `Borrow $12,000 from {npc:nicky_plumber} (5%/wk)`, fx: [{ cash: 12000 }, { loan: { lender: 'shark_nicky', amt: 12000 } }, { mob: 6 }, { flag: 'sharkDebt' }, { chain: 'shark_first_reminder', days: 21 }] },
-      { label: `Try the bank first`, fx: [{ chance: 0.5, then: [{ cash: 3000 }, { loan: { lender: 'bank', amt: 3000 } }], else: [{ rep: -1 }] }] },
+      { label: `Borrow $4,000 from {npc:dewey_tolliver} (3%/wk)`, fx: [{ loan: { lender: 'shark_dewey', amt: 4000 } }, { npc: 'dewey_tolliver', amt: 5 }, { flag: 'sharkDebt' }, { chain: 'shark_first_reminder', days: 21 }] },
+      { label: `Borrow $12,000 from {npc:nicky_plumber} (5%/wk)`, fx: [{ loan: { lender: 'shark_nicky', amt: 12000 } }, { mob: 6 }, { flag: 'sharkDebt' }, { chain: 'shark_first_reminder', days: 21 }] },
+      { label: `Try the bank first`, fx: [{ chance: 0.5, then: [{ loan: { lender: 'bank', amt: 3000 } }], else: [{ rep: -1 }] }] },
       { label: `Walk away`, fx: [{ locker: -1 }] }
     ] },
 
@@ -957,8 +957,8 @@ window.EVENTS = [
     when: { minDay: 30, tier: [1, 5], need: ['seat:promoter'] },
     text: `Mr. Pettibone, vice president of First Citizens Savings & Loan, has seen your TV show and, against all odds, enjoyed it. He will advance money at 1% a week if you promise there will be no scandals. He asks about your "reputation". You say it is excellent.`,
     choices: [
-      { label: `Take $5,000 at 1%`, fx: [{ cash: 5000 }, { loan: { lender: 'bank', amt: 5000 } }] },
-      { label: `Take $2,000 and look respectable`, fx: [{ cash: 2000 }, { loan: { lender: 'bank', amt: 2000 } }, { rep: 1 }] },
+      { label: `Take $5,000 at 1%`, fx: [{ loan: { lender: 'bank', amt: 5000 } }] },
+      { label: `Take $2,000 and look respectable`, fx: [{ loan: { lender: 'bank', amt: 2000 } }, { rep: 1 }] },
       { label: `Decline`, fx: [{ locker: 1 }] }
     ] },
 
@@ -966,8 +966,8 @@ window.EVENTS = [
     when: { minDay: 60, tier: [1, 5], need: ['seat:promoter'] },
     text: `Local 118's credit union will lend you money at 1.5% a week as a "friend of the local". All they want is a union stagehand quota at every show and a front-row table for the steward's family. You are not sure what a stagehand is for.`,
     choices: [
-      { label: `Borrow $3,500`, fx: [{ cash: 3500 }, { loan: { lender: 'credit_union', amt: 3500 } }, { locker: -2 }] },
-      { label: `Borrow $1,500`, fx: [{ cash: 1500 }, { loan: { lender: 'credit_union', amt: 1500 } }] },
+      { label: `Borrow $3,500`, fx: [{ loan: { lender: 'credit_union', amt: 3500 } }, { locker: -2 }] },
+      { label: `Borrow $1,500`, fx: [{ loan: { lender: 'credit_union', amt: 1500 } }] },
       { label: `Decline`, fx: [{ legal: { commission: 1 } }] }
     ] },
 
@@ -975,7 +975,7 @@ window.EVENTS = [
     when: { minDay: 50, tier: [1, 6], need: ['loan'] },
     text: `{npc:miss_odessa} sends a ham, a card and an invitation to "consolidate". She would like to roll your debts into a single, lovely note at 4% a week with a cooler house on the title. You read the card. It says "Hope".`,
     choices: [
-      { label: `Roll it into a new $6,000 note`, fx: [{ cash: 6000 }, { loan: { lender: 'shark_odessa', amt: 6000 } }, { npc: 'miss_odessa', amt: 4 }] },
+      { label: `Roll it into a new $6,000 note`, fx: [{ loan: { lender: 'shark_odessa', amt: 6000 } }, { npc: 'miss_odessa', amt: 4 }] },
       { label: `Pay down the old note ($1,500)`, fx: [{ cash: -1500 }, { npc: 'miss_odessa', amt: 3 }] },
       { label: `Burn the card`, fx: [{ npc: 'miss_odessa', amt: -6 }, { flag: 'sharkMissed' }] }
     ] },
@@ -1984,8 +1984,8 @@ window.EVENTS = [
     when: { minDay: 40, tier: [0, 4], need: ['seat:wrestler'] },
     text: `The rent is due, the truck needs a clutch and your cousin's wedding is Saturday. {npc:dewey_tolliver} knows you from the dressing room, and offers $500 at 3% a week "to a friend". He seems to have a lot of friends with sore knees.`,
     choices: [
-      { label: `Borrow $500`, fx: [{ money: 'w', amt: 500 }, { loan: { lender: 'shark_dewey', amt: 500 } }, { chain: 'ws_shark_pays_visit', days: 30 }, { flag: 'wsSharkDebt' }] },
-      { label: `Ask the bank`, fx: [{ chance: 0.35, then: [{ money: 'w', amt: 500 }, { loan: { lender: 'bank', amt: 500 } }], else: [{ morale: 'w', amt: -4 }] }] },
+      { label: `Borrow $500`, fx: [{ loan: { lender: 'shark_dewey', amt: 500 } }, { chain: 'ws_shark_pays_visit', days: 30 }, { flag: 'wsSharkDebt' }] },
+      { label: `Ask the bank`, fx: [{ chance: 0.35, then: [{ loan: { lender: 'bank', amt: 500 } }], else: [{ morale: 'w', amt: -4 }] }] },
       { label: `Skip the wedding`, fx: [{ morale: 'w', amt: -6 }] }
     ] },
 
@@ -2084,7 +2084,7 @@ window.EVENTS = [
     when: { minDay: 30, tier: [1, 5], need: ['seat:manager'] },
     text: `You manage a heel who draws heat like a magnet, and the promoter pays you in exposure. You need a loan, a coat and a cane. A man at the door offers all three for a small piece of your future.`,
     choices: [
-      { label: `Take $1,000 from {npc:miss_odessa}`, fx: [{ money: 'w', amt: 1000 }, { loan: { lender: 'shark_odessa', amt: 1000 } }] },
+      { label: `Take $1,000 from {npc:miss_odessa}`, fx: [{ loan: { lender: 'shark_odessa', amt: 1000 } }] },
       { label: `Ask the promoter for an advance`, fx: [{ chance: 0.5, then: [{ money: 'w', amt: 400 }], else: [{ push: 'w', amt: -4 }] }] },
       { label: `Make do`, fx: [{ morale: 'w', amt: -3 }] }
     ] },
@@ -2275,7 +2275,7 @@ window.EVENTS = [
     text: `A banker with a clipboard and a red tie reads about your scandal in the morning paper and, by afternoon, wants his money back. He says it over the phone in an apologetic voice that suggests he is hiding behind a desk.`,
     choices: [
       { label: `Pay it off ($3,000)`, fx: [{ cash: -3000 }, { rep: 1 }] },
-      { label: `Switch to a shark`, fx: [{ cash: 3000 }, { loan: { lender: 'shark_dewey', amt: 3000 } }, { flag: 'sharkDebt' }, { chain: 'shark_first_reminder', days: 25 }] },
+      { label: `Switch to a shark`, fx: [{ loan: { lender: 'shark_dewey', amt: 3000 } }, { flag: 'sharkDebt' }, { chain: 'shark_first_reminder', days: 25 }] },
       { label: `Stall`, fx: [{ scandal: 3 }, { legal: { press: 2 } }] }
     ] },
 

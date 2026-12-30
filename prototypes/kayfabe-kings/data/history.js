@@ -235,9 +235,9 @@ window.HISTORY = {
   venues: [
     { tier: 0, name: 'Backyard', cap: 80, rent: 0, ticket: [2, 4], setup: 40, repNeeded: 0, fireMarshal: false,
       notes: 'Folding chairs, a ring in a hay field. Beer from a cooler. Cops come if the neighbors do.' },
-    { tier: 1, name: 'Barn / Farm Hall', cap: 250, rent: 25, ticket: [3, 5], setup: 90, repNeeded: 8, fireMarshal: false,
+    { tier: 1, name: 'Barn / Farm Hall', cap: 250, rent: 40, ticket: [3, 5], setup: 90, repNeeded: 8, fireMarshal: false,
       notes: 'Hay bales, a PA from a church. Hot in summer; cold in winter.' },
-    { tier: 2, name: 'VFW / Legion Hall', cap: 500, rent: 75, ticket: [3, 6], setup: 160, repNeeded: 20, fireMarshal: true,
+    { tier: 2, name: 'VFW / Legion Hall', cap: 500, rent: 180, ticket: [3, 6], setup: 160, repNeeded: 20, fireMarshal: true,
       notes: 'Wood panel, folding chairs, a bar. The Legion keeps half the beer money.' },
     { tier: 3, name: 'Armory / High School Gym', cap: 1500, rent: 250, ticket: [4, 8], setup: 400, repNeeded: 38, fireMarshal: true,
       notes: 'Bleachers, a PA, and a coach who wants the floor back by Monday.' },

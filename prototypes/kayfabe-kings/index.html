@@ -406,7 +406,12 @@ function act(a, arg, el) {
     case 'mdown': { const ms = curCard().matches, i = +arg; if (i < ms.length - 1) [ms[i + 1], ms[i]] = [ms[i], ms[i + 1]]; break; }
     case 'mdel': curCard().matches.splice(+arg, 1); break;
     case 'cardmode': UI.cardMode = arg; UI.screen = 'booking'; break;
-    case 'ladd': { const t = S.regions[P.home].towns.find(x => !S.loop.some(e => e.town === x.id)) || S.regions[P.home].towns[0]; const tier = Math.min(repTierMax(), t.maxTier, 5); S.loop.push({ dow: (S.loop.length * 2 + 1) % 7, town: t.id, tier, price: venueOf(tier).ticket[1] }); break; }
+    case 'ladd': {
+      const b = bestDate(S.card) || { entry: { town: S.regions[P.home].towns[0].id, tier: 0, price: venueOf(0).ticket[1] }, net: 0 };
+      const dow = [5, 4, 6, 2, 3, 1, 0].find(d => !S.loop.some(e => e.dow === d)); S.loop.push(Object.assign({ dow: dow == null ? 5 : dow }, b.entry));
+      const where = `${townOf(b.entry.town).name}, ${venueOf(b.entry.tier).name}`;
+      msg = !S.card.matches.length ? `${where} added. Book a card to see the numbers.` : b.net >= 0 ? `The office picked ${where}: about ${money(b.net)} a show.` : `Added ${where}. It's the best town on offer, but it would LOSE ${money(-b.net)} a show until more people know your name. Hit ✕ to drop it for now.`; break;
+    }
     case 'ldel': S.loop.splice(+arg, 1); break;
     case 'circuit': msg = useCircuit(arg); break;
     case 'scnew': {

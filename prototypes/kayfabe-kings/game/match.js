@@ -267,7 +267,7 @@ function simulateMatch(M, cx) {
     if (botch) {
       botches++; q *= 0.3; crowd *= 0.3; text = say('botch', v); result = 'botch';
       if (chance(0.35 * tune.injuryScale * (1.2 - (def.hidden.durability || def.stats.toughness) / 100) * (1 + (mv.tier || 1) * 0.15) * (1 + def.fatigue / 100) * (style === 'stiff' ? 1.5 : 1))) {
-        const days = irnd(5, 10 + (mv.tier || 1) * 12);
+        const days = (mv.tier || 1) <= 1 ? irnd(2, tune.lightInjury) : irnd(4, 10 + mv.tier * 10);
         injuries.push({ id: def.id, days, how: `botched ${mv.name}` }); notes.push(`${def.name} hurt (${days} days)`);
       }
     } else text = say(kind || phase, v);
