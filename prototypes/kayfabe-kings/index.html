@@ -77,7 +77,7 @@
   .pmid, .pright { min-width: 0; } .pright select, .pmid select { max-width: 100%; } .pleft canvas { display: block; margin-bottom: 8px; border: 2px solid #f0b020; }
   .create { display: flex; gap: 10px; } .create > canvas { border: 2px solid #f0b020; flex: none; } .picks { display: flex; flex-wrap: wrap; gap: 2px; } .pick { cursor: pointer; } .pick canvas { display: block; }
   .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1px 10px; } .st { display: flex; align-items: center; gap: 4px; white-space: nowrap; min-width: 0; } .st > span:first-child { flex: 0 0 104px; overflow: hidden; text-overflow: ellipsis; } .st small { color: #888; margin-left: 3px; }
-  .moves { max-height: 260px; overflow-y: auto; } .mv { display: flex; gap: 5px; align-items: center; } .mv span { flex: 1; } .mv small { color: #b8a8c8; } .mv.fin span { color: #ffd040; }
+  .moves { max-height: 420px; overflow-y: auto; } .mv { display: flex; gap: 5px; align-items: center; } .mv span { flex: 1; } .mv small { color: #b8a8c8; } .mv.fin span { color: #ffd040; }
   .evt { display: flex; gap: 12px; } .evt canvas { border: 2px solid #4a3a6a; image-rendering: pixelated; } .evt p { font-size: 18px; }
   button.choice { display: block; width: 100%; text-align: left; text-transform: none !important; margin: 4px 0 !important; }
   .shownight { display: flex; gap: 14px; } .shownight canvas { border: 3px solid #000; }
@@ -248,7 +248,7 @@ function titleDraw() {
 function hasSave() { try { return !!localStorage.getItem('kayfabe-kings-save-v2'); } catch (e) { return false; } }
 function saveGame() { try { localStorage.setItem('kayfabe-kings-save-v2', JSON.stringify({ S, seed, GEN_ID })); toast('Saved.'); } catch (e) { toast('Could not save: ' + e.message); } }
 function loadGame() {
-  try { const d = JSON.parse(localStorage.getItem('kayfabe-kings-save-v2')); if (!d) { toast('No save found.'); return; } indexData(); S = d.S; CAST.forEach(id => { const w = S.wrestlers[id]; if (w) w.look = Object.assign({}, ROSTER.find(r => r.id === id).look); }); if (S.mgr) S.mgr.look = PIX.MY_LOOK; CAST_MANAGERS.forEach(id => { if (S.managers[id]) S.managers[id].look.sheet = id; }); GEN_ID = d.GEN_ID || 0; reset(); seed = d.seed; UI.modal = null; UI.screen = S.seat === 'promoter' ? 'office' : S.seat === 'wrestler' ? 'career' : 'stable'; go('play'); toast('Loaded.'); }
+  try { const d = JSON.parse(localStorage.getItem('kayfabe-kings-save-v2')); if (!d) { toast('No save found.'); return; } indexData(); S = d.S; CAST.forEach(id => { const w = S.wrestlers[id]; if (w) w.look = Object.assign({}, ROSTER.find(r => r.id === id).look); }); if (S.mgr) S.mgr.look = PIX.MY_LOOK; CAST_MANAGERS.forEach(id => { if (S.managers[id]) S.managers[id].look.sheet = id; }); GEN_ID = d.GEN_ID || 0; Object.values(S.wrestlers).forEach(w => { if (!w.wear) { w.wear = noParts(); fillMoves(w, w.id === S.me); } }); reset(); seed = d.seed; UI.modal = null; UI.screen = S.seat === 'promoter' ? 'office' : S.seat === 'wrestler' ? 'career' : 'stable'; go('play'); toast('Loaded.'); }
   catch (e) { toast('Could not load: ' + e.message); }
 }
 
@@ -395,7 +395,7 @@ function act(a, arg, el) {
     case 'replay': { const sh = S.lastShows[+arg]; watchList(sh.results.slice(-1).map(r => ({ m: r.m, res: JSON.parse(JSON.stringify(r.res)), label: 'REPLAY' })), sh.tier); return; }
     case 'showres': UI.modal = { kind: 'showres', show: S.lastShows[+arg] }; break;
     case 'scout': { const w = S.wrestlers[arg]; const c = Math.round(25 * inflate(S.day)); if (cashOf() >= c) { addCash(-c, `Scouting ${w.name}`); w.scouted = true; } break; }
-    case 'turn': { const w = S.wrestlers[arg]; w.align = w.align === 'face' ? 'heel' : 'face'; w.heat = clamp((w.heat || 0) + 10, 0, 100); w.momentum = Math.round(w.momentum / 2); addNews(`${w.name} turned ${w.align} on TV.`, 'info'); break; }
+    case 'turn': { const w = S.wrestlers[arg]; w.align = w.align === 'face' ? 'heel' : 'face'; fillMoves(w); w.heat = clamp((w.heat || 0) + 10, 0, 100); w.momentum = Math.round(w.momentum / 2); addNews(`${w.name} turned ${w.align} on TV.`, 'info'); break; }
     case 'raise': { const w = S.wrestlers[arg]; w.contract.perShow = Math.round(w.contract.perShow * 1.15); w.morale = clamp(w.morale + 12, 0, 100); w.hidden.loyalty = clamp(w.hidden.loyalty + 4, 0, 100); toast(`${w.name} now makes ${money(w.contract.perShow)}.`); break; }
     case 'release': release(S.wrestlers[arg]); UI.modal = null; break;
     case 'learn': { const w = S.wrestlers[arg]; const mv = MOVE_BY_ID[UI.learnPick]; if (!mv) { toast('Pick a move first.'); break; } const err = startLearning(w, mv); toast(err || `${w.name} starts training the ${mv.name}.`); break; }

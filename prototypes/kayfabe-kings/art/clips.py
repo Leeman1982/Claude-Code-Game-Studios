@@ -118,6 +118,44 @@ CLIPS['bladejob']['blood'] = [(.56, 1), (.66, 2), (.90, 3)]
 clip('refbump', 1.2, [.46], 'bodyslam_big', .6, ('stand', 'down'), [(0, 'run1', -40, 0), (.20, 'run4', -20, 0), (.42, 'shoulderB', 8, 0), (.70, 'shoulderB', 10, 0), (1, 'idle1', 6, 0)], [D0, (.44, 'idle1', R, 0)] + bumpback(.48, .92, R, 26, 14) + [(1, 'down2', R + 28, 0)])
 clip('cageclimb', 2.0, [], 'cage', 0, ('stand', 'down'), [(0, 'idle1', 0, 0), (.14, 'climb1', -6, 6), (.32, 'climb2', -6, 16), (.50, 'climb1', -6, 26), (.68, 'climb2', -6, 36), (.84, 'climb1', -6, 40), (1, 'climb2', -6, 44)], [(0, 'down1', R + 12, 0), (.5, 'down2', R + 12, 0), (1, 'kneeb', R + 6, 0)])
 clip('cageescape', 2.4, [], 'cage', 0, ('stand', 'down'), [(0, 'climb1', -6, 20), (.16, 'climb2', -6, 36), (.32, 'climb1', -6, 52), (.48, 'climb2', -6, 68), (.62, 'climb1', -6, 84), (.76, 'climb2', -6, 98), (.90, 'cheer1', -6, 108), (1, 'cheer2', -6, 108)], [(0, 'down1', R + 12, 0), (.5, 'down2', R + 12, 0), (1, 'kneeb', R + 6, 0)])
+# ------------------------------------------------ version 6: corner work, limb work and counters, built only from drawings already on the sheets
+LATE = len(CLIPS)
+CD = R + 6   # his back on the pads
+def corner(name, dur, hits, a, d, sfx='punch', shake=.35, end=('stand', 'hurt')): clip(name, dur, hits, sfx, shake, end, a, [(0, 'cornD', CD, 0)] + d)
+def flurry(name, wind, hit, at, ts, sfx, react='hitHi2', step=.2, back=6, dur=1.3):   # the same blow again and again to a man propped in the corner
+    a = [(0, 'idle1', at - back, 0)]; d = []
+    for t in ts: a += [(t - step * .55, wind, at - back, 0), (t - .02, hit, at, 0), (t + step * .25, hit, at, 0)]; d += [(t - .01, 'cornD', CD, 0), (t + .02, react, CD + 3, 0), (t + step * .3, 'cornD', CD, 0)]
+    corner(name, dur, ts, a + [(1, 'idle1', at - back, 0)], d + [(1, 'dazed1', CD, 0)], sfx)
+flurry('cornerchop', 'chopA', 'chopB', -4, [.28, .68], 'chop', step=.3)
+flurry('cornerforearm', 'foreA', 'foreB', 2, [.28, .68], 'punch', 'hitHi', step=.3)
+flurry('cornershoulder', 'crouch', 'shoulderB', 9, [.22, .48, .74], 'slam', 'hitLo', back=14, dur=1.7)
+corner('cornerclothes', 1.3, [.46], [(0, 'run1', -62, 0), (.12, 'run3', -46, 0), (.24, 'run5', -28, 0), (.34, 'lariatA', -16, 0), (.44, 'lariatB', -4, 0), (.66, 'lariatB', -2, 0), (1, 'idle1', -8, 0)], [(.45, 'cornD', CD, 0), (.49, 'ropeD', CD + 3, 0), (.64, 'dazed1', CD, 0), (.80, 'kneeb', CD - 2, 0), (1, 'sit1', CD - 2, 0)], 'slam', .8, ('stand', 'sit'))
+corner('cornerknee', 1.2, [.46], [(0, 'run1', -62, 0), (.12, 'run3', -42, 0), (.24, 'run5', -22, 0), (.36, 'kdrop', -2, 16), (.46, 'kdrop', 12, 24), (.58, 'crouch', 4, 0), (1, 'idle1', -6, 0)], [(.45, 'cornD', CD, 0), (.49, 'hitHi', CD + 3, 0), (.66, 'dazed1', CD, 0), (.80, 'kneeb', CD - 2, 0), (1, 'sit1', CD - 2, 0)], 'kick', .7, ('stand', 'sit'))
+_st = [.24, .42, .60, .78]
+corner('cornerstomp', 1.7, _st, [(0, 'idle1', 0, 0)] + [k for t in _st for k in ((t - .07, 'stompA', 2, 0), (t, 'stompB', 6, 0), (t + .06, 'stompB', 6, 0))] + [(1, 'idle1', 0, 0)], [(.10, 'kneeb', CD, 0), (.18, 'sit1', CD, 0)] + [k for t in _st for k in ((t + .01, 'sit1', CD + 2, 2), (t + .05, 'sit1', CD, 0))] + [(1, 'sit1', CD, 0)], 'thud', .35, ('stand', 'sit'))
+corner('cornerchoke', 1.6, [.35, .6, .85], [(0, 'idle1', -12, 0), (.14, 'choke2', -11, 0), (.34, 'choke2b', -10, 0), (.52, 'choke2', -11, 0), (.70, 'choke2b', -10, 0), (.88, 'choke2', -11, 0), (1, 'idle1', -12, 0)], [(.16, 'slpD', CD, 0), (.36, 'hitHi2', CD + 2, 0), (.54, 'slpD', CD, 0), (.72, 'hitHi2', CD + 2, 0), (1, 'dazed1', CD, 0)], 'thud', .15)
+# ---- legs
+def lowdown(name, dur, hits, a, dx, sfx='thud', shake=.5, end=('stand', 'down')): clip(name, dur, hits, sfx, shake, end, a, [(0, 'down1', dx, 0)] + [k for t in hits for k in ((t - .01, 'down1', dx, 0), (t + .03, 'downhurt', dx, 3), (t + .14, 'downhurt', dx, 0))] + [(1, 'down2', dx, 0)])
+lowdown('legstomp', 1.1, [.34, .74], [(0, 'idle1', 2, 0), (.16, 'stompA', 6, 0), (.28, 'stompA', 6, 0), (.34, 'stompB', 10, 0), (.46, 'stompB', 10, 0), (.58, 'stompA', 6, 0), (.68, 'stompA', 6, 0), (.74, 'stompB', 10, 0), (.88, 'stompB', 10, 0), (1, 'idle1', 4, 0)], R + 24)
+lowdown('legknee', 1.25, [.62], [(0, 'idle1', -16, 0), (.20, 'crouch', -14, 0), (.38, 'kdrop', 0, 26), (.52, 'kdrop', 12, 20), (.62, 'kneel1', 16, 5), (.84, 'kneel1', 14, 2), (1, 'idle1', 4, 0)], R + 14)
+lowdown('legelbow', 1.25, [.62], [(0, 'idle1', -18, 0), (.18, 'swingA', -18, 0), (.34, 'elb1', -10, 22), (.48, 'elb2', 2, 28), (.62, 'elb3', 12, 7), (.80, 'elb3', 12, 6), (1, 'kneel1', 6, 0)], R + 16, end=('kneel', 'down'))
+clip('toehold', 2.4, [.36, .60, .84], 'thud', .2, ('stand', 'down'), [(0, 'idle1', 2, 0), (.12, 'crouch', 8, 0), (.22, 'crabA', 14, 0), (.30, 'crabA', 14, 0, 1), (.38, 'crabA', 14, 0), (.54, 'crabA', 14, 0, 1), (.62, 'crabA', 14, 0), (.78, 'crabA', 14, 0, 1), (.86, 'crabA', 14, 0), (1, 'idle1', 2, 0)], [(0, 'down1', R + 20, 0)] + [k for t in (.36, .60, .84) for k in ((t, 'downhurt', R + 20, 0), (t + .12, 'down1', R + 20, 0))] + [(1, 'down2', R + 20, 0)])
+clip('anklelock', 2.6, [.42, .74], 'thud', .15, ('stand', 'downfront'), [(0, 'idle1', 2, 0), (.12, 'crouch', 4, 0), (.24, 'surfA', 8, 0), (.90, 'surfA', 8, 0), (1, 'idle1', 0, 0)], [(0, 'front1', R + 12, 0, 1), (.30, 'front1', R + 12, 0, 1), (.42, 'getA', R + 12, 0, 1), (.56, 'front2', R + 12, 0, 1), (.74, 'getA', R + 12, 0, 1), (.88, 'front1', R + 12, 0, 1), (1, 'front1', R + 12, 0, 1)])
+clip('shinkick', .8, [.46], 'kick', .35, ('stand', 'hurt'), [S0, (.18, 'stompA', 8, 0), (.36, 'stompA', 12, 0), (.44, 'stompB', 24, 0), (.70, 'stompB', 24, 0), (1, 'idle1', 6, 0)], [D0, (.44, 'idle2', N, 0), (.48, 'hitLo', N + 1, 0), (.74, 'bentL', N + 3, 0), (1, 'stag1', N + 4, 0)])
+clip('kneebreaker', 1.8, [.66], 'slam', .7, ('stand', 'kneel'), [S0, (.14, 'waistA', 6, 0), (.26, 'squat', 8, 0), (.38, 'hugA', 8, 0), (.54, 'hugA2', 8, 0), (.65, 'kneeK', 10, 0), (.84, 'kneeK', 10, 0), (1, 'idle1', 0, 0)], [D0, (.14, 'grabbed', R - 4, 0), (.26, 'hitLo', R - 8, 0), (.40, 'neckup', R - 6, 24), (.54, 'neckup', R - 6, 28), (.66, 'sit1', R + 2, 14), (.76, 'stag1', R + 8, 0), (.90, 'kneeb', R + 12, 0), (1, 'kneeb', R + 12, 0)])
+clip('dragonscrew', 1.5, [.66], 'slam', .7, ('stand', 'downfront'), [S0, (.20, 'lock1', 2, 0), (.34, 'waistA', 4, 0), (.48, 'waistA', 4, 0), (.58, 'tossA', 10, 0), (.68, 'throw', 14, 0), (.84, 'throw', 14, 0), (1, 'idle1', 6, 0)], [D0, (.14, 'kickA', N, 0), (.26, 'kickB', N - 4, 0), (.48, 'kickB', N - 4, 0), (.56, 'toss1', N - 2, 14), (.62, 'inv4', N + 4, 14), (.67, 'front1', N + 8, 0), (.74, 'front1', N + 9, 4), (1, 'front2', N + 9, 0)])
+# ---- arms
+clip('hammerlock', 2.0, [.4, .7], 'thud', .2, ('stand', 'hurt'), [S0, (.14, 'lock1', 6, 0), (.28, 'wristA', 10, 0), (.44, 'wristA2', 11, 0), (.60, 'wristA', 10, 0), (.76, 'wristA2', 11, 0), (.90, 'wristA', 10, 0), (1, 'idle1', 0, 0)], [(0, 'idle1', R, 0, 1), (.14, 'grabbed', R - 2, 0, 1), (.28, 'wristD', R - 2, 0, 1), (.44, 'wristD2', R, 0, 1), (.60, 'wristD', R - 2, 0, 1), (.76, 'wristD2', R, 0, 1), (.90, 'wristD', R - 2, 0, 1), (1, 'dazed2', R + 8, 0, 1)])
+clip('armbreaker', 1.7, [.62], 'slam', .6, ('stand', 'kneel'), [S0, (.14, 'wristA', 0, 0), (.30, 'wristA2', -2, 0), (.46, 'wristA', 2, 0), (.60, 'kneeK', 6, 0), (.82, 'kneeK', 6, 0), (1, 'idle1', 0, 0)], [D0, (.14, 'wristD', R - 1, 0), (.30, 'wristD2', R - 3, 0), (.46, 'wristD', R - 1, 0), (.60, 'bentL', R, 0), (.66, 'hitLo', R + 2, 4), (.78, 'kneeb', R + 8, 0), (1, 'kneeb', R + 10, 0)])
+clip('shoulderbreaker', 2.0, [.68], 'bodyslam_big', .9, ('stand', 'down'), [S0, (.10, 'kickB', 2, 0), (.18, 'kickB', 2, 0), (.26, 'squat', 8, 0), (.38, 'pileA', 8, 0), (.58, 'pileA', 8, 0), (.68, 'kneeK', 6, 0), (.86, 'kneeK', 6, 0), (1, 'idle1', 2, 0)], [D0, (.10, 'hitLo', R - 2, 0), (.24, 'bentL', R - 10, 0), (.32, 'inv1', R - 16, 26), (.40, 'inv2', R - 18, 34), (.58, 'inv2', R - 18, 38), (.68, 'inv2', R - 14, 18), (.76, 'inv3', R - 6, 12), (.84, 'inv4', R + 4, 4), (.90, 'bump', R + 12, 0), (1, 'down1', R + 14, 0)])
+# ---- the head
+clip('facesmash', 1.7, [.34, .58, .82], 'thud', .4, ('kneel', 'downfront'), [(0, 'idle1', 2, 0), (.12, 'crouch', 8, 0), (.22, 'camA', 14, 0), (.90, 'camA', 14, 0), (1, 'kneel1', 10, 0)], [(0, 'front1', R - 6, 0, 1), (.20, 'front1', R - 6, 0, 1)] + [k for t in (.34, .58, .82) for k in ((t - .08, 'camD', R - 6, 0, 1), (t, 'front1', R - 6, 0, 1))] + [(1, 'front2', R - 6, 0, 1)])
+# ---- over the top, and from the top onto a man who is standing
+clip('backdrop', 1.6, [.70], 'bodyslam_big', .9, ('stand', 'down'), [S0, (.14, 'crouch', 0, 0), (.24, 'bentL', 0, 0), (.38, 'bentL', 0, 0), (.48, 'throw', 0, 0), (.56, 'cheer1', -2, 0), (.84, 'cheer1', -2, 0), (1, 'idle1', 0, 0)], [(0, 'run1', R + 70, 0), (.10, 'run3', R + 50, 0), (.20, 'run5', R + 28, 0), (.32, 'bow', R - 2, 4), (.42, 'toss1', 16, 40), (.52, 'inv2', -10, 62), (.62, 'inv4', -36, 30), (.70, 'bump', -50, 0, 1), (.76, 'bump', -51, 7, 1), (.84, 'down1', -52, 0, 1), (1, 'down2', -52, 0, 1)])
+PERCH = [(0, 'climb1', -50, 14), (.10, 'climb2', -50, 22), (.18, 'climb1', -50, 32), (.27, 'perch', -50, 42), (.36, 'perch2', -50, 42), (.43, 'perch', -50, 42)]
+def dive(name, seq, end, hit, dist=24, h=10): clip(name, 2.0, [hit], 'bodyslam_big', .9, (end, 'down'), PERCH + seq, [(0, 'dazed1', R, 0), (.30, 'dazed2', R, 0), (hit - .01, 'dazed1', R, 0)] + bumpback(hit + .02, min(.95, hit + .28), R, dist, h) + [(1, 'down2', R + dist + 2, 0)])
+dive('topcross', [(.50, 'fly1', -28, 66), (.58, 'cross', 6, 50), (.66, 'cross', 26, 26), (.76, 'cross', 42, 8), (.88, 'cover1', 48, 6), (1, 'cover2', 44, 4)], 'cover', .62)
+dive('topaxe', [(.50, 'axeA', -28, 64), (.58, 'axeA', -4, 36), (.64, 'axeB', 14, 8), (.72, 'axeB', 16, 0), (.86, 'crouch', 14, 0), (1, 'idle1', 10, 0)], 'stand', .62)
 ALIAS = {'topelbowdrop': 'topelbow', 'fallawayslam': 'bellytobelly', 'northernlights': 'suplex', 'bite': 'headbutt', 'uppercut': 'punch'}
 import poses
 poses.P('splashG', turn=-22, pitch=86, sp=(-4, 0, 0), hd=(-26, 14, 0), ar=poses.arm(.20, .40, .72, .2), al=poses.arm(.20, .40, .72, .2), lr=poses.lg(-.05, -.95, .22, fp=60), ll=poses.lg(-.10, -.93, .18, fp=60), gnd=1)
@@ -155,6 +193,7 @@ def move(a, b):
         else: m = max(m, .4)
     return m + abs(A.get('pos', (0, 0, 0))[1] - B.get('pos', (0, 0, 0))[1])
 SKIP = {('down1', 'down2'), ('idle1', 'idle2'), ('front1', 'front2'), ('climb1', 'climb2'), ('crabA', 'crabA2')}
+DRAWN = None   # once set: the drawings on the finished sheets, and later clips make do with them
 def frames_for(track, dur):
     """Adds in-between drawings wherever two different poses are far enough apart in time."""
     out = []
@@ -165,11 +204,18 @@ def frames_for(track, dur):
         pa, pb = poses.POSES[a].get('pitch', 0), poses.POSES[b].get('pitch', 0)
         if abs(pa - pb) > 140 or gap < .10: continue
         if move(a, b) < .80: continue
-        lo, hi = sorted((a, b)); out.append((k[0] + (n[0] - k[0]) * .5, f'{lo}~{hi}', None, None, k[4]))
+        lo, hi = sorted((a, b))
+        if DRAWN and f'{lo}~{hi}' not in DRAWN: continue
+        out.append((k[0] + (n[0] - k[0]) * .5, f'{lo}~{hi}', None, None, k[4]))
     out.append(track[-1]); return out
 def posedef(fid):
     if '~' in fid: a, b = fid.split('~'); return tween(a, b, .5)
     return poses.POSES[fid]
+_early = list(CLIPS.values())[:LATE]
+DRAWN = {k[1] for c in _early for w in 'ad' for k in frames_for(c[w], c['dur'])} | {f for fs, _ in poses.LOOPS.values() for f in fs}
+for _n, _c in list(CLIPS.items())[LATE:]:
+    _miss = {k[1] for w in 'ad' for k in _c[w]} - DRAWN
+    if _miss: raise SystemExit(f'{_n}: not on the sheets {_miss}')
 def all_frames():
     s = set()
     for c in CLIPS.values():

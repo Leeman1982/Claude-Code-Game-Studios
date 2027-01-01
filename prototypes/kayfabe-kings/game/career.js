@@ -33,7 +33,7 @@ function setupWrestlerSeat(opts) {
   const me = newWrestler({ id: 'w_me', name: opts.wname || '"Rookie" Rex Ramsey', gimmick: c.gimmick || 'rocker', region: rid, align: c.align || 'face', age: 21,
     look: c.look || { body: 'muscle', skin: '#e8b080', hair: 'mullet', hairColor: '#f0d040', beard: 'none', mask: null, facepaint: null, gear: 'trunks', gearColor: '#e02060', gearColor2: '#ffffff', boots: '#ffffff', acc: 'headband' },
     stats, hidden: { ego: 40, loyalty: 60, pro: 70, politics: 30, ambition: 80, temper: 35, greed: 40, drink: 15, pills: 0, coke: 0, roids: 0, gamble: 10, party: 25, durability: 60, potential: 88 },
-    moves: style.moves.filter(id => MOVE_BY_ID[id]), finisher: null, salary: 35, pop: 4, catch: c.catch || 'Let\'s rock this joint!' }, emp || null);
+    moves: style.moves.filter(id => MOVE_BY_ID[id]), lite: true, finisher: null, salary: 35, pop: 4, catch: c.catch || 'Let\'s rock this joint!' }, emp || null);
   S.wrestlers.w_me = me; S.me = 'w_me';
   me.employer = emp; me.contract = { perShow: 35, until: 365 }; me.push = 12;
   S.promo.name = empName(emp);
@@ -144,7 +144,7 @@ function wrestlerDaily(out) {
   if (a === 'party') { me.morale = clamp(me.morale + 4, 0, 100); C.respect = clamp(C.respect + 0.4, 0, 100); me.hidden.drink = clamp(me.hidden.drink + 0.6, 0, 100); me.hidden.party = clamp(me.hidden.party + 0.3, 0, 100); C.bank -= 15;
     if (chance(me.hidden.coke > 20 ? 0.12 : 0.04)) me.hidden.coke = clamp(me.hidden.coke + 2, 0, 100);
     if (chance(me.hidden.drink / 1200)) { C.favor -= 12; C.bank -= 250; legalHeat('press', 3); addNews('You got arrested after a bar fight with a "tough guy" who wanted to see if it was real. The office is NOT happy.', 'bad'); } }
-  if (a === 'rest') { me.fatigue = clamp(me.fatigue - 10, 0, 100); if (me.injury > 0 && chance(0.4)) me.injury--; }
+  if (a === 'rest') { me.fatigue = clamp(me.fatigue - 10, 0, 100); if (me.injury > 0 && chance(0.4)) me.injury--; healWear(me, 1.5); }
   if (a === 'road') { C.respect = clamp(C.respect + 0.6, 0, 100); C.favor += chance(0.15) ? 1 : 0; me.hidden.party = clamp(me.hidden.party + 0.2, 0, 100); }
   // personal chemistry: pills and roids
   if (C.pills) { me.fatigue = clamp(me.fatigue - 6, 0, 100); me.hidden.pills = clamp(me.hidden.pills + 0.5, 0, 100); C.bank -= 6; }
@@ -272,7 +272,7 @@ function careerAct(id) {
     case 'push': { if (C.favor < 0) { C.favor -= 6; return 'The booker laughed you out of the office.'; } const ok = chance(0.2 + pol / 300 + cha / 400 + C.favor / 200); if (ok) { me.push = clamp((me.push || 0) + irnd(6, 14), 0, 100); return 'He leaned back and said, "Okay, kid. Let\'s see what you got." You\'re moving up the card.'; } C.favor -= 4; return '"Get over first," he said. "Then we\'ll talk."'; }
     case 'raise': { const ask = askingPrice(me); if (me.contract.perShow >= ask) { C.favor -= 5; return 'You asked for more money. He showed you the door.'; } const ok = chance(0.35 + C.favor / 150 + me.pop / 250); if (ok) { me.contract.perShow = Math.round((me.contract.perShow + ask) / 2); return `Raise! ${money(me.contract.perShow)} a show.`; } C.favor -= 6; return 'He said the house is down. It isn\'t.'; }
     case 'trainer': { const l = learnable(me).filter(m => m.tier <= 2 + Math.floor((me.stats.tech + me.stats.agi) / 70)); if (!l.length) return 'Nothing new to learn at your level.'; const cost = Math.round(150 * inflate(S.day)); if (C.bank < cost) return 'You can\'t afford the old shooter\'s fee.'; C.bank -= cost; const mv = pick(l); me.moves.push({ id: mv.id, m: 45 }); if (mv.finisher && (!me.finisher || !moveOf(me.finisher).finisher || mv.tier > moveOf(me.finisher).tier)) me.finisher = mv.id; return `An old shooter in a sweaty gym taught you the ${mv.name} (${money(cost)}).`; }
-    case 'turn': { me.align = me.align === 'face' ? 'heel' : 'face'; me.heat = clamp((me.heat || 0) + 15, 0, 100); C.favor -= 3; return `You turned ${me.align}. The booker shrugs: "Your funeral, kid."`; }
+    case 'turn': { me.align = me.align === 'face' ? 'heel' : 'face'; fillMoves(me, true); me.heat = clamp((me.heat || 0) + 15, 0, 100); C.favor -= 3; return `You turned ${me.align}. The booker shrugs: "Your funeral, kid."`; }
     case 'pills': C.pills = !C.pills; return C.pills ? 'The ring doctor slipped you a bottle. You feel GREAT.' : 'You flushed the pills. Thursday is going to hurt.';
     case 'roids': C.roids = !C.roids; return C.roids ? 'A bodybuilder at the gym set you up with a "vitamin program". Your shirts stop fitting.' : 'You came off the gear. The shrinkage is real.';
     case 'rehab': { const cost = Math.round(2500 * inflate(S.day)); if (C.bank < cost) return 'Rehab costs money you don\'t have.'; C.bank -= cost; ['drink', 'pills', 'coke'].forEach(k => me.hidden[k] = clamp(me.hidden[k] - 30, 0, 100)); C.pills = false; me.miss = 28; return 'Four weeks in a place with a lake and a lot of group hugs. You feel human.'; }

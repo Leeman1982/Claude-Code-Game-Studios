@@ -103,6 +103,29 @@ const GENERIC = { // moves anybody can throw if their sheet is thin
   abar: G('_abar', 'arm bar', 'submission', 'groundarmbar', 6, 4, 'grounded', 'down'),
 };
 
+// ---- the four parts of a body a match can wear down
+const PARTS = ['head', 'body', 'arms', 'legs'], PART_NAME = { head: 'head', body: 'back', arms: 'arm', legs: 'knee' };
+const PART_HURT = { head: ['neck', 'jaw', 'head'], body: ['ribs', 'lower back'], arms: ['shoulder', 'elbow'], legs: ['knee', 'ankle'] };
+const PART_ANIM = {
+  head: /^(punch|forearm|headbutt|axehandle|superkick|bigboot|clothesline|lariat|ddt|neckbreaker|bulldog|piledriver|tombstone|brainbuster|sleeper|headlock|chinlock|cobraclutch|choke|claw|eyerake|foreignobject|powder|chairshot|bottleshot|cageram|postslam|tenpunch|divingheadbutt|cornerforearm|cornerclothes|cornerchoke|cornerknee|facesmash|topaxe|legdrop|flyingknee|bladejob|snapmare)$/,
+  arms: /^(armbar|groundarmbar|hammerlock|armbreaker|shoulderbreaker|armdrag)$/,
+  legs: /^(legstomp|legknee|legelbow|toehold|anklelock|shinkick|kneebreaker|dragonscrew|figurefour|legsweep)$/ };
+// moves whose picture says one thing and whose name says another
+const PART_ID = [[/^(Cloverleaf|Texas Cloverleaf|Torture Rack Cloverleaf|Stretch Muffler|Single-Leg Takedown|Double-Leg Takedown|Cane to the Knee|Wheelbarrow Bodyscissors|Inverted Deathlock)$/, 'legs'],
+  [/^(Stomp on the Hand|Cobra Stretch|Octopus Hold|Crossface Chicken Wing|Full Nelson Slam|Double-Arm Slam)$/, 'arms'],
+  [/^(High Kick|Side Thrust Kick|Roundhouse Kick|Spinning Heel Kick|Enzuigiri|Spinning Wheel Kick|Axe Kick|Knee to the Face|Headscissors Takedown|Hurricanrana|Headscissors Hold|Ground Headscissors|Armtriangle Choke|Flying Leg Drop|Boot Choke|Fist Drop|Hammer Fist|Flying Headscissors|Flying Forearm|Flying Clothesline|Top-Rope Hurricanrana|Russian Leg ?sweep|Russian Leg Sweep Elbow|STF)$/, 'head'],
+  [/^(Kidney Punch|Body Blow|Body Scissors|Rake the Back|Chest Rake|Chair Across the Back|Belt Whip|Cane Crack|Chain Wrestling Sequence|Bearhug Slam)$/, 'body']];
+const partOf = mv => { if (mv.part) return mv.part; const byName = PART_ID.find(x => x[0].test(mv.name)); return mv.part = byName ? byName[1] : Object.keys(PART_ANIM).find(k => PART_ANIM[k].test(mv.anim)) || 'body'; };
+const noParts = () => ({ head: 0, body: 0, arms: 0, legs: 0 });
+/** The part of a man a move asks the most of when HE does it: a lift needs the back and knees, a dive the knees, a hold the arms. */
+const usesPart = mv => LIFTS.test(mv.anim) ? 'body' : ['top', 'running'].includes(mv.setup) || ['aerial', 'kick'].includes(mv.cat) ? 'legs' : ['hold', 'submission', 'strike', 'chop'].includes(mv.cat) ? 'arms' : null;
+/** What a man goes after: whatever his big hold needs, or a weak spot a good mechanic picks out for the night. */
+function gamePlan(w) {
+  const fin = moveOf(w.finisher), p = partOf(fin); if (['hold', 'submission'].includes(fin.cat) || p === 'legs' || p === 'arms') return p;
+  const n = k => w.moves.filter(x => partOf(moveOf(x.id)) === k).length, best = n('legs') >= n('arms') ? 'legs' : 'arms';
+  return n(best) > 3 && chance(w.stats.tech / 140 + w.stats.psychology / 400) ? best : p;
+}
+
 function moveScore(w, mv) { // can they do it, and how well (0..1)
   const req = mv.req || {}; let short = 0;
   for (const k in req) short += Math.max(0, req[k] - (w.stats[k] || 0));
@@ -116,24 +139,25 @@ const setupOK = (mv, st) => {
   if (st === 'running') return s === 'running' || s === 'standing';
   return s === 'standing' || s === 'behind' || s === 'running' && false;
 };
+const PART_RATE = { head: 0.75, body: 0.75, arms: 1.7, legs: 1.7 }, dmgy = mv => (mv.dmg || 0) >= 2;      // there are fewer ways to hurt a limb, and they do less to his wind
 // clips that are not offence: they only ever play when the match calls for them
 const NOT_A_MOVE = /^(tag|refbump|bladejob|taunt)$/;
 // moves that pick a man off his feet: a lighter man may fail to lift a heavier one
-const LIFTS = /^(bodyslam|gorillapress|backbreaker|suplex|brainbuster|german|bellytobelly|piledriver|powerslam|chokeslam|samoandrop|airplanespin|giantswing|atomicdrop)$/;
+const LIFTS = /^(bodyslam|gorillapress|backbreaker|suplex|brainbuster|german|bellytobelly|piledriver|powerslam|chokeslam|samoandrop|airplanespin|giantswing|atomicdrop|kneebreaker|shoulderbreaker)$/;
 const CAGE_MOVE = mv => /^cage/.test(mv.id) || /^cage/.test(mv.anim);      // needs the mesh
 const BODY_WEIGHT = { wiry: 190, lean: 215, stocky: 235, muscle: 255, heavy: 290, fat: 315, roided: 315, giant: 385, female: 140 };
 const weightOf = w => w.weight || BODY_WEIGHT[w.look && w.look.body] || 235;
 /** Picks a man's next move. mem: { oppHp, last:[ids], used:{id:n}, cage } = what this match has seen so far. */
 function pickMove(w, phase, defState, isHeel, noDQ, mem) {
   const cats = PHASE_CATS[phase] || PHASE_CATS.shine, M = mem || { oppHp: 50, last: [], used: {}, cage: false };
-  const legalMove = mv => mv.id !== w.finisher && !NOT_A_MOVE.test(mv.anim) && (M.cage || !CAGE_MOVE(mv)) && (isHeel || noDQ || !(mv.cheat || mv.cat === 'cheat' || mv.cat === 'weapon'));
+  const legalMove = mv => mv.id !== w.finisher && !NOT_A_MOVE.test(mv.anim) && (M.cage || !CAGE_MOVE(mv)) && (isHeel || noDQ || !(mv.cheat || mv.cat === 'cheat')) && (noDQ || mv.cat !== 'weapon');
   const own = state => {
     let l = w.moves.map(x => moveOf(x.id)).filter(mv => legalMove(mv) && setupOK(mv, state));
     const inPhase = l.filter(mv => cats.includes(mv.cat)); if (inPhase.length > 2) l = inPhase;
     return phase === 'feel' ? l.filter(mv => mv.tier <= 2) : phase === 'nearfall' && l.some(mv => mv.tier >= 2) ? l.filter(mv => mv.tier >= 2) : l;
   };
   if (defState === 'corner' || defState === 'running') {      // he was just sent there: meet him with something made for it
-    const fit = w.moves.map(x => moveOf(x.id)).filter(mv => legalMove(mv) && mv.setup === defState); if (fit.length) return wpick(fit, mv => moveScore(w, mv) + 0.1);
+    const fit = w.moves.map(x => moveOf(x.id)).filter(mv => legalMove(mv) && mv.setup === defState); if (fit.length) return wpick(fit, mv => (moveScore(w, mv) + 0.1) * (M.last.includes(mv.id) ? 0.15 : 1) / (1 + 0.5 * (M.used[mv.id] || 0)) * (partOf(mv) === M.target ? 1.5 : 1));
     return defState === 'running' ? GENERIC.clothes : chance(0.5) ? GENERIC.ten : GENERIC.splash;
   }
   let list = own(defState);
@@ -143,9 +167,11 @@ function pickMove(w, phase, defState, isHeel, noDQ, mem) {
   const gate = mv => Math.exp(-tune.stageGate * Math.max(0, mv.tier - (2 + 3 * (1 - M.oppHp / 100))));
   const G0 = GENERIC, spare = defState === 'down' ? (phase === 'heat' ? [G0.stomp, G0.elbow, G0.kneed, G0.chin] : [G0.stomp, G0.elbow, G0.kneed]) : phase === 'feel' ? [G0.feel, G0.head, G0.drag]
     : phase === 'nearfall' ? [G0.slam, G0.hip, G0.mare] : (phase === 'heat' || phase === 'cutoff') && isHeel ? [G0.rake, G0.choke, G0.forearm, G0.kick] : [G0.strike, G0.forearm, G0.kick, G0.hip];
+  // he keeps going back to the part he is working on, and to whatever is already hurt
+  const hurt = M.parts || noParts(), smart = tune.partBias * (0.4 + w.stats.psychology / 160), work = mv => (['heat', 'nearfall', 'comeback', 'shine'].includes(phase) && partOf(mv) === M.target ? 1 + smart : 1) * (1 + 0.5 * hurt[partOf(mv)] / 100);
   if (!list.length) return wpick(spare, fresh);
   // everybody can throw a punch: the basics stay in the mix, and come up more as his own moves go stale
-  return wpick(list.concat(spare), mv => spare.includes(mv) ? tune.basicsRate * fresh(mv) + 1e-4 : 1e-4 + fresh(mv) * gate(mv) * (cats.includes(mv.cat) ? 2 : 1) * (moveScore(w, mv) + 0.1) * (1 + mv.tier * 0.25) * ((phase === 'heat' || phase === 'cutoff') && (mv.cheat || mv.cat === 'cheat') ? 1.7 : 1) * (mv.sig ? 1.4 : 1));
+  return wpick(list.concat(spare), mv => spare.includes(mv) ? tune.basicsRate * fresh(mv) + 1e-4 : 1e-4 + fresh(mv) * gate(mv) * work(mv) * (cats.includes(mv.cat) ? 2 : 1) * (moveScore(w, mv) + 0.1) * (1 + mv.tier * 0.25) * ((phase === 'heat' || phase === 'cutoff') && (mv.cheat || mv.cat === 'cheat') ? 1.7 : 1) * (mv.sig ? 1.4 : 1));
 }
 
 const SAY = {
@@ -156,6 +182,10 @@ const SAY = {
   hope: ['{a} fights out — {m}! A glimmer of hope!', 'Here comes {a}... {m}!'],
   comeback: ['{a} is FIRING UP! {m}!', '{a} with a {m}! The roof is coming off this {venue}!', ['tenpunch', 'Ten punches in the corner — the crowd counts along!'], '{a} ducks — {m}! {d} is in trouble!'],
   nearfall: ['{a} hits the {m}!', '{m}! {a} goes for broke!', 'A {m} out of nowhere!'],
+  target: ['{a} goes right back to that {p} — {m}!', '{m}! {a} is picking that {p} apart!', 'Smart wrestling from {a}: another {m}, straight at the bad {p}.', '{d} is holding his {p} — and {a} sees it! {m}!'],
+  selling: ['{a} hits the {m} — but that {p} is killing him!', '{m}! And {a} is clutching his own {p}!'],
+  limb: ['{a} goes for the {x} — his {p} GIVES OUT! {d} is on him with a {m}!', '{a} wants the {x}, but the {p} won\'t hold him! {m} from {d}!'],
+  subPart: ['{a} locks in the {m} — on that bad {p}! {d} has nowhere to go — the referee calls for the bell!', 'The {m}! {a} has worked on that {p} all night, and {d} GIVES IT UP!'],
   cover: ['Cover — ONE — TWO — {d} kicks out!', 'ONE! TWO! {d} gets a shoulder up!'],
   coverOne: ['{a} goes for the cover — ONE — and {d} throws him right off!', 'ONE — no! {d} has plenty left.'],
   coverLast: ['Hook the leg! ONE! TWO! Two-and-seven-eighths! {d} got out by a whisker!', 'ONE! TWO! THR— NO! {d} GETS A SHOULDER UP! This {venue} cannot believe it!'],
@@ -256,6 +286,11 @@ function simulateMatch(M, cx) {
   const spirit = { a: 50, b: 50 }, memory = { a: { last: [], used: {} }, b: { last: [], used: {} } }, hitAvg = { a: 5, b: 5 };
   let free = 0, reversals = 0, covers = 0, curBeat = 0, sealed = M.stip === 'firstblood'; const cantLift = {};     // free: beats that are not judged as wrestling
   const bleed = {}; all.forEach(w => bleed[w.id] = 0);
+  // what each man has taken, part by part. He brings last week's aches with him.
+  const parts = {}, began = {}; all.forEach(w => { const p = parts[w.id] = noParts(); PARTS.forEach(k => { p[k] = (w.wear ? w.wear[k] || 0 : 0) * tune.wearCarry; }); began[w.id] = Object.assign({}, p); });
+  const plan = {}, worked = {}; all.forEach(w => { plan[w.id] = gamePlan(w); worked[w.id] = 0; }); let gaveOut = 0;
+  const partSnap = s => { const w = legalOf(s), p = w ? parts[w.id] : noParts(); return PARTS.map(k => Math.round(p[k])); };
+  const wornPart = p => PARTS.reduce((a, k) => p[k] > p[a] ? k : a, 'head');
   let quality = 0, crowdSum = 0, botches = 0, bloodBeats = 0; const injuries = []; const notes = [];
   const legal = { a: 0, b: 0 }; let hotTagDone = false;
   const st = { a: 'stand', b: 'stand' }; // each side's legal man: stand | down | hurt | corner | running
@@ -288,8 +323,10 @@ function simulateMatch(M, cx) {
   }
   const hitsLeft = defSide => { let n = 0; for (let j = curBeat; j < phases.length; j++) if (whoAt(phases[j], j) !== defSide) n++; return Math.max(1, n); };
   const lift = (s, v) => { spirit[s] = clamp(spirit[s] + v, 0, 100); };
-  function push(b, unjudged) { if (unjudged) free++; b.spirit = { a: Math.round(spirit.a), b: Math.round(spirit.b) }; b.hp = snap(); b.bleed = bleedSnap(); b.state = Object.assign({}, st); beats.push(b); }
+  function push(b, unjudged) { if (unjudged) free++; b.spirit = { a: Math.round(spirit.a), b: Math.round(spirit.b) }; b.hp = snap(); b.parts = { a: partSnap('a'), b: partSnap('b') }; b.bleed = bleedSnap(); b.state = Object.assign({}, st); beats.push(b); }
 
+  /** A quick counter: something short of his own if he has it. */
+  const counter = w => { const l = w.moves.map(x => moveOf(x.id)).filter(m => m.tier <= 2 && m.setup === 'standing' && ['strike', 'kick', 'chop', 'throw', 'grapple'].includes(m.cat) && !m.cheat && !NOT_A_MOVE.test(m.anim) && !CAGE_MOVE(m) && m.id !== w.finisher && !['lockup', 'irishwhip', 'cornerwhip'].includes(m.anim)); return l.length > 1 && chance(0.75) ? pick(l) : pick([GENERIC.hip, GENERIC.drag, GENERIC.kick]); };
   function doBeat(phase, atkSide, mvOverride, kind, o) {
     o = o || {};
     const att = legalOf(atkSide);
@@ -298,16 +335,19 @@ function simulateMatch(M, cx) {
     if (!att || !def) return;
     // a downed man gets back up for standing offence
     let dState = st[defSide];
-    const mem = memory[atkSide]; mem.oppHp = hp[def.id]; mem.cage = !!stip.cage;
+    const mem = memory[atkSide]; mem.oppHp = hp[def.id]; mem.cage = !!stip.cage; mem.parts = parts[def.id]; mem.target = plan[att.id];
     const mv = mvOverride || pickMove(att, phase, dState, att.align === 'heel' || appr[att.id] === 'cheat', stip.noDQ, mem);
     // the other man has an answer: a counter takes the place of the move
     if (!mvOverride && dState !== 'down' && ['shine', 'heat', 'comeback', 'nearfall'].includes(phase)) {
-      const answer = (kind2, cm) => { mem.last.push(mv.id); reversals++; lift(atkSide, -tune.spiritGain); return doBeat(phase, defSide, cm, kind2, { swapped: true, x: mv.name, tried: mv.id, by: att }); };
+      const answer = (kind2, cm, p) => { mem.last.push(mv.id); reversals++; lift(atkSide, -tune.spiritGain); return doBeat(phase, defSide, cm, kind2, { swapped: true, x: mv.name, tried: mv.id, by: att, p }); };
       const gap = weightOf(def) / weightOf(att), key = att.id + '>' + def.id;
       if (LIFTS.test(mv.anim) && gap > tune.liftGap && chance(clamp(1.5 * (gap - tune.liftGap) + (60 - (att.stats.str || 50)) / 100 + (hp[def.id] - 50) / 120, 0, 0.9))) { cantLift[key] = 1; return answer('nolift', GENERIC.forearm); }
+      // a worn knee or back gives way under him
+      const own = usesPart(mv), sore = own ? parts[att.id][own] : 0;
+      if (mv.tier >= 2 && gaveOut < 2 && sore > tune.partFail && chance((sore - tune.partFail) / 100 * tune.partFailRate)) { gaveOut++; return answer('limb', counter(def), own); }
       if (cantLift[key] && LIFTS.test(mv.anim) && gap > tune.liftGap) { o.pop = 1.5; kind = 'lifted'; cantLift[key] = 0; }
       const sp = spirit[defSide], odds = sp >= 100 ? 0.5 : sp >= 81 ? 0.33 : sp >= 61 ? 0.25 : sp >= 31 ? 0.125 : sp >= 11 ? 0.06 : 0.03, early = mv.tier >= 3 ? (hp[def.id] >= 75 ? 4 : hp[def.id] >= 50 ? 2 : 1) : 1;
-      if (mv.tier >= 2 && reversals < 1 + minutes / 6 && chance(Math.min(tune.revMax, tune.revScale * odds * early))) return answer('reversal', pick([GENERIC.hip, GENERIC.drag, GENERIC.kick]));
+      if (mv.tier >= 2 && reversals < 1 + minutes / 6 && chance(Math.min(tune.revMax, tune.revScale * odds * early))) return answer('reversal', counter(def));
     }
     const repeated = mem.last.slice(-3).includes(mv.id); mem.last.push(mv.id); if (mem.last.length > 4) mem.last.shift(); mem.used[mv.id] = (mem.used[mv.id] || 0) + 1;
     if (dState === 'down' && !setupOK(mv, 'down')) dState = st[defSide] = 'stand';
@@ -317,7 +357,7 @@ function simulateMatch(M, cx) {
     const novelty = (mv.era || 1970) > yr ? 1.35 : (mv.era || 1970) > yr - 3 ? 1.15 : 1;
     const tired = clamp((minutes * (beats.length / nBeats) * 3 - att.stats.stamina) / 100, 0, 0.4);
     const style = appr[att.id];
-    let risk = (mv.risk || 0.02) * tune.botchScale * (1.35 - sc) * (1 + tired) * (novelty > 1 ? 1.3 : 1) * (1 + att.fatigue / 120) * (1.3 - (att.stats.timing || 50) / 160)
+    let risk = (mv.risk || 0.02) * tune.botchScale * (1.35 - sc) * (1 + tired) * (novelty > 1 ? 1.3 : 1) * (1 + att.fatigue / 120) * (1 + (usesPart(mv) ? parts[att.id][usesPart(mv)] : 0) / 200) * (1.3 - (att.stats.timing || 50) / 160)
       * (style === 'highrisk' ? 1.8 : style === 'safe' ? 0.6 : 1);
     const botch = !o.swapped && !o.sure && chance(risk);
     const ks = CAT_SKILL[mv.cat] || ['brawl', 'tech'];
@@ -328,16 +368,23 @@ function simulateMatch(M, cx) {
     if (phase === 'nearfall') crowd *= 1.45;
     if (phase === 'heat' || phase === 'cutoff') crowd *= 0.85 + def.stats.selling / 220 + (att.stats.acting || 40) / 400;
     if (style === 'showboat' || style === 'highrisk') crowd *= 1.15;
+    const spot = partOf(mv), bad = parts[def.id][spot], mine = usesPart(mv);
+    crowd *= 1 + 0.12 * Math.max(0, bad - 40) / 60;                     // hitting the sore spot: they wince with him
     crowd *= (1 - tune.spiritCrowd / 2 + tune.spiritCrowd * spirit[atkSide] / 100) * (o.pop || 1);
-    const v = { a: short(o.by || att), d: short(o.by ? att : def), m: mv.name, x: o.x || '', anim: mv.anim, venue: cx.venueName || 'building', mgr: '' };
+    const v = { a: short(o.by || att), d: short(o.by ? att : def), m: mv.name, x: o.x || '', anim: mv.anim, venue: cx.venueName || 'building', mgr: '', p: PART_NAME[o.p || spot] };
     let text, result = mv.cat === 'pin' ? 'kickout' : 'hit';
     if (botch) {
       botches++; q *= 0.3; crowd *= 0.3; text = say('botch', v); result = 'botch';
-      if (chance(0.35 * tune.injuryScale * (1.2 - (def.hidden.durability || def.stats.toughness) / 100) * (1 + (mv.tier || 1) * 0.15) * (1 + def.fatigue / 100) * (style === 'stiff' ? 1.5 : 1))) {
+      if (chance(0.35 * tune.injuryScale * (1.2 - (def.hidden.durability || def.stats.toughness) / 100) * (1 + (mv.tier || 1) * 0.15) * (1 + def.fatigue / 100) * (0.85 + bad / 200) * (style === 'stiff' ? 1.5 : 1))) {
         const days = (mv.tier || 1) <= 1 ? irnd(2, tune.lightInjury) : irnd(4, 10 + mv.tier * 10);
-        injuries.push({ id: def.id, days, how: `botched ${mv.name}` }); notes.push(`${def.name} hurt (${days} days)`);
+        const where = pick(PART_HURT[spot]); injuries.push({ id: def.id, days, part: spot, how: `botched ${mv.name}, ${where}` }); notes.push(`${def.name} hurt: ${where} (${days} days)`); parts[def.id][spot] = Math.min(100, parts[def.id][spot] + 35);
       }
-    } else text = say(kind || phase, v);
+    } else {
+      const go = ['heat', 'comeback', 'nearfall', 'shine'].includes(phase) && !kind, sore = mine ? parts[att.id][mine] : 0;
+      if (go && bad >= tune.partTalk && spot === plan[att.id] && dmgy(mv) && chance(0.5)) text = say('target', v);
+      else if (go && sore >= tune.partTalk + 15 && chance(0.3)) text = say('selling', Object.assign({}, v, { p: PART_NAME[mine] }));
+      else text = say(kind || phase, v);
+    }
     // hardway blood
     let bladed = false;
     if (!botch && (mv.blood || 0) > 0 && chance((mv.blood || 0) * (stip.blood ? 1.5 : 1) * (1.15 - def.stats.toughness / 200))) {
@@ -347,10 +394,11 @@ function simulateMatch(M, cx) {
     hitAvg[defSide] += (dmg - hitAvg[defSide]) * 0.25;
     const pace = phase === 'finish' ? 1 : clamp((hp[def.id] - goal[defSide]) / (hitsLeft(defSide) * hitAvg[defSide]), 0.25, tune.paceMax);
     hp[def.id] = clamp(hp[def.id] - dmg * pace, 3, 100);
-    hp[att.id] = clamp(hp[att.id] + (att.stats.recovery || 40) / 120, 3, 100);
+    if (!botch && dmgy(mv)) { parts[def.id][spot] = clamp(bad + dmg * Math.min(pace, 1.5) * tune.partScale * PART_RATE[spot] * (1 - bad / 160), 0, 100); if (spot === plan[att.id]) worked[att.id]++; }
+    hp[att.id] = clamp(hp[att.id] + (att.stats.recovery || 40) / 120 * (1 - parts[att.id].body / 200), 3, 100);
     // spirit swings to the man on top, less for doing the same thing again, and both drift back to the middle
     const gain = botch ? -tune.spiritGain : tune.spiritGain * (0.6 + 0.2 * (mv.tier || 1)) * (repeated ? 0.5 : 1);
-    lift(atkSide, gain); if (!botch) lift(defSide, -0.7 * gain);
+    lift(atkSide, gain); if (!botch) lift(defSide, -0.7 * gain * (1 + parts[def.id].head / 250));
     ['a', 'b'].forEach(k => { spirit[k] += clamp(50 - spirit[k], -tune.spiritDrift, tune.spiritDrift); });
     if (bleed[def.id] > 0) { crowd *= 1 + 0.12 * bleed[def.id] * (taste.blood || 1); bloodBeats++; }
     quality += clamp(q, 0, 1.2); crowdSum += clamp(crowd, 0, 1.6);
@@ -368,7 +416,7 @@ function simulateMatch(M, cx) {
     const defSide = atkSide === 'a' ? 'b' : 'a', att = legalOf(atkSide), def = legalOf(defSide);
     if (!att || !def) return;
     const v = { a: short(att), d: short(def), m: kind ? moveOf(att.finisher).name : '', venue: cx.venueName || 'building' }, last = lastDmg <= 5 ? 10 : lastDmg <= 8 ? 15 : lastDmg <= 12 ? 20 : 25;
-    const T = kind ? 87 : Math.min(87, tune.pinBase + spirit[atkSide] / 5 + last + 2 * covers - spirit[defSide] / 3 - 1.275 * hp[def.id]);
+    const T = kind ? 87 : Math.min(87, tune.pinBase + spirit[atkSide] / 5 + last + 2 * covers - spirit[defSide] / 3 - 1.275 * hp[def.id] + tune.partFall * (Math.max(parts[def.id].head, parts[def.id].body) / 100 - 0.35));
     if (T < tune.coverMin) return;
     covers++; const one = T < 60, crowd = kind ? 1.55 : 0.55 + tune.nearFallPop * Math.max(0, T) / 87;
     push({ phase: 'cover', att: att.id, def: def.id, side: atkSide, move: '_cover', name: 'cover', anim: 'cover', cat: 'pin', pose: 'pin', near: Math.round(T),
@@ -427,7 +475,7 @@ function simulateMatch(M, cx) {
 
   // ---- the finish
   const W = legalOf(winSide), L = legalOf(loseSide);
-  let refDown = false;
+  let refDown = false, paid = false;
   if (W && L) {
     const mgrW = W.manager && S.managers[W.manager];
     const v = { a: short(W), d: short(L), m: '', venue: cx.venueName, mgr: mgrW ? mgrW.name : (side(winSide)[1] ? side(winSide)[1].name : 'a mystery man') };
@@ -436,9 +484,9 @@ function simulateMatch(M, cx) {
       push({ phase: 'finish', att: L.id, def: L.id, side: loseSide, move: '_bump', name: 'ref bump', anim: 'refbump', cat: 'brawl', pose: 'stand', result: 'refbump', crowd: 0.9, text: say('bump', { a: short(L) }) }, true);
     }
     let mv = moveOf(W.finisher), key = 'finish', result = 'hit', follow = 'pin';
-    if (finish === 'submission') { const isHold = m => m.cat === 'submission' || m.cat === 'hold', subs = W.moves.map(x => moveOf(x.id)).filter(isHold); mv = isHold(mv) ? mv : subs.sort((a, b) => b.tier - a.tier)[0] || pick((W.stats.tech || 40) > 55 ? [GENERIC.fig4, GENERIC.crab, GENERIC.abar] : [GENERIC.crab, GENERIC.sleep]); key = 'sub'; result = 'submit'; follow = null; }
+    if (finish === 'submission') { const isHold = m => m.cat === 'submission' || m.cat === 'hold', subs = W.moves.map(x => moveOf(x.id)).filter(isHold); const sore = m => m.tier + parts[L.id][partOf(m)] / 40 + (m.finisher ? 0.5 : 0); mv = isHold(mv) ? mv : subs.sort((a, b) => sore(b) - sore(a))[0] || pick((W.stats.tech || 40) > 55 ? [GENERIC.fig4, GENERIC.crab, GENERIC.abar] : [GENERIC.crab, GENERIC.sleep]); key = parts[L.id][partOf(mv)] >= tune.partTalk ? 'subPart' : 'sub'; v.p = PART_NAME[partOf(mv)]; result = 'submit'; follow = null; }
     if (finish === 'rollup') { mv = GENERIC.rollup; key = 'rollup'; result = 'pin'; follow = null; }
-    if (finish === 'cheat') { mv = W.moves.map(x => moveOf(x.id)).find(m => (stip.cage || !CAGE_MOVE(m)) && !NOT_A_MOVE.test(m.anim) && (m.cheat || m.cat === 'cheat' || m.cat === 'weapon')) || (chance(0.5) ? GENERIC.object : GENERIC.chair); key = 'cheat'; }
+    if (finish === 'cheat') { mv = W.moves.map(x => moveOf(x.id)).filter(m => (stip.cage || !CAGE_MOVE(m)) && !NOT_A_MOVE.test(m.anim) && (m.cheat || m.cat === 'cheat' || m.cat === 'weapon') && (m.dmg || 0) >= 4).sort((x, y) => y.dmg - x.dmg)[0] || (chance(0.5) ? GENERIC.object : GENERIC.chair); key = 'cheat'; }
     if (finish === 'interference') { mv = mgrW && mgrW.specialty === 'powder' ? GENERIC.powder : moveOf(W.finisher); key = 'interference'; }
     if (finish === 'dq') { mv = GENERIC.chair; key = 'dq'; result = 'dq'; follow = null; }
     if (finish === 'countout') { mv = GENERIC.post; key = 'countout'; result = 'countout'; follow = null; }
@@ -451,9 +499,10 @@ function simulateMatch(M, cx) {
     v.m = mv.name; v.anim = mv.anim; v.venue = v.venue || 'building';
     lift(winSide, Math.max(0, 80 - spirit[winSide])); curBeat = phases.length;
     // the finish is set up: he is put where the move needs him, and the big one is called for
+    const takedown = w => { const l = w.moves.map(x => moveOf(x.id)).filter(m => m.setup === 'standing' && m.result === 'down' && m.tier <= 3 && ['power', 'throw', 'suplex', 'grapple'].includes(m.cat) && m.id !== w.finisher && !CAGE_MOVE(m)); return l.length ? pick(l) : pick([GENERIC.slam, GENERIC.mare]); };
     const place = () => {
       const need = mv.setup || 'standing';
-      if ((need === 'grounded' || need === 'top') && st[loseSide] !== 'down') doBeat('finish', winSide, pick([GENERIC.slam, GENERIC.mare]), 'setup', { sure: true });
+      if ((need === 'grounded' || need === 'top') && st[loseSide] !== 'down') doBeat('finish', winSide, takedown(W), 'setup', { sure: true });
       else if (need === 'running' || need === 'corner') whipBeat('finish', winSide, need === 'corner');
       else if (need === 'standing' || need === 'behind') st[loseSide] = 'stand';
     };
@@ -476,6 +525,7 @@ function simulateMatch(M, cx) {
     } else push({ phase: 'finish', att: W.id, def: L.id, side: winSide, move: '_fb', name: 'first blood', anim: 'taunt', cat: 'brawl', pose: 'taunt', result: 'firstblood', crowd: fCrowd, text, finish });
     if (follow === 'pin') { st[loseSide] = 'down'; push({ phase: 'finish', att: W.id, def: L.id, side: winSide, move: '_cover', name: 'cover', anim: 'cover', cat: 'pin', pose: 'pin', result: 'pin', count: 3, crowd: fCrowd, text: say('pin', v), finish, fast: finish === 'screwjob', revive: refDown && finish !== 'screwjob' }, true); }
     crowdSum += fCrowd; quality += moveScore(W, mv);
+    const fp = partOf(mv); if (['clean', 'submission'].includes(finish) && fp === plan[W.id] && (['arms', 'legs'].includes(fp) ? worked[W.id] >= 3 && parts[L.id][fp] >= tune.partTalk : worked[W.id] >= 7 && parts[L.id][fp] >= tune.partTalk + 25)) { paid = true; notes.push(`${W.name} worked on the ${PART_NAME[fp]} all match, and the finish paid it off.`); }
   }
 
   // ---- post-match angle
@@ -519,9 +569,11 @@ function simulateMatch(M, cx) {
   const totalBleed = Object.values(bleed).reduce((a, b) => a + b, 0);
   if (totalBleed) { r += Math.min(0.12, totalBleed * 0.025) * (taste.blood || 1); feudDelta += totalBleed * 2; if (totalBleed >= 3) notes.push('A bloodbath.'); }
   if (stip.cage) r += 0.04;
+  if (paid) r += tune.partStory;
   const stars = clamp(Math.round((r * 7.5 - 1.55) * 4) / 4, 0, 5);
+  const wear = {}; all.forEach(w => { wear[w.id] = PARTS.map(k => Math.round(parts[w.id][k] - began[w.id][k])); });
   const bled = {}; Object.keys(bleed).forEach(id => { if (bleed[id]) bled[id] = bleed[id]; });
   return { beats, stars, stale: stale > 1, crowd: clamp(crowdAvg * (1 - stale * 0.12), 0, 1.5), injuries, botches, finish, minutes: Math.round(minutes),
     winners: M.winner === 'draw' ? [] : M[winSide].slice(), losers: M.winner === 'draw' ? [] : M[loseSide].slice(),
-    winSide: M.winner === 'draw' ? null : winSide, faceSide, feudDelta, notes, bled, bloodBeats, cage: !!stip.cage, refDown };
+    winSide: M.winner === 'draw' ? null : winSide, faceSide, feudDelta, notes, bled, wear, bloodBeats, cage: !!stip.cage, refDown };
 }

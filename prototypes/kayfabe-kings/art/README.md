@@ -8,7 +8,7 @@ Draws every sprite sheet in `assets/sprites/`. All characters, poses and moves a
 | `body.py` | builds each body from the CC0 MakeHuman base mesh and pushes it to arcade proportions |
 | `rig.py` | skeleton and joint reach |
 | `poses.py` | about 180 poses and the looping animations (stance, walk, run, selling...) |
-| `clips.py` | 89 two-man moves: who is in which drawing, where, and when it lands |
+| `clips.py` | 111 two-man moves: who is in which drawing, where, and when it lands. The last 22 (`LATE`) reuse drawings already on the sheets, so adding one needs only `build.py index` |
 | `muscle.py` | the drawn muscles: an oval per muscle, with the lines between them |
 | `paint.py`, `raster.py`, `forge.py` | gear, hair, hand-made pixel faces, six-tone palettes, outlines, pixel cleanup |
 | `build.py` | renders and packs the sheets, portraits and `index.js` |

@@ -137,7 +137,39 @@ function newWrestler(r, employer) {
   w.learning = null; w.age = w.age || irnd(22, 36);
   w.align = w.align === 'heel' ? 'heel' : 'face';
   w.look = w.look || {};
-  w.addicted = {}; w.push = 40; w.friends = {};
+  w.addicted = {}; w.push = 40; w.friends = {}; w.wear = noParts();
+  return fillMoves(w, r.lite);
+}
+/**
+ * Fills out a man's move list so that he has something of his own for every moment of a match. The list follows his
+ * style, his stats and the year, and is the same every time for the same man (it never touches the game's random numbers).
+ * lite: a rookie's list, one of each. Safe to call again: it only adds what is missing.
+ */
+const MOVE_STYLE = { brawler: s => (s.brawl + s.toughness) / 2, technician: s => (s.tech + s.psychology) / 2, powerhouse: s => s.str, giant: s => s.str - 8, highflyer: s => (s.air + s.agi) / 2, showman: s => (s.charisma + s.acting) / 2, shooter: s => (s.tech + s.toughness) / 2 - 4, hardcore: s => (s.brawl + s.toughness) / 2 - 10, any: s => 45 };
+const NOT_TAUGHT = /team|two-man|sandwich|double dropkick|ref |outside|apron|on the floor|into the ring|to the floor|illegal tag|handshake|whip reversal|duck and counter|leapfrog|irish whip|whip into|toss|brawl to|steps|guardrail|exposed|^gouge|^rub the cut|eyebrow|gash/i;
+function fillMoves(w, lite) {
+  const s = w.stats, yr = S ? yearOf(S.day) : 1981, k = lite ? 0 : clamp((avgStat(w) - 28) / 40, 0, 1), heel = w.align === 'heel', own = w.moves.map(x => moveOf(x.id)), fin = moveOf(w.finisher);
+  const hash = t => { let h = 2166136261; for (const c of w.id + '|' + t) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822507); return ((h ^ h >>> 13) >>> 0) / 4294967296; };
+  const rude = mv => mv.cheat || mv.cat === 'cheat', is = (set, cats) => mv => set.includes(mv.setup || 'standing') && (!cats || cats.includes(mv.cat)) && !rude(mv) && mv.cat !== 'weapon', n = (a, b) => lite ? 1 : Math.round(a + b * k);
+  const slots = [
+    [is(['standing'], ['strike', 'chop', 'kick', 'brawl']), lite ? 2 : n(3, 3)], [is(['standing'], ['grapple', 'throw', 'hold']), lite ? 2 : n(3, 2)], [is(['standing'], ['power', 'suplex', 'submission', 'highspot']), n(1, 3.4)],
+    [is(['behind'], ['strike', 'kick', 'grapple', 'power', 'hold', 'submission', 'suplex', 'brawl']), lite ? 0 : n(0.6, 1)], [is(['grounded'], ['brawl', 'strike', 'kick', 'aerial', 'power']), n(1.4, 1.8)], [is(['grounded'], ['hold', 'submission']), n(1.2, 1.8)],
+    [is(['corner'], ['chop', 'power', 'brawl', 'highspot', 'suplex', 'hold', 'corner']), n(1.2, 1.8)], [is(['running']), n(1, 1.7)], [is(['top']), s.air < 42 ? 0 : lite ? 0 : Math.round(0.7 + (s.air - 42) / 22)],
+    [mv => mv.cat === 'pin' && !rude(mv) && mv.setup !== 'grounded' && mv.setup !== 'corner', lite ? 0 : n(0.4, 1)], [mv => heel && rude(mv) && mv.cat !== 'weapon' && mv.cat !== 'pin' && mv.setup !== 'behind', n(1, 2)], [mv => mv.cat === 'weapon', s.brawl >= 55 ? n(0.5, 1) : 0]];
+  const cap = lite ? 1 : 1.6 + 3.2 * k, mean = Object.values(MOVE_STYLE).reduce((a, g) => a + g(s), 0) / 9, limb = ['arms', 'legs'].includes(partOf(fin)) ? partOf(fin) : s.tech >= 48 ? (hash('limb') < 0.5 ? 'arms' : 'legs') : null;      // a mechanic has a limb he likes to work on
+  const can = (window.MOVES || []).filter(mv => (mv.era || 1950) <= yr && mv.tier <= cap && !NOT_TAUGHT.test(mv.name) && !CAGE_MOVE(mv) && !NOT_A_MOVE.test(mv.anim) && !['lockup', 'refbump', 'railthrow', 'postslam'].includes(mv.anim) && (mv.cat === 'weapon' || (mv.blood || 0) < 0.2)
+    && Object.keys(mv.req || {}).reduce((a, q) => a + Math.max(0, mv.req[q] - (s[q] || 0)), 0) <= 4);
+  if (limb && !lite) slots.push([mv => partOf(mv) === limb && mv.setup === 'standing', n(1, 1.6)], [mv => partOf(mv) === limb && mv.setup === 'grounded', n(1, 1.6)]);
+  for (const [fits, want] of slots) {
+    let have = own.filter(fits).length; if (have >= want) continue;
+    const list = can.filter(mv => fits(mv) && !own.includes(mv));
+    while (have < want && list.length) {
+      const score = mv => { const sk = CAT_SKILL[mv.cat] || ['brawl', 'tech']; return ((MOVE_STYLE[mv.style] || MOVE_STYLE.any)(s) - mean) * 0.7 + (s[sk[0]] + s[sk[1]]) * 0.12 + mv.tier * 7 * k + hash(mv.id) * 30 - own.filter(o => o.anim === mv.anim).length * 9 - (mv.finisher ? 22 : 0) + (limb && partOf(mv) === limb ? 16 : 0); };
+      let best = 0, bs = -1e9; list.forEach((mv, i) => { const v = score(mv); if (v > bs) { bs = v; best = i; } });
+      const mv = list.splice(best, 1)[0], sk = CAT_SKILL[mv.cat] || ['brawl', 'tech']; own.push(mv); have++;
+      w.moves.push({ id: mv.id, m: Math.round(lite ? 40 + hash('m' + mv.id) * 15 : clamp(44 + hash('m' + mv.id) * 24 + s[sk[0]] * 0.22, 40, 88)) });
+    }
+  }
   return w;
 }
 function avgStat(w) { const s = w.stats || {}; const ks = Object.keys(s); return ks.length ? ks.reduce((a, k) => a + (s[k] || 0), 0) / ks.length : 40; }

@@ -17,6 +17,7 @@ After play: i was so disapointed with this. it looks a mess. the graphics are no
 After play: Keep version 3
 After play: Balance the early game
 After play: Continue to improve them, closer to wrestle fest (v5: redrawn sprites; ropes react when he reaches them; match logic with condition, spirit, reversals, whips and earned near falls)
+After play: Yes, expand the move lists, then add body part damage and the ropes and ring posts are to squashed and short (v6: taller ring in proportion to the men; about 22 moves per man with 22 new animations; damage to head, back, arms and knees)
 
 **Pitch:** Start in 1981 as a nobody running backyard and barn shows, then book, hustle, work the gate and scheme your way to owning the hottest wrestling territory in America before the national invasion swallows everyone.
 

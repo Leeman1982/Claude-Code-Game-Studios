@@ -32,6 +32,7 @@ function status(w) {
   if (w.injury > 0) return `<span class="bad">INJ ${w.injury}d</span>`;
   if (w.miss > 0) return `<span class="bad">AWOL ${w.miss}d</span>`;
   if (w.fatigue > 70) return `<span class="warn">Gassed</span>`;
+  const sore = w.wear && PARTS.filter(k => w.wear[k] >= 50); if (sore && sore.length) return `<span class="warn">Bad ${sore.map(k => PART_NAME[k]).join(', ')}</span>`;
   return `<span class="good">Ready</span>`;
 }
 function viceFlag(w) { const v = VICES.filter(k => w.hidden[k] >= 60); return v.length ? `<span class="bad" title="${v.map(k => HIDDEN_NAMES[k]).join(', ')}">${v.map(k => ({ drink: 'B', pills: 'P', coke: 'C', roids: 'R', gamble: 'G', party: 'X' }[k])).join('')}</span>` : ''; }
@@ -162,6 +163,7 @@ function profileHTML(id) {
       ${STAT_GROUPS.map(([g, ks]) => `<h4>${g}</h4><div class="stats">${ks.map(k => `<div class="st"><span>${STAT_NAMES[k]}</span>${bar(w.stats[k], 100, statCol(w.stats[k]), 100)} ${sv(w.stats[k])}<small>${mine ? Math.round((w.xp[k] || 0) / (6 + w.stats[k] / 6) * 100) + '%' : ''}</small></div>`).join('')}</div>`).join('')}
       <div class="row">OVR ${sv(ovr(w))} · Star power ${sv(starPower(w))} · Pop ${sv(w.pop)} · Push ${Math.round(w.push || 0)} · Momentum ${Math.round(w.momentum)} · Heat ${Math.round(w.heat || 0)} · Morale ${sv(w.morale)} · Health ${sv(w.health)} · Times bled ${w.bleeds || 0}</div>
       <div class="row">Record ${w.record.w}-${w.record.l}-${w.record.d} · Avg ${avgStars(w).toFixed(2)}★ · ${status(w)}</div>
+      <div class="row" title="Wear carries into his next match: a bad knee gives out on dives, a bad back on lifts. Days off heal it.">Aches: ${PARTS.map(k => { const v = Math.round((w.wear || {})[k] || 0); return `${PART_NAME[k]} ${bar(v, 100, v >= 50 ? '#f04040' : v >= 25 ? '#f0a030' : '#40e080', 44)} ${v}`; }).join(' · ')}</div>
       <div class="row sub">Drawing power where it counts: ${regions || 'nowhere yet'}</div>
       <h4>BACKSTAGE FILE ${scout ? '' : '(scout him to see — $' + Math.round(25 * inflate(S.day)) + ')'}</h4>
       ${scout ? `<div class="stats small">${HIDDEN_KEYS.map(k => `<div class="st"><span>${HIDDEN_NAMES[k]}</span>${bar(w.hidden[k], 100, BAD_TRAITS.includes(k) ? '#f06040' : '#40c0ff', 80)} ${Math.round(w.hidden[k])}</div>`).join('')}</div>` : `<button data-act="scout" data-arg="${id}">Scout him</button>`}
@@ -173,7 +175,7 @@ function profileHTML(id) {
     </div>
     <div class="pright">
       <h4>MOVESET (mastery) — ${w.moves.length}</h4>
-      <div class="moves">${w.moves.map(x => { const m = moveOf(x.id); return `<div class="mv ${x.id === w.finisher ? 'fin' : ''}" title="${esc(m.desc || '')}"><span>${esc(m.name)}</span> <small>${m.cat} T${m.tier}</small> ${bar(x.m, 100, '#80c0ff', 50)}</div>`; }).join('')}</div>
+      <div class="moves">${w.moves.map(x => { const m = moveOf(x.id); return `<div class="mv ${x.id === w.finisher ? 'fin' : ''}" title="${esc(m.desc || '')}"><span>${esc(m.name)}</span> <small>${m.cat} T${m.tier} · ${PART_NAME[partOf(m)]}</small> ${bar(x.m, 100, '#80c0ff', 50)}</div>`; }).join('')}</div>
       ${mine ? `<div class="row">Finisher: <select data-set="finisher" data-arg="${id}">${fins.map(m => opt(m.id, m.name, w.finisher)).join('') || opt(w.finisher, moveOf(w.finisher).name, w.finisher)}</select></div>` : ''}
       ${learn.length ? `<h4>TRAIN A MOVE ${w.learning ? `— learning ${esc(moveOf(w.learning.id).name)} ${Math.round(w.learning.prog / w.learning.need * 100)}%` : ''}</h4>
       ${w.learning ? '' : `<select data-set="learnpick" data-arg="${id}">${opt('', '— pick a move —', UI.learnPick || '')}${learn.map(m => opt(m.id, `${m.name} (${m.cat}, T${m.tier}, ${money(m.tier * 35 * inflate(S.day))})${m.era > yearOf(S.day) - 2 ? ' NEW!' : ''}`, UI.learnPick || '')).join('')}</select> <button data-act="learn" data-arg="${id}">Start training</button>
@@ -190,7 +192,7 @@ function wOpts(cur) {
 function matchWarnings(m) {
   const out = [];
   const ws = m.a.concat(m.b).map(id => S.wrestlers[id]).filter(Boolean);
-  ws.forEach(w => { if (w.injury > 0) out.push(`${w.name} is injured`); else if (w.fatigue > 70) out.push(`${w.name} is gassed`); });
+  ws.forEach(w => { if (w.injury > 0) out.push(`${w.name} is injured`); else if (w.fatigue > 70) out.push(`${w.name} is gassed`); const bad = PARTS.filter(k => ((w.wear || {})[k] || 0) >= 50); if (bad.length) out.push(`${w.name} has a bad ${bad.map(k => PART_NAME[k]).join(' and ')}`); });
   const A = S.wrestlers[m.a[0]], B = S.wrestlers[m.b[0]];
   if (A && B && A.align === B.align) out.push('Face vs face / heel vs heel: the crowd won\'t know who to cheer');
   const sx = x => x.gender || (x.look && x.look.body === 'female' ? 'f' : 'm');
@@ -586,7 +588,7 @@ function showNightHTML(sh) {
     <div class="row"><button class="big hot" data-act="watch" data-arg="main">Watch the main event</button>
     <button class="big" data-act="watch" data-arg="all">Watch the whole card</button>
     <button class="big" data-act="watch" data-arg="none">Results only</button></div>
-    <p class="sub">Tip: SPACE skips a spot, F fast-forwards, S jumps to the results. The small lamps under each health bar show a man's spirit: when it is high he reverses more moves.</p></div></div>`;
+    <p class="sub">Tip: SPACE skips a spot, F fast-forwards, S jumps to the results. The small lamps under each health bar show a man's spirit: when it is high he reverses more moves. The little man beside the bar turns yellow, orange and red where he is hurt: a bad knee gives out on dives, a bad back on lifts.</p></div></div>`;
 }
 function showResultsHTML(sh) {
   const c = sh.costs;

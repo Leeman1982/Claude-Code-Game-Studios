@@ -122,6 +122,17 @@ window.CONFIG = {
   revMax: { value: 0.35, min: 0, max: 0.8, step: 0.05 },              // highest chance of a reversal
   liftGap: { value: 1.3, min: 1, max: 2, step: 0.05 },                // weight ratio above which a lift can fail
   whipRate: { value: 0.2, min: 0, max: 0.6, step: 0.02 },             // how often he goes to the ropes or the corner first
+  // body parts: head, back, arms and legs (they shape how a match goes, never who wins)
+  partScale: { value: 2.3, min: 0, max: 5, step: 0.1 },               // how fast a part wears down under punishment
+  partBias: { value: 3, min: 0, max: 5, step: 0.1 },                // how hard a smart worker sticks to one part
+  partTalk: { value: 45, min: 10, max: 100, step: 5 },                // damage at which the announcer and the crowd notice
+  partFail: { value: 50, min: 10, max: 100, step: 5 },                // damage above which his own knee, back or arm can give out
+  partFailRate: { value: 0.6, min: 0, max: 2, step: 0.05 },           // how often it does
+  partFall: { value: 20, min: 0, max: 60, step: 1 },                  // how much closer near falls come on a worn head or back
+  partStory: { value: 0.02, min: 0, max: 0.15, step: 0.005 },         // rating bonus when the finish pays off the work on a part
+  wearKeep: { value: 0.3, min: 0, max: 1, step: 0.05 },               // share of a night's damage he still feels the next day
+  wearHeal: { value: 3, min: 0, max: 20, step: 0.5 },                 // wear that heals per day
+  wearCarry: { value: 0.6, min: 0, max: 1, step: 0.05 },              // share of his wear that counts when the bell rings
   ropeBack: { value: 15, min: 5, max: 30, step: 1 },                  // px from a wrestler's middle to his back, where the ropes meet him
   ropeGive: { value: 11, min: 0, max: 25, step: 1 },                  // px the ropes stretch when he hits them
   runSpeed: { value: 250, min: 120, max: 450, step: 10 },             // px per second when he is whipped

@@ -14,7 +14,7 @@ const frameLvl = f => /^(down|bump|flat|pinned|roll1)/.test(f) ? 'down' : /^fron
 // drawings that carry a man from one position to another between moves
 const CHANGE = { 'down>up': ['sit1', 'kneel1', 'crouch'], 'front>up': ['getA', 'kneel1', 'crouch'], 'sit>up': ['kneel1', 'crouch'], 'kneel>up': ['crouch'], 'up>down': ['hitHi2', 'fall1', 'fall2', 'fall3', 'bump'], 'kneel>down': ['fall2', 'bump'], 'sit>down': ['bump'], 'front>down': ['downhurt'],
   'up>front': ['bentL', 'kneeb', 'getA'], 'kneel>front': ['getA'], 'down>front': ['downhurt'], 'sit>front': ['kneeb', 'getA'], 'up>sit': ['hitHi2', 'fall1', 'fall2', 'bump'], 'kneel>sit': ['kneeb'], 'down>sit': ['downhurt'], 'front>sit': ['getA', 'kneeb'] };
-const AERIAL = /^(top|moonsault|missile|divingheadbutt)/, EDGE = /^(postslam|railthrow|cageram|cornerwhip|cornersplash|tenpunch)$/, CORNER = /^(postslam|cornerwhip|cornersplash|tenpunch)$/;
+const AERIAL = /^(top|moonsault|missile|divingheadbutt)/, EDGE = /^(postslam|railthrow|cageram|corner.*|tenpunch)$/, CORNER = /^(postslam|corner.*|tenpunch)$/;
 
 const VIEW = { q: null, i: 0, beat: -1, bt: 0, phaseT: 0, done: false, show: null, onEnd: null, fast: false, figs: {}, ref: null, impacts: [], dusts: [], blood: [],
   text: '', count: 0, flash: 0, shake: 0, excite: 0.3, intro: 0, over: 0, ring: null, mgrs: [] };
@@ -38,8 +38,9 @@ function startMatchView() {
   const T = VIEW.ring.toScreen;
   VIEW.figs = {};
   const put = (id, u, v, facing, apron) => { const p = T(u, v); VIEW.figs[id] = { id, x: p.x, y: p.y, pose: 'stand', frame: null, lift: 0, facing, apron: !!apron, bleed: 0, poseT: 0 }; };
-  it.m.a.forEach((id, k) => put(id, k ? -0.06 : 0.33, k ? 0.06 : 0.56, 1, k > 0));
-  it.m.b.forEach((id, k) => put(id, k ? 1.06 : 0.67, k ? 0.92 : 0.5, -1, k > 0));
+  it.m.a.forEach((id, k) => put(id, k ? -0.07 : 0.33, k ? 0.3 : 0.56, 1, k > 0));
+  // partners wait on the apron; in a battle royal the rest hang on all around the ring until their turn
+  it.m.b.forEach((id, k) => { const left = k > 0 && k % 2 === 0; put(id, !k ? 0.67 : left ? -0.07 : 1.07, k ? 0.3 + Math.floor((k - 1) / 2) * 0.17 : 0.5, left ? 1 : -1, k > 0); const f = VIEW.figs[id]; f.x = clamp(f.x, 12, PXW - 12); });
   VIEW.legal = { a: it.m.a[0], b: it.m.b[0] };
   const rp = T(0.5, 0.28); VIEW.ref = { x: rp.x, y: rp.y, pose: 'stand', facing: 1, poseT: 0 };
   VIEW.mgrs = [];
@@ -73,7 +74,7 @@ function viewerUpdate(dt) {
   if (VIEW.flash > 0) VIEW.flash = Math.max(0, VIEW.flash - dt * 3);
   // the camera tilts up when a lift or a dive would go behind the score panel
   let top = 99; if (VIEW.phase === 'anim') for (const f of Object.values(VIEW.figs)) if (f.frame && S.wrestlers[f.id]) top = Math.min(top, f.y - (f.lift || 0) - PIX.frameTop(S.wrestlers[f.id].look, f.frame));
-  const pan = top < 24 ? clamp(42 - top, 0, 42) : 0; VIEW.pan = (VIEW.pan || 0) + (pan - (VIEW.pan || 0)) * Math.min(1, dt * 7); if (!pan && VIEW.pan < 0.5) VIEW.pan = 0;
+  const pan = top < 24 ? clamp(42 - top, 0, 64) : 0; VIEW.pan = (VIEW.pan || 0) + (pan - (VIEW.pan || 0)) * Math.min(1, dt * 7); if (!pan && VIEW.pan < 0.5) VIEW.pan = 0;
   if (VIEW.stop > 0) { VIEW.stop -= dt; return; }   // the hit freezes both men for a moment
   Object.values(VIEW.figs).forEach(f => { f.poseT = (f.poseT || 0) + dt; });
   stepRef(dt);
@@ -115,7 +116,7 @@ function nextBeat(it) {
   if (it.m.a.includes(b.att) || it.m.b.includes(b.att)) {
     if (VIEW.legal[side] !== b.att && b.phase !== 'angle') {
       const old = VIEW.figs[VIEW.legal[side]];
-      if (old) { const p = T(side === 'a' ? -0.06 : 1.06, side === 'a' ? 0.06 : 0.92); old.x = p.x; old.y = p.y; old.apron = true; old.facing = side === 'a' ? 1 : -1; setPose(old, 'stand'); }
+      if (old) { const p = T(side === 'a' ? -0.07 : 1.07, 0.3); old.x = p.x; old.y = p.y; old.apron = true; old.facing = side === 'a' ? 1 : -1; setPose(old, 'stand'); }
       VIEW.legal[side] = b.att; A.apron = false;
       const p = T(side === 'a' ? 0.12 : 0.88, side === 'a' ? 0.2 : 0.8); A.x = p.x; A.y = p.y; setPose(A, 'stand');
     }
@@ -157,7 +158,7 @@ function stage2(b, A, D) {
   }
   VIEW.base = { x: base, y, fc }; VIEW.corner = null;
   let ax = base + fc * a0[2], ay = y;
-  if (AERIAL.test(b.anim)) { const p = T(fc > 0 ? 0.045 : 0.955, 0.10); VIEW.corner = p; ax = p.x; ay = p.y; }
+  if (AERIAL.test(b.anim)) { const p = VIEW.ring.post(-fc); VIEW.corner = { x: p.x + fc * 3, y: p.y }; p.x = VIEW.corner.x; ax = p.x; ay = p.y; }
   const dx = base + fc * d0[2];
   const chg = (f, a, z) => a === z ? [] : CHANGE[a + '>' + z] || [];
   const plan = (f, x, yy, seq, face) => { const dist = Math.hypot(x - f.x, yy - f.y); return { x0: f.x, y0: f.y, x, y: yy, seq, st: seq.length * 0.085, wt: dist < 3 ? 0 : Math.min(1.15, dist / (dist > 90 ? 185 : 115)), run: dist > 90 || f.pose === 'run', face, dist }; };
@@ -195,8 +196,9 @@ function stepAnim(b, it) {
     A.x = B.x + fc * f.a.x; A.lift = Math.round(f.a.y); D.x = B.x + fc * f.d.x; D.lift = Math.round(f.d.y); A.y = D.y = B.y;
     if (VIEW.corner) {                                     // off the top rope: fly from the real corner post to wherever he lies
       const x0 = info.a[0][2], perch = info.a.filter(k => /^perch/.test(k[1])).pop() || info.a[0], hit = info.hits[0], land = PIX.clipAt(b.anim, hit).a.x, k = clamp((t - perch[0]) / (hit - perch[0]), 0, 1), q = x => VIEW.corner.x + (B.x + fc * land - VIEW.corner.x) * k;
-      if (t < hit) { A.x = q(); A.y = lerp(VIEW.corner.y, B.y, k); }
+      if (t < hit) { A.x = q(); A.y = lerp(VIEW.corner.y, B.y, k); A.lift += Math.round((VIEW.ring.postUp - perch[3]) * (t < perch[0] ? A.lift / perch[3] : 1 - k)); }      // the clip's perch is raised to this ring's top rope
     }
+    if (b.anim === 'cageescape') A.lift = Math.round(A.lift * 1.15);
     if (f.blood) D.bleed = Math.max(D.bleed || 0, f.blood);
     while (VIEW.hitN < info.hits.length && t >= info.hits[VIEW.hitN] && !isCover) { impact(b, info, D, A, VIEW.hitN); VIEW.hitN++; }
   }
@@ -223,7 +225,7 @@ function stepAnim(b, it) {
     A.lift = D.lift = 0;
     if (!VIEW.solo) {
       if (b.result === 'kickout') { A.x -= A.facing * 14; setPose(A, 'kneel'); setPose(D, 'sit'); }
-      else if (b.anim === 'cageescape') { A.lift = 108; }
+      else if (b.anim === 'cageescape') { A.lift = 124; }
       else { setPose(A, isCover && !won ? 'kneel' : end.a || 'stand'); setPose(D, end.d || 'hurt'); }
     } else setPose(A, 'stand');
     if (!VIEW.refDown) { R.goal = null; if (R.pose !== 'ref_signal') R.pose = 'stand'; }
@@ -271,12 +273,13 @@ function viewerDraw() {
   if (!hasPIX()) { px.fillStyle = '#102040'; px.fillRect(0, 0, PXW, PXH); px.restore(); blitPixels(); drawMatchHUDFallback(it); return; }
   const promoName = S.seat === 'promoter' ? S.promo.name : S.promo.name;
   const initials = promoName.split(/\s+/).map(s => s[0]).join('').slice(0, 4);
+  const fig = f => { const w = S.wrestlers[f.id]; if (w) PIX.drawFrame(px, w.look, f.frame || PIX.loopFrame(w.look, f.pose || 'stand', f.poseT || 0), f.x, f.y, { facing: f.facing || 1, blood: f.bleed || 0, lift: f.lift || 0 }); };
   const geo = PIX.stage(px, { tier: VIEW.show.tier != null ? VIEW.show.tier : 3, t, excite: clamp(VIEW.excite, 0, 1), cage: !!it.res.cage, logo: { text: initials, color: S.promo.color || '#f0c020', color2: '#ffffff' },
-    apron: promoName.toUpperCase(), blood: VIEW.blood, pull: pullNow() });
+    apron: promoName.toUpperCase(), blood: VIEW.blood, pull: pullNow(), outside: () => Object.values(VIEW.figs).filter(f => f.apron).forEach(fig) });
   VIEW.ring = geo;
   // managers on the floor
   // everyone in the ring, back to front
-  const ents = Object.values(VIEW.figs).map(f => ({ f, y: f.y })).concat([{ ref: true, y: VIEW.ref.y }]);
+  const ents = Object.values(VIEW.figs).filter(f => !f.apron).map(f => ({ f, y: f.y })).concat([{ ref: true, y: VIEW.ref.y }]);
   const cb = it.res.beats[VIEW.beat], front = cb && cb.att;
   ents.sort((a, b) => a.y - b.y || (a.ref ? -1 : b.ref ? 1 : a.f.id === front ? 1 : b.f.id === front ? -1 : 0));
   const high = [];
@@ -284,7 +287,7 @@ function viewerDraw() {
     if (e.ref) { PIX.drawSprite(px, PIX.REF_LOOK, VIEW.ref.pose, VIEW.ref.x, VIEW.ref.y, { facing: VIEW.ref.facing || 1, t: VIEW.ref.poseT }); return; }
     const f = e.f, w = S.wrestlers[f.id]; if (!w) return;
     if ((f.lift || 0) > 30 && f.id === front && (VIEW.corner || /^cage(climb|escape)/.test(cb.anim))) { high.push(f); return; }      // off the ropes or up the cage: drawn last, in front of the score panel
-    PIX.drawFrame(px, w.look, f.frame || PIX.loopFrame(w.look, f.pose || 'stand', f.poseT || 0), f.x, f.y, { facing: f.facing || 1, blood: f.bleed || 0, lift: f.lift || 0 });
+    fig(f);
   });
   geo.front && geo.front(px);
   // managers on the floor outside the near apron: only their top half shows, in front of the ropes
@@ -303,8 +306,9 @@ function drawMatchHUD(it) {
   const hp = hpAt(it), sb = it.res.beats[Math.max(0, VIEW.beat)], sp = VIEW.beat >= 0 && sb && sb.spirit || { a: 50, b: 50 };
   const nm = side => it.m[side].map(id => S.wrestlers[id] ? S.wrestlers[id].name.replace(/"[^"]*"\s*/, '') : '?').join(' & ');
   const lead = side => S.wrestlers[it.m[side][0]];
+  const zero = [0, 0, 0, 0], pt = VIEW.beat >= 0 && sb && sb.parts || { a: zero, b: zero };
   const secs = Math.round(VIEW.done ? VIEW.minutes * 60 : (VIEW.minutes || 0) * 60 * Math.max(0, VIEW.beat) / Math.max(1, it.res.beats.length));
-  if (PIX.hud) PIX.hud(px, { a: { name: nm('a'), look: lead('a').look, hp: hp.a, spirit: sp.a, bleed: VIEW.figs[it.m.a[0]] ? VIEW.figs[it.m.a[0]].bleed : 0 }, b: { name: nm('b'), look: lead('b').look, hp: hp.b, spirit: sp.b, bleed: VIEW.figs[it.m.b[0]] ? VIEW.figs[it.m.b[0]].bleed : 0 },
+  if (PIX.hud) PIX.hud(px, { a: { name: nm('a'), look: lead('a').look, hp: hp.a, spirit: sp.a, parts: pt.a, bleed: VIEW.figs[it.m.a[0]] ? VIEW.figs[it.m.a[0]].bleed : 0 }, b: { name: nm('b'), look: lead('b').look, hp: hp.b, spirit: sp.b, parts: pt.b, bleed: VIEW.figs[it.m.b[0]] ? VIEW.figs[it.m.b[0]].bleed : 0 },
     crowd: clamp(VIEW.excite, 0, 1), label: VIEW.title || '', timer: `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}` });
   // commentary
   const ph = (it.res.beats[VIEW.beat] || {}).phase || 'intro';

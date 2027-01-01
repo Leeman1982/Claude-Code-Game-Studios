@@ -237,11 +237,14 @@ function cylTones(ramp, n) {
 }
 
 /* ------------------------------------------------------------------ ring geometry (427x240 arcade camera) */
-var FAR_Y = 109, NEAR_Y = 238, FOOT0 = 112, FOOT1 = 236;
-var FAR_RY = [95, 103, 111], NEAR_RY = [200, 216, 232];
-var EDGE_FAR = 26, EDGE_NEAR = 9;   // x of the left side ropes at the back and at the front of the ring (mirrored on the right)
-function toScreen(u, v) { var y = FOOT0 + v * (FOOT1 - FOOT0), x0 = lerp(40, 22, v), x1 = lerp(387, 405, v); return { x: rd(x0 + u * (x1 - x0)), y: rd(y) }; }
-function matEdges(y) { var t = clamp((y - FAR_Y) / (240 - FAR_Y), 0, 1); return [rd(lerp(EDGE_FAR, EDGE_NEAR, t)), rd(lerp(W - EDGE_FAR, W - EDGE_NEAR, t))]; }
+// Real proportions: a 6'2" man is about 96 px, so the ropes stand 20, 41 and 62 px above the mat (top rope at the chest)
+// and the post a little higher. The near edge of the ring is below the screen; its ropes are a quarter bigger.
+var FAR_Y = 134, NEAR_Y = 270, FOOT0 = 137, FOOT1 = 236, ROPE_UP = [62, 41, 20], NEAR_SCALE = 1.25, POST_UP = 71, CAGE_UP = 116;
+var FAR_RY = ROPE_UP.map(function (h) { return FAR_Y - h; }), NEAR_RY = ROPE_UP.map(function (h) { return Math.round(NEAR_Y - h * NEAR_SCALE); });
+var EDGE_FAR = 46, EDGE_NEAR = -14;   // x of the left side ropes at the back and at the front of the ring (mirrored on the right)
+var VDY = FAR_Y - 112;                // the hall was drawn for a mat that began at 112
+function toScreen(u, v) { var y = FOOT0 + v * (FOOT1 - FOOT0), x0 = lerp(60, 16, v), x1 = lerp(W - 60, W - 16, v); return { x: rd(x0 + u * (x1 - x0)), y: rd(y) }; }
+function matEdges(y) { var t = clamp((y - FAR_Y) / (NEAR_Y - FAR_Y), 0, 1); return [rd(lerp(EDGE_FAR, EDGE_NEAR, t)), rd(lerp(W - EDGE_FAR, W - EDGE_NEAR, t))]; }
 function hxa(a) { return hx(a[0], a[1], a[2]); }
 var RB = ['#e8283c', '#e6eaf6', '#2a58ec'];
 var RR = RB.map(function (c) { return mkRamp(c, 8); });
@@ -265,29 +268,26 @@ function ropeH(g, i, x0, x1, y, n, shiftLight) {
 // the three ropes of one side (-1 left, 1 right). pull = { k: 0..1 depth of the man leaning on them, px: how far he pushes them out }
 function sideRopes(g, side, pull) {
   for (var i = 0; i < 3; i++) {
-    var tones = cylTones(RR[i], 6).map(hxa), hi = hxa(RR[i][RR[i].length - 2]), y0 = FAR_RY[i], y1 = NEAR_RY[i] + 6, n = y1 - y0;
-    for (var k = 0; k <= n; k++) {
-      var q = k / n, e = lerp(EDGE_FAR, EDGE_NEAR, q), off = pull ? pull.px * (i === 0 ? 1 : i === 1 ? 0.8 : 0.45) * (q < pull.k ? q / Math.max(0.05, pull.k) : (1 - q) / Math.max(0.05, 1 - pull.k)) : 0;
-      var x = rd(side < 0 ? e - off : W - e + off) - 3;
-      for (var j = 0; j < 6; j++) { g.fillStyle = tones[j]; g.fillRect(x + j, y0 + k, 1, 1); }
+    var tn = { 4: cylTones(RR[i], 4).map(hxa), 5: cylTones(RR[i], 5).map(hxa) }, tones, hi = hxa(RR[i][RR[i].length - 2]), y0 = FAR_RY[i], y1 = NEAR_RY[i], n = y1 - y0;
+    for (var k = 0; k <= n && y0 + k < H; k++) {
+      var q = k / n, wd = q < 0.45 ? 4 : 5, e = lerp(EDGE_FAR, EDGE_NEAR, q), off = pull ? pull.px * (i === 0 ? 1 : i === 1 ? 0.8 : 0.45) * (q < pull.k ? q / Math.max(0.05, pull.k) : (1 - q) / Math.max(0.05, 1 - pull.k)) : 0;
+      var x = rd(side < 0 ? e - off : W - e + off) - 2; tones = tn[wd];
+      for (var j = 0; j < wd; j++) { g.fillStyle = tones[j]; g.fillRect(x + j, y0 + k, 1, 1); }
       if (k % 4 === 0) { g.fillStyle = hi; g.fillRect(x + 1, y0 + k, 1, 1); }
     }
   }
 }
-function postSprite(padBase, side) { // side -1: post at the left edge, pads wrap toward +x
-  var W2 = 52, H2 = 74, r = new Ras(W2, H2), cx = side < 0 ? 18 : 33, pr = mkRamp(padBase, 8);
-  // pole: cylinder shaded across its width
-  var pw = 16, tones = cylTones(STEELR, pw);
-  for (var y = 6; y < H2 - 4; y++) for (var j = 0; j < pw; j++) { var c = tones[j], seam = (y % 12 === 0) ? -2 : 0; var idx = STEELR.indexOf(c) + seam; r.set(cx - 8 + j, y, STEELR[clamp(idx, 0, 7)]); }
-  // base plate + cap ball
-  ell(r, cx, H2 - 6, 13, 5, STEELR, { spec: 0.9 }); ell(r, cx, 8, 9, 6, STEELR, { spec: 0.88 });
-  // three big turnbuckle pads
+var POST_W = 40, POST_H = POST_UP + 12;
+function postSprite(padBase) {      // a slim steel post on its base plate, with a tall pad at each rope
+  var r = new Ras(POST_W, POST_H), cx = POST_W >> 1, pr = mkRamp(padBase, 8), foot = POST_H - 6;
+  var pw = 9, tones = cylTones(STEELR, pw);
+  for (var y = 5; y < foot; y++) for (var j = 0; j < pw; j++) { var idx = STEELR.indexOf(tones[j]) + (y % 14 === 0 ? -2 : 0); r.set(cx - 4 + j, y, STEELR[clamp(idx, 0, 7)]); }
+  ell(r, cx, foot, 10, 4, STEELR, { spec: 0.9 }); ell(r, cx, 5, 6, 4, STEELR, { spec: 0.88 });
   for (var k = 0; k < 3; k++) {
-    var cy = FAR_RY[k] - 66, bx = cx - 14;
-    rbox(r, bx, cy - 5, 28, 11, pr, { e: 5 });
-    for (var x = bx + 3; x < bx + 25; x++) { r.set(x, cy + 1, pr[1]); if (((x + k) & 3) === 0) r.set(x, cy, pr[6]); }
-    for (x = bx + 2; x < bx + 26; x += 2) r.set(x, cy - 3, pr[Math.min(7, 6)]);
-    for (var y2 = cy - 3; y2 < cy + 4; y2++) { r.set(cx - 1, y2, pr[2]); }
+    var cy = foot - ROPE_UP[k], bx = cx - 9;
+    rbox(r, bx, cy - 7, 18, 15, pr, { e: 5 });
+    for (var x = bx + 2; x < bx + 16; x++) { r.set(x, cy - 5, pr[6]); r.set(x, cy + 5, pr[1]); }
+    for (var y2 = cy - 4; y2 < cy + 5; y2++) r.set(cx, y2, pr[2]);
   }
   return r.done();
 }
@@ -340,18 +340,18 @@ function buildRing(o) {
   g.putImageData(id, 0, 0);
   // rope shadows on the mat
   NEAR_RY.forEach(function (ry) { fade(g, mr[0] ? hxa(mr[0]) : '#001040', 0, ry + 6, W, 3, 0.4); fade(g, hxa(mr[0]), 0, ry + 9, W, 3, 0.25); fade(g, hxa(mr[0]), 0, ry + 12, W, 3, 0.12); });
-  FAR_RY.forEach(function (ry) { if (ry > 100) fade(g, hxa(mr[0]), 0, ry + 4, W, 4, 0.3); });
+  [4, 11, 18].forEach(function (d) { var e = matEdges(FAR_Y + d); fade(g, hxa(mr[0]), e[0], FAR_Y + d, e[1] - e[0], 3, 0.25); });
   // ORIGINAL centre logo: shield-ellipse badge with big initials
   var lg = toScreen(0.5, 0.5), cx = lg.x, cy = lg.y - 2, ini = initials(o.lt), c = o.lc || '#f0c418', c2 = o.lc2 || '#1c48b8';
   var cr2 = mkRamp(c2, 8), cc = mkRamp(c, 8);
   var Lg = new Ras(260, 90), lcx = 130, lcy = 45;
-  ell(Lg, lcx, lcy, 124, 42, cr2, { amb: 0.5, rim: 0.8 });
-  ell(Lg, lcx, lcy, 116, 36, cc.slice(0).reverse().map(function (q) { return q; }), { amb: 0.5, rim: 1 });
-  ell(Lg, lcx, lcy, 112, 33, cc, { amb: 0.55, rim: 0.9, spec: 0.97 });
+  ell(Lg, lcx, lcy, 118, 37, cr2, { amb: 0.5, rim: 0.8 });
+  ell(Lg, lcx, lcy, 110, 31, cc.slice(0).reverse().map(function (q) { return q; }), { amb: 0.5, rim: 1 });
+  ell(Lg, lcx, lcy, 106, 28, cc, { amb: 0.55, rim: 0.9, spec: 0.97 });
   // inner ring line
-  for (var a = 0; a < 720; a++) { var an = a / 720 * 6.2832, rx = 104, ry = 28; Lg.set(Math.round(lcx + Math.cos(an) * rx), Math.round(lcy + Math.sin(an) * ry), cr2[an > 3.1416 ? 5 : 2]); }
+  for (var a = 0; a < 720; a++) { var an = a / 720 * 6.2832, rx = 99, ry = 24; Lg.set(Math.round(lcx + Math.cos(an) * rx), Math.round(lcy + Math.sin(an) * ry), cr2[an > 3.1416 ? 5 : 2]); }
   Lg.done(); g.drawImage(Lg.c, cx - 130, cy - 45);
-  var sx = ini.length > 2 ? 5 : 7, sy = ini.length > 2 ? 4 : 5, lw = ini.length * 6 * sx - sx, lx0 = cx - (lw >> 1), ly0 = cy - 17;
+  var sx = ini.length > 2 ? 5 : 7, sy = 4, lw = ini.length * 6 * sx - sx, lx0 = cx - (lw >> 1), ly0 = cy - 14;
   function letters(ox, oy, col) { g.fillStyle = col; var xx = lx0 + ox; for (var k = 0; k < ini.length; k++) { var gl = glyph(ini[k]); for (var j = 0; j < gl.pts.length; j++) g.fillRect(xx + gl.pts[j][0] * sx, ly0 + oy + gl.pts[j][1] * sy, sx, sy); xx += 6 * sx; } }
   var rr2 = rampHex(c2, 8);
   for (var q = 3; q >= 1; q--) letters(q, q, rr2[Math.max(0, 3 - q)]);       // chiselled extrusion
@@ -360,25 +360,27 @@ function buildRing(o) {
   // two-tone face: lower half of the letters in cream-shadow
   g.save(); g.beginPath(); g.rect(cx - 130, ly0 + sy * 4, 260, 60); g.clip(); letters(0, 0, '#f2dba0'); g.restore();
   var star = lit(c, 0.62); text(g, '\u2605', cx - 98, cy - 7, { color: star, scale: 3, shadow: rr2[1] }); text(g, '\u2605', cx + 83, cy - 7, { color: star, scale: 3, shadow: rr2[1] });
-  var lt = String(o.lt || '').toUpperCase(); if (lt && textWidth(lt, 1, true) < 150) text(g, lt, cx, cy + 22, { color: '#fff8e4', shadow: rr2[1], bold: true, align: 'center' });
   grain(g, cx - 132, cy - 46, 264, 92, 11, 0.07);
   // apron text printed on the mat's far border (the real apron is below the screen)
   var at = String(o.apron || '').toUpperCase();
-  if (at) text(g, at, 213, 119, { color: lit(mc, 0.55), shadow: hxa(mr[1]), align: 'center', bold: true });
+  if (at) text(g, at, 213, FAR_Y + 9, { color: lit(mc, 0.55), shadow: hxa(mr[1]), align: 'center', bold: true });
   /* ---------- back: cage back, side ropes, far ropes, far posts ---------- */
   var B = mk(W, H), b = B.g;
   if (o.cage) {
-    wallMesh(b, [0, 34], [W, 34], [W, 112], [0, 112], 46, 7, '#a6b2cc', '#7e8aa6', '#0c1428', true);
-    steelBar(b, 0, 32, W, 6, true); steelBar(b, 140, 32, 6, 82, false); steelBar(b, 282, 32, 6, 82, false);
+    var ct = FAR_Y - CAGE_UP, nt = NEAR_Y - rd(CAGE_UP * NEAR_SCALE), xl = EDGE_FAR - 8, xr = W - EDGE_FAR + 8, xn = EDGE_NEAR - 10;
+    wallMesh(b, [xn, nt], [xl, ct], [xl, FAR_Y + 3], [xn, NEAR_Y], 16, 9, '#8e9ab6', '#6a7694', null, true);
+    wallMesh(b, [xr, ct], [W - xn, nt], [W - xn, NEAR_Y], [xr, FAR_Y + 3], 16, 9, '#8e9ab6', '#6a7694', null, true);
+    wallMesh(b, [xl, ct], [xr, ct], [xr, FAR_Y + 3], [xl, FAR_Y + 3], 38, 11, '#a6b2cc', '#7e8aa6', '#0c1428', true);
+    for (var sd = -1; sd < 2; sd += 2) for (var kk = 0; kk <= 60; kk++) { var bx2 = lerp(xl, xn, kk / 60), by2 = lerp(ct, nt, kk / 60); if (sd > 0) bx2 = W - bx2; R(b, hxa(STEELR[1]), rd(bx2) - 1, rd(by2) + 4, 3, 1); R(b, hxa(STEELR[5]), rd(bx2) - 1, rd(by2), 3, 4); R(b, hxa(STEELR[7]), rd(bx2) - 1, rd(by2) + 1, 3, 1); }
+    steelBar(b, xl, ct - 2, xr - xl, 5, true); [xl - 2, 140, 282, xr - 3].forEach(function (x) { steelBar(b, x, ct - 2, 5, CAGE_UP + 6, false); });
   }
   var L0 = EDGE_FAR, R0 = W - EDGE_FAR, SL = mk(W, H), SR = mk(W, H), cageBack = B; sideRopes(SL.g, -1); sideRopes(SR.g, 1);
   B = mk(W, H); b = B.g;
-  for (var i = 0; i < 3; i++) ropeH(b, i, L0, R0, FAR_RY[i], 5);
-  b.drawImage(postSprite(o.padL || '#d8283a', -1), L0 - 18, 66);
-  b.save(); b.drawImage(postSprite(o.padR || '#2a52d8', 1), R0 - 33, 66); b.restore();
+  for (var i = 0; i < 3; i++) ropeH(b, i, L0, R0, FAR_RY[i], 4);
+  b.drawImage(postSprite(o.padL || '#d8283a'), L0 - (POST_W >> 1), FAR_Y - POST_H + 6); b.drawImage(postSprite(o.padR || '#2a52d8'), R0 - (POST_W >> 1), FAR_Y - POST_H + 6);
   /* ---------- front: three near ropes (+ cage mesh) ---------- */
   var F = mk(W, H), f = F.g;
-  for (i = 0; i < 3; i++) ropeH(f, i, 0, W, NEAR_RY[i], 8);
+  for (i = 0; i < 3; i++) ropeH(f, i, 0, W, NEAR_RY[i], 6);
   if (o.cage) {
     wallMesh(f, [0, 134], [W, 134], [W, H], [0, H], 30, 7, '#d4def2', '#a8b6d4', null, true);
     steelBar(f, 0, 131, W, 7, true); steelBar(f, 140, 134, 7, 106, false); steelBar(f, 282, 134, 7, 106, false); steelBar(f, 0, 134, 6, 106, false); steelBar(f, W - 6, 134, 6, 106, false);
@@ -826,21 +828,21 @@ PIX.stage = function (g, o) {
   var tier = clamp(o.tier | 0, 0, 6), t = o.t || 0, ex = clamp(o.excite === undefined ? 0.3 : o.excite, 0, 1);
   var night = o.night === undefined ? tier === 0 : !!o.night, logo = o.logo || {};
   var v = getVenue(tier, night);
-  g.drawImage(v.back, 0, 0);
+  g.drawImage(v.back, 0, 0, W, 1, 0, 0, W, VDY + 1); g.drawImage(v.back, 0, VDY);      // the ceiling carries on upwards
   var lvl = ex < 0.34 ? 0 : ex < 0.72 ? 1 : 2, fr = Math.floor(t * (2.5 + ex * 5.5)) & 3;
-  g.drawImage(getCrowd(tier, night, lvl, fr), 0, 0);
-  if (v.over) g.drawImage(v.over, 0, 0);
-  dynVenue(g, tier, v, t, ex); flashes(g, tier, t, ex);
+  g.drawImage(getCrowd(tier, night, lvl, fr), 0, VDY);
+  if (v.over) { g.drawImage(v.over, 0, 0, W, 1, 0, 0, W, VDY + 1); g.drawImage(v.over, 0, VDY); }
+  g.save(); g.translate(0, VDY); dynVenue(g, tier, v, t, ex); flashes(g, tier, t, ex); g.restore();
   var rc = buildRing({ ringColor: o.ringColor, lt: logo.text, lc: logo.color, lc2: logo.color2, apron: o.apron, cage: !!o.cage, padL: o.padL, padR: o.padR });
   g.drawImage(rc.mat, 0, 0);
   var bl = o.blood;
   if (bl) for (var i = 0; i < bl.length; i++) { var s = toScreen(bl[i].u, bl[i].v), bc = bloodCanvas(bl[i].u, bl[i].v, bl[i].n || 3); g.drawImage(bc.c, s.x - bc.ox, s.y - bc.oy); }
   g.drawImage(rc.cage, 0, 0);
   var pl = o.pull && Math.abs(o.pull.px) > 0.4 ? o.pull : null;
-  if (pl && pl.side < 0) sideRopes(g, -1, pl); else g.drawImage(rc.sideL, 0, 0);
-  if (pl && pl.side > 0) sideRopes(g, 1, pl); else g.drawImage(rc.sideR, 0, 0);
-  g.drawImage(rc.back, 0, 0);
-  return { toScreen: toScreen, edgeX: function (y, side) { return matEdges(y)[side < 0 ? 0 : 1]; }, depth: function (y) { return clamp((y - FAR_Y) / (NEAR_Y - FAR_Y), 0, 1); }, front: function (g2) { g2.drawImage(rc.front, 0, 0); }, floorY: 238 };
+  // o.outside draws the men on the apron, so that the ropes cross in front of them
+  function ropes() { if (pl && pl.side < 0) sideRopes(g, -1, pl); else g.drawImage(rc.sideL, 0, 0); if (pl && pl.side > 0) sideRopes(g, 1, pl); else g.drawImage(rc.sideR, 0, 0); g.drawImage(rc.back, 0, 0); }
+  if (o.outside) o.outside(toScreen); ropes();
+  return { postUp: POST_UP - 9, post: function (side) { return { x: side < 0 ? EDGE_FAR : W - EDGE_FAR, y: FAR_Y + 4 }; }, toScreen: toScreen, edgeX: function (y, side) { return matEdges(y)[side < 0 ? 0 : 1]; }, depth: function (y) { return clamp((y - FAR_Y) / (NEAR_Y - FAR_Y), 0, 1); }, front: function (g2) { g2.drawImage(rc.front, 0, 0); }, floorY: 238 };
 };
 PIX.stage.size = { w: W, h: H };
 
@@ -896,8 +898,14 @@ function plate(g, x, d, side) {
   RX('#f8d838', 1, PH - 2, PW - 12, 1);
   RX(OL, 2, 3, 36, 36); RX('#f8d838', 3, 4, 34, 32 - 0); RX(OL, 4, 5, 32, 30);
   hudPortrait(g, d, dir > 0 ? x + 4 : x + PW - 4 - 32, y + 4, hp);
-  var nm = String(d.name || '???').toUpperCase(), sc = 1; while (textWidth(nm, sc, sc === 1) > 118 && nm.length > 3) nm = nm.slice(0, -2) + '.';
+  var nm = String(d.name || '???').toUpperCase(), sc = 1; while (textWidth(nm, sc, sc === 1) > (d.parts ? 102 : 118) && nm.length > 3) nm = nm.slice(0, -2) + '.';
   text(g, nm, dir > 0 ? x + 44 : x + PW - 44, y + (sc === 2 ? 5 : 8), { color: '#ffffff', shadow: OL, scale: sc, bold: sc === 1, align: dir > 0 ? 'left' : 'right' });
+  // a little man who turns yellow, orange and red where he is hurt: head, body, arms, legs
+  if (d.parts) {
+    var PC = d.parts.map(function (v) { return v >= 75 ? (Math.floor(nowSec() * 4) & 1 ? '#ff8a6a' : '#f02828') : v >= 50 ? '#f87820' : v >= 25 ? '#f8d838' : '#5ad07a'; }), bx = 150;
+    RX(OL, bx + 2, 3, 7, 6); RX(OL, bx, 8, 11, 7); RX(OL, bx + 2, 14, 7, 7);
+    RX(PC[0], bx + 4, 4, 3, 4); RX(PC[1], bx + 3, 9, 5, 5); RX(PC[2], bx + 1, 9, 1, 5); RX(PC[2], bx + 9, 9, 1, 5); RX(PC[3], bx + 3, 15, 2, 5); RX(PC[3], bx + 6, 15, 2, 5);
+  }
   lifeBar(g, dir > 0 ? x + 44 : x + PW - 44 - 4, y + 21, hp, dir, true);
   // spirit: ten small lamps under the health bar, blue when he is flat, gold and flashing red when he is fired up
   if (d.spirit !== undefined) for (var q = 0; q < 10; q++) { var on = d.spirit >= q * 10 + 5, hot = d.spirit >= 80; RX(OL, 44 + q * 9, 30, 9, 4); RX(on ? hot ? '#ff5a28' : d.spirit >= 45 ? '#f8d838' : '#58a0f8' : '#232c66', 45 + q * 9, 31, 7, 2); if (on) RX('#ffffff', 45 + q * 9, 31, 2, 1); }

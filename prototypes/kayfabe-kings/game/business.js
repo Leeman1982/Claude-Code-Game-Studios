@@ -272,6 +272,8 @@ function applyMatchResult(m, res, ctx) {
     w.ratings.push(res.stars); if (w.ratings.length > 20) w.ratings.shift();
   });
   res.beats.forEach(b => { const w = S.wrestlers[b.att]; if (!w) return; const mv = w.moves.find(x => x.id === b.move); if (mv) mv.m = clamp(mv.m + (b.result === 'botch' ? -1 : 1.2), 0, 100); });
+  // the aches he takes home, part by part
+  Object.keys(res.wear || {}).forEach(id => { const w = S.wrestlers[id]; if (!w) return; w.wear = w.wear || noParts(); PARTS.forEach((k, i) => { w.wear[k] = clamp(w.wear[k] + Math.max(0, res.wear[id][i]) * tune.wearKeep, 0, 100); }); });
   res.injuries.forEach(j => { const w = S.wrestlers[j.id]; if (w) { w.injury = Math.max(w.injury, j.days); addNews(`${w.name} is hurt — ${j.how}. Out ${j.days} days.`, 'bad'); } });
   // feuds
   const A = S.wrestlers[m.a[0]], B = S.wrestlers[m.b[0]];
@@ -297,7 +299,7 @@ function applyMatchResult(m, res, ctx) {
   if (m.angle === 'turnA' || m.angle === 'turnB') {
     const w = S.wrestlers[(m.angle === 'turnA' ? m.a : m.b)[0]];
     if (w) {
-      w.align = w.align === 'face' ? 'heel' : 'face';
+      w.align = w.align === 'face' ? 'heel' : 'face'; fillMoves(w, w.id === S.me);
       const good = w.momentum < 0 || (w.worked > 20 && chance(0.6));
       w.heat = clamp((w.heat || 0) + (good ? 25 : 5), 0, 100); w.pop = clamp(w.pop + (good ? 6 : -3), 0, 100);
       addNews(`${w.name} has turned ${w.align}! ${good ? 'The crowd was begging for it.' : 'The crowd isn\'t sure what to make of it.'}`, good ? 'good' : 'info');
@@ -352,6 +354,8 @@ function runTV() {
 }
 
 // ================================================================ the clock
+/** A day's healing for every part that aches. */
+function healWear(w, days) { if (w.wear) for (const k of PARTS) if (w.wear[k] > 0) w.wear[k] = Math.max(0, w.wear[k] - tune.wearHeal * days * (0.6 + (w.stats.recovery || 40) / 100)); }
 /** Advance one day. Returns { shows:[records], events:n, report } for the UI. */
 function advanceDay() {
   if (S.over) return { shows: [] };
@@ -361,6 +365,7 @@ function advanceDay() {
   // people
   Object.values(S.wrestlers).forEach(w => {
     if (w.injury > 0) w.injury--;
+    healWear(w, 1);
     if (w.miss > 0) w.miss--;
     w.fatigue = clamp(w.fatigue - tune.fatigueRecover * (w.injury > 0 ? 0.5 : 1), 0, 100);
     w.morale = clamp(w.morale + (60 - w.morale) * tune.moraleDecay / 100 - (w.fatigue > 70 ? 0.3 : 0), 0, 100);
@@ -715,7 +720,7 @@ function applyFx(list, e, log) {
       case 'injure': if (w) { w.injury = Math.max(w.injury, fx.days || 7); log.push(`${w.name} out ${fx.days} days.`); } break;
       case 'miss': if (w) { w.miss = Math.max(w.miss, fx.days || 3); log.push(`${w.name} unavailable ${fx.days} days.`); } break;
       case 'fire': case 'quit': if (w) { w.employer = null; w.contract = null; w.manager = null; S.belts.forEach(b => { if (b.holder.includes(w.id)) { b.holder = []; b.prestige *= 0.7; addNews(`The ${b.name} is vacant.`, 'info'); } }); log.push(`${w.name} is gone.`); } break;
-      case 'turn': if (w) { w.align = w.align === 'face' ? 'heel' : 'face'; log.push(`${w.name} is now a ${w.align}.`); } break;
+      case 'turn': if (w) { w.align = w.align === 'face' ? 'heel' : 'face'; fillMoves(w, w.id === S.me); log.push(`${w.name} is now a ${w.align}.`); } break;
       case 'fans': { const r = S.regions[S.promo.home]; const d = Math.round(v * tune.eventFans * (v > 0 ? 1 - r.fans.player / 105 : 1) * 10) / 10; r.fans.player = clamp(r.fans.player + d, 0, 100); if (d) log.push(`Fans ${d >= 0 ? '+' : ''}${d}.`); break; }
       case 'locker': roster().forEach(x => x.morale = clamp(x.morale + v, 0, 100)); break;
       case 'flag': S.flags[v] = true; break;
