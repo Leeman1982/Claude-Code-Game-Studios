@@ -11,8 +11,11 @@ def rgb(h): h = h.lstrip('#'); return tuple(int(h[i:i + 2], 16) / 255 for i in (
 def ramp(h, kind=''):
     """Six tones, dark to light. Shadows turn toward red-violet, lights toward yellow, as arcade artists did."""
     r, g, b = rgb(h); hh, l, s = colorsys.rgb_to_hls(r, g, b); out = []
-    if kind == 'skin':
-        l = min(l, .645); s = max(s, .52); ks = [(.29, -.050, 1.05), (.47, -.034, 1.05), (.66, -.018, 1.08), (.85, -.004, 1.12), (1.02, .008, 1.12), (1.17, .020, 1.1)]
+    if kind == 'skin':                  # wide steps: maroon lines, warm middle, cream shine
+        l = min(l, .645); s = max(s, .62); tp = min(.93, l + .33)
+        for a, dh, ds in ((.24, -.050, 1.05), (.50, -.036, .92), (.76, -.024, .88), (1.02, -.012, .94), (1.5, .000, 1.0), (2.0, .016, 1.1)):
+            c = colorsys.hls_to_rgb((hh + dh) % 1, l * a if a <= 1 else l + (tp - l) * (a - 1), min(1, s * ds)); out.append(tuple(int(round(max(0, min(1, v)) * 255)) for v in c))
+        return out
     else:
         ks = [(.26, 0, 1.0), (.45, 0, 1.05), (.66, 0, 1.05), (.90, 0, 1.0), (1.16, 0, .98), (1.52, 0, .9)]
     for k, dh, ds in ks:

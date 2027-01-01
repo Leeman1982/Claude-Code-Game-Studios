@@ -102,4 +102,28 @@ window.CONFIG = {
   repGain: { value: 1.0, min: 0.1, max: 3, step: 0.05 },              // multiplier on reputation earned per show
   hofScore: { value: 450, min: 50, max: 2000, step: 10 },             // Hall of Fame score that counts as a winning wrestler career by 1990
   autoSkipMax: { value: 14, min: 1, max: 60, step: 1 },               // most days "skip to news" fast-forwards
+  // the match itself: condition, spirit and choice of moves (they shape how a match goes, never who wins)
+  loserHpEnd: { value: 18, min: 3, max: 60, step: 1 },                // health the booked loser is worn down to in a full-length match
+  stealHpBonus: { value: 25, min: 0, max: 60, step: 1 },              // how much healthier he is when the win is stolen
+  paceMax: { value: 3, min: 1, max: 6, step: 0.25 },                  // most a hit may be stretched to reach that health
+  finisherDmg: { value: 1.2, min: 1, max: 2, step: 0.05 },            // finishing move damage multiplier
+  repeatDrop: { value: 0.35, min: 0, max: 1, step: 0.05 },            // chance weight left for a move he just used
+  basicsRate: { value: 0.2, min: 0, max: 1, step: 0.05 },            // how often punches, kicks and stomps come up beside a man's own moves
+  stageGate: { value: 0.9, min: 0, max: 3, step: 0.1 },               // how strictly big moves wait for a worn-down man
+  pinBase: { value: 95, min: 60, max: 140, step: 1 },                 // higher: near falls come closer
+  coverMin: { value: 15, min: 0, max: 90, step: 5 },                  // a cover below this score is not even tried
+  nearFallPop: { value: 0.85, min: 0, max: 1.5, step: 0.05 },         // crowd noise for the closest near fall
+  signalRate: { value: 0.5, min: 0, max: 1, step: 0.05 },             // how often the winner calls for his finisher
+  finisherKick: { value: 0.12, min: 0, max: 0.5, step: 0.02 },        // chance the loser survives the first finisher (epics, hot feuds)
+  spiritGain: { value: 6, min: 0, max: 20, step: 1 },                 // spirit for a clean move
+  spiritDrift: { value: 2, min: 0, max: 10, step: 0.5 },              // pull back to the middle after every beat
+  spiritCrowd: { value: 0.3, min: 0, max: 1, step: 0.05 },            // how much spirit moves the crowd
+  revScale: { value: 0.5, min: 0, max: 2, step: 0.05 },               // how often moves are reversed
+  revMax: { value: 0.35, min: 0, max: 0.8, step: 0.05 },              // highest chance of a reversal
+  liftGap: { value: 1.3, min: 1, max: 2, step: 0.05 },                // weight ratio above which a lift can fail
+  whipRate: { value: 0.2, min: 0, max: 0.6, step: 0.02 },             // how often he goes to the ropes or the corner first
+  ropeBack: { value: 15, min: 5, max: 30, step: 1 },                  // px from a wrestler's middle to his back, where the ropes meet him
+  ropeGive: { value: 11, min: 0, max: 25, step: 1 },                  // px the ropes stretch when he hits them
+  runSpeed: { value: 250, min: 120, max: 450, step: 10 },             // px per second when he is whipped
+  cornerGap: { value: 24, min: 5, max: 50, step: 1 },                 // px from the corner post to a man pinned against it
 };

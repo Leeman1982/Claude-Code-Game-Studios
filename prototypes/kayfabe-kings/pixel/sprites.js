@@ -36,12 +36,15 @@ function toHLS(r, g, b) { const M = Math.max(r, g, b), m = Math.min(r, g, b), l 
 function toRGB(h, l, s) { if (!s) return [l, l, l]; const q = l <= .5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q, f = t => { t = ((t % 1) + 1) % 1; return t < 1 / 6 ? p + (q - p) * t * 6 : t < .5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; }; return [f(h + 1 / 3), f(h), f(h - 1 / 3)]; }
 function ramp(hex, skin) {
   const [r, g, b] = rgb(hex); let [hh, l, s] = toHLS(r, g, b);
-  const ks = skin ? [[.29, -.050, 1.05], [.47, -.034, 1.05], [.66, -.018, 1.08], [.85, -.004, 1.12], [1.02, .008, 1.12], [1.17, .020, 1.1]] : [[.26, 0, 1], [.45, 0, 1.05], [.66, 0, 1.05], [.90, 0, 1], [1.16, 0, .98], [1.52, 0, .9]];
-  if (skin) { l = Math.min(l, .645); s = Math.max(s, .52); }
+  if (skin) {                       // wide steps: maroon lines, warm middle, cream shine
+    l = Math.min(l, .645); s = Math.max(s, .62); const tp = Math.min(.93, l + .33);
+    return [[.24, -.050, 1.05], [.50, -.036, .92], [.76, -.024, .88], [1.02, -.012, .94], [1.5, 0, 1], [2, .016, 1.1]].map(([a, dh, ds]) => toRGB(hh + dh, a <= 1 ? l * a : l + (tp - l) * (a - 1), Math.min(1, s * ds)).map(v => Math.round(Math.max(0, Math.min(1, v)) * 255)));
+  }
+  const ks = [[.26, 0, 1], [.45, 0, 1.05], [.66, 0, 1.05], [.90, 0, 1], [1.16, 0, .98], [1.52, 0, .9]];
   return ks.map(([k, dh, ds]) => {
     let c;
-    if (s < .08 && !skin) { let t = l < .3 ? .10 + .90 * l * k : l * (.30 + .70 * k / 1.05); t = Math.min(1, t); const lo = k < .9; c = [t * (lo ? .93 : 1), t * (lo ? .95 : 1), Math.min(1, t * (lo ? 1.12 : 1) + (k < .5 ? .03 : 0))]; }
-    else { let hs = hh + dh; if (!skin) { const d = ((((k < .9 ? .75 : .15) - hh + .5) % 1) + 1) % 1 - .5; hs = hh + d * (Math.abs(d) < .45 ? .10 * Math.abs(1 - k) : 0); } c = toRGB(hs, Math.min(.95, Math.max(.03, l * k + (k > 1.2 ? .05 : 0))), Math.min(1, s * ds)); }
+    if (s < .08) { let t = l < .3 ? .10 + .90 * l * k : l * (.30 + .70 * k / 1.05); t = Math.min(1, t); const lo = k < .9; c = [t * (lo ? .93 : 1), t * (lo ? .95 : 1), Math.min(1, t * (lo ? 1.12 : 1) + (k < .5 ? .03 : 0))]; }
+    else { let hs = hh + dh; { const d = ((((k < .9 ? .75 : .15) - hh + .5) % 1) + 1) % 1 - .5; hs = hh + d * (Math.abs(d) < .45 ? .10 * Math.abs(1 - k) : 0); } c = toRGB(hs, Math.min(.95, Math.max(.03, l * k + (k > 1.2 ? .05 : 0))), Math.min(1, s * ds)); }
     return c.map(v => Math.round(Math.max(0, Math.min(1, v)) * 255));
   });
 }

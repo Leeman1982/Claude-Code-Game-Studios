@@ -239,8 +239,9 @@ function cylTones(ramp, n) {
 /* ------------------------------------------------------------------ ring geometry (427x240 arcade camera) */
 var FAR_Y = 109, NEAR_Y = 238, FOOT0 = 112, FOOT1 = 236;
 var FAR_RY = [95, 103, 111], NEAR_RY = [200, 216, 232];
-function toScreen(u, v) { var y = FOOT0 + v * (FOOT1 - FOOT0), x0 = lerp(24, -20, v), x1 = lerp(403, 447, v); return { x: rd(x0 + u * (x1 - x0)), y: rd(y) }; }
-function matEdges(y) { var t = clamp((y - FAR_Y) / (240 - FAR_Y), 0, 1); return [rd(lerp(8, -46, t)), rd(lerp(419, 473, t))]; }
+var EDGE_FAR = 26, EDGE_NEAR = 9;   // x of the left side ropes at the back and at the front of the ring (mirrored on the right)
+function toScreen(u, v) { var y = FOOT0 + v * (FOOT1 - FOOT0), x0 = lerp(40, 22, v), x1 = lerp(387, 405, v); return { x: rd(x0 + u * (x1 - x0)), y: rd(y) }; }
+function matEdges(y) { var t = clamp((y - FAR_Y) / (240 - FAR_Y), 0, 1); return [rd(lerp(EDGE_FAR, EDGE_NEAR, t)), rd(lerp(W - EDGE_FAR, W - EDGE_NEAR, t))]; }
 function hxa(a) { return hx(a[0], a[1], a[2]); }
 var RB = ['#e8283c', '#e6eaf6', '#2a58ec'];
 var RR = RB.map(function (c) { return mkRamp(c, 8); });
@@ -261,9 +262,17 @@ function ropeH(g, i, x0, x1, y, n, shiftLight) {
   }
   R(g, hxa(RR[i][0]), x0, top + n, w, 1);   // selective dark underside only
 }
-function ropeSide(g, i, x0, y0, x1, y1, wd) {
-  var tones = cylTones(RR[i], wd).map(hxa), n = Math.abs(y1 - y0), sy = y1 > y0 ? 1 : -1;
-  for (var k = 0; k <= n; k++) { var y = y0 + k * sy, x = rd(lerp(x0, x1, n ? k / n : 0)) - (wd >> 1); for (var j = 0; j < wd; j++) { g.fillStyle = tones[j]; g.fillRect(x + j, y, 1, 1); } if (k % 4 === 0) { g.fillStyle = hxa(RR[i][RR[i].length - 2]); g.fillRect(x + 1, y, 1, 1); } }
+// the three ropes of one side (-1 left, 1 right). pull = { k: 0..1 depth of the man leaning on them, px: how far he pushes them out }
+function sideRopes(g, side, pull) {
+  for (var i = 0; i < 3; i++) {
+    var tones = cylTones(RR[i], 6).map(hxa), hi = hxa(RR[i][RR[i].length - 2]), y0 = FAR_RY[i], y1 = NEAR_RY[i] + 6, n = y1 - y0;
+    for (var k = 0; k <= n; k++) {
+      var q = k / n, e = lerp(EDGE_FAR, EDGE_NEAR, q), off = pull ? pull.px * (i === 0 ? 1 : i === 1 ? 0.8 : 0.45) * (q < pull.k ? q / Math.max(0.05, pull.k) : (1 - q) / Math.max(0.05, 1 - pull.k)) : 0;
+      var x = rd(side < 0 ? e - off : W - e + off) - 3;
+      for (var j = 0; j < 6; j++) { g.fillStyle = tones[j]; g.fillRect(x + j, y0 + k, 1, 1); }
+      if (k % 4 === 0) { g.fillStyle = hi; g.fillRect(x + 1, y0 + k, 1, 1); }
+    }
+  }
 }
 function postSprite(padBase, side) { // side -1: post at the left edge, pads wrap toward +x
   var W2 = 52, H2 = 74, r = new Ras(W2, H2), cx = side < 0 ? 18 : 33, pr = mkRamp(padBase, 8);
@@ -362,9 +371,9 @@ function buildRing(o) {
     wallMesh(b, [0, 34], [W, 34], [W, 112], [0, 112], 46, 7, '#a6b2cc', '#7e8aa6', '#0c1428', true);
     steelBar(b, 0, 32, W, 6, true); steelBar(b, 140, 32, 6, 82, false); steelBar(b, 282, 32, 6, 82, false);
   }
-  var L0 = 10, R0 = W - 10;
-  for (var i = 0; i < 3; i++) { ropeSide(b, i, L0, FAR_RY[i], -46, NEAR_RY[i] + 40, 6); ropeSide(b, i, R0, FAR_RY[i], W + 46, NEAR_RY[i] + 40, 6); }
-  for (i = 0; i < 3; i++) ropeH(b, i, 0, W, FAR_RY[i], 5);
+  var L0 = EDGE_FAR, R0 = W - EDGE_FAR, SL = mk(W, H), SR = mk(W, H), cageBack = B; sideRopes(SL.g, -1); sideRopes(SR.g, 1);
+  B = mk(W, H); b = B.g;
+  for (var i = 0; i < 3; i++) ropeH(b, i, L0, R0, FAR_RY[i], 5);
   b.drawImage(postSprite(o.padL || '#d8283a', -1), L0 - 18, 66);
   b.save(); b.drawImage(postSprite(o.padR || '#2a52d8', 1), R0 - 33, 66); b.restore();
   /* ---------- front: three near ropes (+ cage mesh) ---------- */
@@ -374,7 +383,7 @@ function buildRing(o) {
     wallMesh(f, [0, 134], [W, 134], [W, H], [0, H], 30, 7, '#d4def2', '#a8b6d4', null, true);
     steelBar(f, 0, 131, W, 7, true); steelBar(f, 140, 134, 7, 106, false); steelBar(f, 282, 134, 7, 106, false); steelBar(f, 0, 134, 6, 106, false); steelBar(f, W - 6, 134, 6, 106, false);
   }
-  var res = { mat: M.c, back: B.c, front: F.c }; ringCache[key] = res; return res;
+  var res = { mat: M.c, cage: cageBack.c, sideL: SL.c, sideR: SR.c, back: B.c, front: F.c }; ringCache[key] = res; return res;
 }
 
 /* blood splatter (cached per splat) */
@@ -826,8 +835,12 @@ PIX.stage = function (g, o) {
   g.drawImage(rc.mat, 0, 0);
   var bl = o.blood;
   if (bl) for (var i = 0; i < bl.length; i++) { var s = toScreen(bl[i].u, bl[i].v), bc = bloodCanvas(bl[i].u, bl[i].v, bl[i].n || 3); g.drawImage(bc.c, s.x - bc.ox, s.y - bc.oy); }
+  g.drawImage(rc.cage, 0, 0);
+  var pl = o.pull && Math.abs(o.pull.px) > 0.4 ? o.pull : null;
+  if (pl && pl.side < 0) sideRopes(g, -1, pl); else g.drawImage(rc.sideL, 0, 0);
+  if (pl && pl.side > 0) sideRopes(g, 1, pl); else g.drawImage(rc.sideR, 0, 0);
   g.drawImage(rc.back, 0, 0);
-  return { toScreen: toScreen, front: function (g2) { g2.drawImage(rc.front, 0, 0); }, floorY: 238 };
+  return { toScreen: toScreen, edgeX: function (y, side) { return matEdges(y)[side < 0 ? 0 : 1]; }, depth: function (y) { return clamp((y - FAR_Y) / (NEAR_Y - FAR_Y), 0, 1); }, front: function (g2) { g2.drawImage(rc.front, 0, 0); }, floorY: 238 };
 };
 PIX.stage.size = { w: W, h: H };
 
@@ -886,6 +899,8 @@ function plate(g, x, d, side) {
   var nm = String(d.name || '???').toUpperCase(), sc = 1; while (textWidth(nm, sc, sc === 1) > 118 && nm.length > 3) nm = nm.slice(0, -2) + '.';
   text(g, nm, dir > 0 ? x + 44 : x + PW - 44, y + (sc === 2 ? 5 : 8), { color: '#ffffff', shadow: OL, scale: sc, bold: sc === 1, align: dir > 0 ? 'left' : 'right' });
   lifeBar(g, dir > 0 ? x + 44 : x + PW - 44 - 4, y + 21, hp, dir, true);
+  // spirit: ten small lamps under the health bar, blue when he is flat, gold and flashing red when he is fired up
+  if (d.spirit !== undefined) for (var q = 0; q < 10; q++) { var on = d.spirit >= q * 10 + 5, hot = d.spirit >= 80; RX(OL, 44 + q * 9, 30, 9, 4); RX(on ? hot ? '#ff5a28' : d.spirit >= 45 ? '#f8d838' : '#58a0f8' : '#232c66', 45 + q * 9, 31, 7, 2); if (on) RX('#ffffff', 45 + q * 9, 31, 2, 1); }
   if (d.bleed >= 1) for (var k = 0; k < Math.min(3, d.bleed | 0); k++) drop(g, dir > 0 ? x + 150 + 0 - k * 0 + k * 5 - 30 : x + 20 - k * 5, y + 23, '#e02a3a');
 }
 PIX.hud = function (g, d) {

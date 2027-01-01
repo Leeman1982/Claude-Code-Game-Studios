@@ -586,7 +586,7 @@ function showNightHTML(sh) {
     <div class="row"><button class="big hot" data-act="watch" data-arg="main">Watch the main event</button>
     <button class="big" data-act="watch" data-arg="all">Watch the whole card</button>
     <button class="big" data-act="watch" data-arg="none">Results only</button></div>
-    <p class="sub">Tip: SPACE skips a spot, F fast-forwards, S jumps to the results.</p></div></div>`;
+    <p class="sub">Tip: SPACE skips a spot, F fast-forwards, S jumps to the results. The small lamps under each health bar show a man's spirit: when it is high he reverses more moves.</p></div></div>`;
 }
 function showResultsHTML(sh) {
   const c = sh.costs;

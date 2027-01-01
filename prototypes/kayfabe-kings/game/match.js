@@ -73,7 +73,7 @@ const GENERIC = { // moves anybody can throw if their sheet is thin
   rake: G('_rake', 'eye rake', 'cheat', 'eyerake', 2, 2, 'standing', 'hurt', { cheat: true }),
   choke: G('_choke', 'choke on the ropes', 'cheat', 'choke', 2, 2, 'standing', 'hurt', { cheat: true }),
   whip: G('_whip', 'Irish whip', 'throw', 'irishwhip', 1, 1, 'standing', 'running'),
-  cwhip: G('_cwhip', 'whip into the corner', 'throw', 'irishwhip', 2, 1, 'standing', 'corner'),
+  cwhip: G('_cwhip', 'whip into the corner', 'throw', 'cornerwhip', 2, 1, 'standing', 'corner'),
   ten: G('_ten', 'ten punches in the corner', 'corner', 'tenpunch', 5, 6, 'corner', 'hurt'),
   clothes: G('_clothes', 'clothesline', 'strike', 'clothesline', 5, 4, 'running', 'down'),
   rollup: G('_rollup', 'small package', 'pin', 'rollup', 1, 5, 'standing', 'down'),
@@ -86,6 +86,21 @@ const GENERIC = { // moves anybody can throw if their sheet is thin
   bump: G('_bump', 'the referee gets wiped out', 'brawl', 'refbump', 0, 4, 'standing', 'stand'),
   powder: G('_powder', 'powder in the eyes', 'cheat', 'powder', 2, 6, 'standing', 'hurt', { cheat: true }),
   cover: G('_cover', 'cover', 'pin', 'cover', 0, 3, 'grounded', 'down'),
+  escape: G('_escape', 'climb over the top of the cage', 'highspot', 'cageescape', 0, 8, 'standing', 'stand'),
+  forearm: G('_forearm', 'forearm smash', 'strike', 'forearm', 3, 2, 'standing', 'hurt'),
+  kick: G('_kick', 'boot to the gut', 'kick', 'kick', 3, 2, 'standing', 'hurt'),
+  slam: G('_slam', 'body slam', 'power', 'bodyslam', 5, 4, 'standing', 'down'),
+  mare: G('_mare', 'snapmare', 'throw', 'snapmare', 3, 2, 'standing', 'down'),
+  drag: G('_drag', 'arm drag', 'throw', 'armdrag', 3, 3, 'standing', 'down'),
+  hip: G('_hip', 'hip toss', 'throw', 'hiptoss', 4, 3, 'standing', 'down'),
+  kneed: G('_kneed', 'knee drop', 'brawl', 'kneedrop', 4, 2, 'grounded', 'down'),
+  chin: G('_chin', 'chinlock', 'hold', 'chinlock', 2, 1, 'grounded', 'down'),
+  head: G('_head', 'side headlock', 'hold', 'headlock', 2, 1, 'standing', 'hurt'),
+  splash: G('_csplash', 'corner splash', 'corner', 'cornersplash', 6, 5, 'corner', 'hurt'),
+  crab: G('_crab', 'Boston crab', 'submission', 'bostoncrab', 7, 5, 'grounded', 'down'),
+  sleep: G('_sleep', 'sleeper hold', 'submission', 'sleeper', 6, 5, 'standing', 'hurt'),
+  fig4: G('_fig4', 'figure-four leglock', 'submission', 'figurefour', 7, 6, 'grounded', 'down'),
+  abar: G('_abar', 'arm bar', 'submission', 'groundarmbar', 6, 4, 'grounded', 'down'),
 };
 
 function moveScore(w, mv) { // can they do it, and how well (0..1)
@@ -101,34 +116,58 @@ const setupOK = (mv, st) => {
   if (st === 'running') return s === 'running' || s === 'standing';
   return s === 'standing' || s === 'behind' || s === 'running' && false;
 };
-function pickMove(w, phase, defState, isHeel, noDQ) {
-  const cats = PHASE_CATS[phase] || PHASE_CATS.shine;
-  let list = w.moves.map(x => moveOf(x.id)).filter(mv => mv.id !== w.finisher && setupOK(mv, defState));
-  let inPhase = list.filter(mv => cats.includes(mv.cat));
-  if (inPhase.length) list = inPhase;
-  if (!isHeel && !noDQ) list = list.filter(mv => !mv.cheat && mv.cat !== 'cheat' && mv.cat !== 'weapon');
-  if (phase === 'feel') list = list.filter(mv => mv.tier <= 2);
-  if (phase === 'nearfall') list = list.filter(mv => mv.tier >= 2) || list;
-  if ((mv => mv)(list).length === 0) {
-    if (defState === 'down') return chance(0.5) ? GENERIC.stomp : GENERIC.elbow;
-    if (defState === 'corner') return GENERIC.ten;
-    if (defState === 'running') return GENERIC.clothes;
-    if (phase === 'feel') return GENERIC.feel;
-    if ((phase === 'heat' || phase === 'cutoff') && isHeel) return chance(0.5) ? GENERIC.rake : GENERIC.choke;
-    return GENERIC.strike;
+// clips that are not offence: they only ever play when the match calls for them
+const NOT_A_MOVE = /^(tag|refbump|bladejob|taunt)$/;
+// moves that pick a man off his feet: a lighter man may fail to lift a heavier one
+const LIFTS = /^(bodyslam|gorillapress|backbreaker|suplex|brainbuster|german|bellytobelly|piledriver|powerslam|chokeslam|samoandrop|airplanespin|giantswing|atomicdrop)$/;
+const CAGE_MOVE = mv => /^cage/.test(mv.id) || /^cage/.test(mv.anim);      // needs the mesh
+const BODY_WEIGHT = { wiry: 190, lean: 215, stocky: 235, muscle: 255, heavy: 290, fat: 315, roided: 315, giant: 385, female: 140 };
+const weightOf = w => w.weight || BODY_WEIGHT[w.look && w.look.body] || 235;
+/** Picks a man's next move. mem: { oppHp, last:[ids], used:{id:n}, cage } = what this match has seen so far. */
+function pickMove(w, phase, defState, isHeel, noDQ, mem) {
+  const cats = PHASE_CATS[phase] || PHASE_CATS.shine, M = mem || { oppHp: 50, last: [], used: {}, cage: false };
+  const legalMove = mv => mv.id !== w.finisher && !NOT_A_MOVE.test(mv.anim) && (M.cage || !CAGE_MOVE(mv)) && (isHeel || noDQ || !(mv.cheat || mv.cat === 'cheat' || mv.cat === 'weapon'));
+  const own = state => {
+    let l = w.moves.map(x => moveOf(x.id)).filter(mv => legalMove(mv) && setupOK(mv, state));
+    const inPhase = l.filter(mv => cats.includes(mv.cat)); if (inPhase.length > 2) l = inPhase;
+    return phase === 'feel' ? l.filter(mv => mv.tier <= 2) : phase === 'nearfall' && l.some(mv => mv.tier >= 2) ? l.filter(mv => mv.tier >= 2) : l;
+  };
+  if (defState === 'corner' || defState === 'running') {      // he was just sent there: meet him with something made for it
+    const fit = w.moves.map(x => moveOf(x.id)).filter(mv => legalMove(mv) && mv.setup === defState); if (fit.length) return wpick(fit, mv => moveScore(w, mv) + 0.1);
+    return defState === 'running' ? GENERIC.clothes : chance(0.5) ? GENERIC.ten : GENERIC.splash;
   }
-  return wpick(list, mv => (moveScore(w, mv) + 0.1) * (1 + mv.tier * 0.25) * ((phase === 'heat' || phase === 'cutoff') && (mv.cheat || mv.cat === 'cheat') ? 1.7 : 1) * (mv.sig ? 1.4 : 1));
+  let list = own(defState);
+  if (defState === 'down' && chance(!list.length || phase === 'nearfall' ? 0.7 : 0.35)) list = own(defState = 'stand');      // pull him up for the next one
+  // the same move again is worth less, and the big ones wait until the other man is worn down
+  const fresh = mv => Math.pow(tune.repeatDrop, M.last.filter(id => id === mv.id).length) / (1 + 0.5 * (M.used[mv.id] || 0));
+  const gate = mv => Math.exp(-tune.stageGate * Math.max(0, mv.tier - (2 + 3 * (1 - M.oppHp / 100))));
+  const G0 = GENERIC, spare = defState === 'down' ? (phase === 'heat' ? [G0.stomp, G0.elbow, G0.kneed, G0.chin] : [G0.stomp, G0.elbow, G0.kneed]) : phase === 'feel' ? [G0.feel, G0.head, G0.drag]
+    : phase === 'nearfall' ? [G0.slam, G0.hip, G0.mare] : (phase === 'heat' || phase === 'cutoff') && isHeel ? [G0.rake, G0.choke, G0.forearm, G0.kick] : [G0.strike, G0.forearm, G0.kick, G0.hip];
+  if (!list.length) return wpick(spare, fresh);
+  // everybody can throw a punch: the basics stay in the mix, and come up more as his own moves go stale
+  return wpick(list.concat(spare), mv => spare.includes(mv) ? tune.basicsRate * fresh(mv) + 1e-4 : 1e-4 + fresh(mv) * gate(mv) * (cats.includes(mv.cat) ? 2 : 1) * (moveScore(w, mv) + 0.1) * (1 + mv.tier * 0.25) * ((phase === 'heat' || phase === 'cutoff') && (mv.cheat || mv.cat === 'cheat') ? 1.7 : 1) * (mv.sig ? 1.4 : 1));
 }
 
 const SAY = {
   feel: ['{a} and {d} lock up — feeling each other out.', '{a} goes to a {m}. Textbook stuff here at ringside.', 'A {m} from {a}. The old-timers in the front row nod.'],
-  shine: ['{a} fires up! {m} on {d}!', 'The crowd is behind {a} — {m}!', '{d} bails to the floor after that {m}!', '{a} with the {m}. {d} is reeling!'],
-  cutoff: ['{a} goes low behind the referee\'s back — {m}! The momentum has changed!', '{a} takes a powder, then catches {d} coming in — {m}!'],
-  heat: ['{a} goes to the eyes! The referee missed it!', '{a} with a {m}. These fans want blood.', '{a} cuts off the ring — {m}, and a choke on the ropes!', '{m}! {a} is mugging {d} out here!', 'A {m} from {a}. {d} is selling it like he\'s been hit by a truck.'],
+  shine: ['{a} fires up! {m} on {d}!', 'The crowd is behind {a} — {m}!', '{d} wants no more of that {m}!', '{a} with the {m}. {d} is reeling!'],
+  cutoff: [['lowblow', '{a} goes low behind the referee\'s back — {m}! The momentum has changed!'], '{a} catches {d} with the {m} — the momentum has changed!', '{a} takes a powder, then catches {d} coming in — {m}!'],
+  heat: [['eyerake|powder', '{a} goes to the eyes! The referee missed it!'], '{a} with a {m}. These fans want blood.', ['choke', '{a} cuts off the ring — {m}, and the referee can only count!'], ['chinlock|headlock|bearhug|sleeper|armbar', '{a} slows it right down with the {m}. {d} is fading...'], '{a} cuts off the ring — {m}!', '{m}! {a} is mugging {d} out here!', 'A {m} from {a}. {d} is selling it like he\'s been hit by a truck.'],
   hope: ['{a} fights out — {m}! A glimmer of hope!', 'Here comes {a}... {m}!'],
-  comeback: ['{a} is FIRING UP! {m}!', '{a} with a {m}! The roof is coming off this {venue}!', 'Ten punches in the corner — the crowd counts along!', '{a} ducks — {m}! {d} is in trouble!'],
+  comeback: ['{a} is FIRING UP! {m}!', '{a} with a {m}! The roof is coming off this {venue}!', ['tenpunch', 'Ten punches in the corner — the crowd counts along!'], '{a} ducks — {m}! {d} is in trouble!'],
   nearfall: ['{a} hits the {m}!', '{m}! {a} goes for broke!', 'A {m} out of nowhere!'],
-  cover: ['Cover — ONE — TWO — {d} kicks out!', 'Hook the leg! Two-and-seven-eighths!', 'ONE! TWO! NO! {d} gets a shoulder up!'],
+  cover: ['Cover — ONE — TWO — {d} kicks out!', 'ONE! TWO! {d} gets a shoulder up!'],
+  coverOne: ['{a} goes for the cover — ONE — and {d} throws him right off!', 'ONE — no! {d} has plenty left.'],
+  coverLast: ['Hook the leg! ONE! TWO! Two-and-seven-eighths! {d} got out by a whisker!', 'ONE! TWO! THR— NO! {d} GETS A SHOULDER UP! This {venue} cannot believe it!'],
+  whip: ['{a} whips {d} into the ropes...', '{a} shoots {d} off the ropes...'],
+  cwhip: ['{a} sends {d} hard into the corner!', '{d} hits the turnbuckles chest-high!'],
+  reversal: ['{a} tries the {x} — {d} blocks it! {m}!', '{d} saw the {x} coming — {m}!', '{a} wants the {x}... NO! {d} counters with a {m}!'],
+  nolift: ['{a} tries to get {d} up for the {x} — he CAN\'T LIFT HIM! {d} clubs him down!', '{a} strains for the {x}... {d} is just too big! {m}!'],
+  lifted: ['{a} GOT HIM UP! {m} on the big man!', 'This time he has him — {m}! What power!'],
+  setup: ['{a} drops {d} with a {m} — he has something in mind!', '{m}! {a} is setting {d} up!'],
+  signal: ['{a} looks around the {venue}... he\'s calling for the {m}!', '{a} gives the signal — it\'s time for the {m}!'],
+  survived: ['ONE! TWO! NO! {d} KICKED OUT OF THE {m}! NOBODY kicks out of that!'],
+  swap: ['{a} tags in — and the referee never saw the exchange.', 'Quick tag — {a} keeps the pressure on.'],
   finish: ['{a} hits the {m}!', '{a} sets him up... {m}!'],
   pin: ['ONE! TWO! THREE! It\'s over!', 'One-two-three! That\'s all she wrote!'],
   sub: ['{a} locks in the {m}! {d} has nowhere to go — the referee calls for the bell!'],
@@ -162,7 +201,9 @@ const SAY = {
 };
 function say(key, o) {
   const arr = Array.isArray(SAY[key]) ? SAY[key] : [SAY[key]];
-  return pick(arr).replace(/\{(\w+)\}/g, (_, k) => o[k] != null ? o[k] : '');
+  const plain = arr.filter(x => typeof x === 'string'), fit = arr.filter(x => typeof x !== 'string' && o.anim && new RegExp(x[0]).test(o.anim)).map(x => x[1]);
+  return pick(fit.length && (!plain.length || chance(0.6)) ? fit : plain).replace(/\{(\w+)\}/g, (_, k) => o[k] != null ? o[k] : '').replace(/\b([Aa]) (?=[AEIOUaeiou])/g, '$1n ')
+    .replace(/\b[Aa]n? (?=ten punches)/, '').replace(/(^|[!?.] )([a-z])/g, (_, x, y) => x + y.toUpperCase());      // "an arm drag"; sentences start with a capital
 }
 const short = w => w ? w.name.replace(/"[^"]*"\s*/, '').split(' ').slice(-1)[0] : '';
 
@@ -198,9 +239,9 @@ function simulateMatch(M, cx) {
   let finish = M.finish || 'clean';
   if (stip.noDQ && (finish === 'dq' || finish === 'countout' || finish === 'doublecount')) finish = 'cheat';
   if (finish === 'escape' && !stip.cage) finish = 'clean';
-  if (M.stip === 'firstblood') finish = M.winner === 'draw' ? 'doublecount' : 'firstblood';
+  if (M.stip === 'firstblood') finish = M.winner === 'draw' ? 'timelimit' : 'firstblood';
   if (finish === 'firstblood' && M.stip !== 'firstblood') finish = 'bloodstop';
-  if (M.winner === 'draw' && !['timelimit', 'doublecount'].includes(finish)) finish = 'doublecount';
+  if (M.winner === 'draw' && finish !== 'timelimit') finish = stip.noDQ ? 'timelimit' : 'doublecount';     // nobody is counted out of a cage or a street fight
   if (M.winner !== 'draw' && ['timelimit', 'doublecount'].includes(finish)) finish = 'clean';
   const faceSide = (A[0] && A[0].align === 'face') || !(B[0] && B[0].align === 'face') ? 'a' : 'b';
   const heelSide = faceSide === 'a' ? 'b' : 'a';
@@ -211,7 +252,9 @@ function simulateMatch(M, cx) {
   if (finish === 'timelimit') minutes = Math.max(minutes, 45);
   const nBeats = clamp(Math.round(minutes * tune.beatsPerMinute) + 3, 5, 40);
   const phases = lineupPhases(nBeats, faceHeel);
-  const beats = []; const hp = { a: 100, b: 100 };
+  const beats = []; const hp = {}; all.forEach(w => hp[w.id] = 100);      // health belongs to the man, so a fresh partner is fresh
+  const spirit = { a: 50, b: 50 }, memory = { a: { last: [], used: {} }, b: { last: [], used: {} } }, hitAvg = { a: 5, b: 5 };
+  let free = 0, reversals = 0, covers = 0, curBeat = 0, sealed = M.stip === 'firstblood'; const cantLift = {};     // free: beats that are not judged as wrestling
   const bleed = {}; all.forEach(w => bleed[w.id] = 0);
   let quality = 0, crowdSum = 0, botches = 0, bloodBeats = 0; const injuries = []; const notes = [];
   const legal = { a: 0, b: 0 }; let hotTagDone = false;
@@ -224,26 +267,49 @@ function simulateMatch(M, cx) {
   if (M.blood === 'a' || M.blood === 'both') A.slice(0, 1).forEach(w => bladers.add(w.id));
   if (M.blood === 'b' || M.blood === 'both') B.slice(0, 1).forEach(w => bladers.add(w.id));
   all.forEach(w => { if (appr[w.id] === 'blade') bladers.add(w.id); });
-  if (M.stip === 'firstblood' && M.winner !== 'draw') bladers.add(side(loseSide)[0].id);
-  const snap = () => ({ a: Math.round(hp.a), b: Math.round(hp.b) });
+  if (M.stip === 'firstblood') bladers.clear();             // the first cut ends it, so nobody bleeds before the finish
+  const hpOf = s => { const w = legalOf(s); return w ? hp[w.id] : 0; }, snap = () => ({ a: Math.round(hpOf('a')), b: Math.round(hpOf('b')) });
   const bleedSnap = () => Object.assign({}, bleed);
   function cut(w, how) {
-    if (!w) return false;
+    if (!w || sealed) return false;
     if (bleed[w.id] >= 3) return false;
     bleed[w.id] = Math.min(3, bleed[w.id] + 1);
     if (!firstBleeder) firstBleeder = w.id;
     return true;
   }
-  function push(b) { b.hp = snap(); b.bleed = bleedSnap(); b.state = Object.assign({}, st); beats.push(b); }
+  // where each side's health should be when the finish comes: the booked loser worn down, unless the win is a steal
+  const stolen = ['rollup', 'cheat', 'interference', 'screwjob', 'dq', 'countout', 'doublecount', 'timelimit'].includes(finish);
+  const goal = { [winSide]: clamp(92 - 2.2 * minutes, 30, 85), [loseSide]: Math.min(60, tune.loserHpEnd + 2 * Math.max(0, 18 - minutes)) + (stolen ? tune.stealHpBonus : 0) };
+  function whoAt(ph, i) {
+    if (ph === 'feel') return i % 2 ? 'a' : 'b';
+    if (ph === 'shine' || ph === 'hope' || ph === 'comeback') return faceHeel ? faceSide : (i % 2 ? 'a' : 'b');
+    if (ph === 'heat' || ph === 'cutoff') return faceHeel ? heelSide : (i % 3 ? winSide : loseSide);
+    return i % 2 ? winSide : loseSide; // near falls trade
+  }
+  const hitsLeft = defSide => { let n = 0; for (let j = curBeat; j < phases.length; j++) if (whoAt(phases[j], j) !== defSide) n++; return Math.max(1, n); };
+  const lift = (s, v) => { spirit[s] = clamp(spirit[s] + v, 0, 100); };
+  function push(b, unjudged) { if (unjudged) free++; b.spirit = { a: Math.round(spirit.a), b: Math.round(spirit.b) }; b.hp = snap(); b.bleed = bleedSnap(); b.state = Object.assign({}, st); beats.push(b); }
 
-  function doBeat(phase, atkSide, mvOverride, kind) {
+  function doBeat(phase, atkSide, mvOverride, kind, o) {
+    o = o || {};
     const att = legalOf(atkSide);
     const defSide = atkSide === 'a' ? 'b' : 'a';
     const def = legalOf(defSide);
     if (!att || !def) return;
     // a downed man gets back up for standing offence
     let dState = st[defSide];
-    const mv = mvOverride || pickMove(att, phase, dState, att.align === 'heel' || appr[att.id] === 'cheat', stip.noDQ);
+    const mem = memory[atkSide]; mem.oppHp = hp[def.id]; mem.cage = !!stip.cage;
+    const mv = mvOverride || pickMove(att, phase, dState, att.align === 'heel' || appr[att.id] === 'cheat', stip.noDQ, mem);
+    // the other man has an answer: a counter takes the place of the move
+    if (!mvOverride && dState !== 'down' && ['shine', 'heat', 'comeback', 'nearfall'].includes(phase)) {
+      const answer = (kind2, cm) => { mem.last.push(mv.id); reversals++; lift(atkSide, -tune.spiritGain); return doBeat(phase, defSide, cm, kind2, { swapped: true, x: mv.name, tried: mv.id, by: att }); };
+      const gap = weightOf(def) / weightOf(att), key = att.id + '>' + def.id;
+      if (LIFTS.test(mv.anim) && gap > tune.liftGap && chance(clamp(1.5 * (gap - tune.liftGap) + (60 - (att.stats.str || 50)) / 100 + (hp[def.id] - 50) / 120, 0, 0.9))) { cantLift[key] = 1; return answer('nolift', GENERIC.forearm); }
+      if (cantLift[key] && LIFTS.test(mv.anim) && gap > tune.liftGap) { o.pop = 1.5; kind = 'lifted'; cantLift[key] = 0; }
+      const sp = spirit[defSide], odds = sp >= 100 ? 0.5 : sp >= 81 ? 0.33 : sp >= 61 ? 0.25 : sp >= 31 ? 0.125 : sp >= 11 ? 0.06 : 0.03, early = mv.tier >= 3 ? (hp[def.id] >= 75 ? 4 : hp[def.id] >= 50 ? 2 : 1) : 1;
+      if (mv.tier >= 2 && reversals < 1 + minutes / 6 && chance(Math.min(tune.revMax, tune.revScale * odds * early))) return answer('reversal', pick([GENERIC.hip, GENERIC.drag, GENERIC.kick]));
+    }
+    const repeated = mem.last.slice(-3).includes(mv.id); mem.last.push(mv.id); if (mem.last.length > 4) mem.last.shift(); mem.used[mv.id] = (mem.used[mv.id] || 0) + 1;
     if (dState === 'down' && !setupOK(mv, 'down')) dState = st[defSide] = 'stand';
     if ((dState === 'corner' || dState === 'running') && !setupOK(mv, dState)) dState = st[defSide] = 'stand';
     const generic = mv.id && mv.id[0] === '_';
@@ -253,7 +319,7 @@ function simulateMatch(M, cx) {
     const style = appr[att.id];
     let risk = (mv.risk || 0.02) * tune.botchScale * (1.35 - sc) * (1 + tired) * (novelty > 1 ? 1.3 : 1) * (1 + att.fatigue / 120) * (1.3 - (att.stats.timing || 50) / 160)
       * (style === 'highrisk' ? 1.8 : style === 'safe' ? 0.6 : 1);
-    const botch = chance(risk);
+    const botch = !o.swapped && !o.sure && chance(risk);
     const ks = CAT_SKILL[mv.cat] || ['brawl', 'tech'];
     const skill = (att.stats[ks[0]] || 40) * 0.6 + (att.stats[ks[1]] || 40) * 0.4;
     let q = (sc * (0.15 + skill / 110) * 0.8 + def.stats.selling / 400) * (1 - att.fatigue / 350) * (style === 'stiff' ? 1.08 : 1);
@@ -262,8 +328,9 @@ function simulateMatch(M, cx) {
     if (phase === 'nearfall') crowd *= 1.45;
     if (phase === 'heat' || phase === 'cutoff') crowd *= 0.85 + def.stats.selling / 220 + (att.stats.acting || 40) / 400;
     if (style === 'showboat' || style === 'highrisk') crowd *= 1.15;
-    const v = { a: short(att), d: short(def), m: mv.name, venue: cx.venueName || 'building', mgr: '' };
-    let text, result = 'hit';
+    crowd *= (1 - tune.spiritCrowd / 2 + tune.spiritCrowd * spirit[atkSide] / 100) * (o.pop || 1);
+    const v = { a: short(o.by || att), d: short(o.by ? att : def), m: mv.name, x: o.x || '', anim: mv.anim, venue: cx.venueName || 'building', mgr: '' };
+    let text, result = mv.cat === 'pin' ? 'kickout' : 'hit';
     if (botch) {
       botches++; q *= 0.3; crowd *= 0.3; text = say('botch', v); result = 'botch';
       if (chance(0.35 * tune.injuryScale * (1.2 - (def.hidden.durability || def.stats.toughness) / 100) * (1 + (mv.tier || 1) * 0.15) * (1 + def.fatigue / 100) * (style === 'stiff' ? 1.5 : 1))) {
@@ -277,27 +344,43 @@ function simulateMatch(M, cx) {
       if (cut(def, 'hardway')) { bladed = true; text += ' ' + say('hardway', v); }
     }
     const dmg = (mv.dmg || 4) * (0.7 + att.stats.str / 300) * (1.2 - def.stats.toughness / 200) * (botch ? 0.3 : 1) * (style === 'stiff' ? 1.3 : 1);
-    hp[defSide] = clamp(hp[defSide] - dmg, 3, 100);
-    hp[atkSide] = clamp(hp[atkSide] + (att.stats.recovery || 40) / 120, 3, 100);
+    hitAvg[defSide] += (dmg - hitAvg[defSide]) * 0.25;
+    const pace = phase === 'finish' ? 1 : clamp((hp[def.id] - goal[defSide]) / (hitsLeft(defSide) * hitAvg[defSide]), 0.25, tune.paceMax);
+    hp[def.id] = clamp(hp[def.id] - dmg * pace, 3, 100);
+    hp[att.id] = clamp(hp[att.id] + (att.stats.recovery || 40) / 120, 3, 100);
+    // spirit swings to the man on top, less for doing the same thing again, and both drift back to the middle
+    const gain = botch ? -tune.spiritGain : tune.spiritGain * (0.6 + 0.2 * (mv.tier || 1)) * (repeated ? 0.5 : 1);
+    lift(atkSide, gain); if (!botch) lift(defSide, -0.7 * gain);
+    ['a', 'b'].forEach(k => { spirit[k] += clamp(50 - spirit[k], -tune.spiritDrift, tune.spiritDrift); });
     if (bleed[def.id] > 0) { crowd *= 1 + 0.12 * bleed[def.id] * (taste.blood || 1); bloodBeats++; }
     quality += clamp(q, 0, 1.2); crowdSum += clamp(crowd, 0, 1.6);
     // what the move leaves the defender doing
     const res = mv.result || 'hurt';
     st[defSide] = botch ? 'stand' : (res === 'down' || res === 'downfront' || res === 'sit') ? 'down' : res === 'running' ? 'running' : res === 'corner' ? 'corner' : 'stand';
-    if (mv.anim === 'irishwhip' && !botch) st[defSide] = mv.result === 'corner' ? 'corner' : 'running';
+    if ((mv.anim === 'irishwhip' || mv.id === '_cwhip') && !botch) st[defSide] = mv.result === 'corner' ? 'corner' : 'running';
     st[atkSide] = 'stand';
     push({ phase, att: att.id, def: def.id, side: atkSide, move: mv.id, name: mv.name, anim: mv.anim || 'punch', cat: mv.cat, pose: mv.pose || 'punch',
-      result, crowd: clamp(crowd, 0, 1.6), text, hardway: bladed });
-    return { att, def, mv, botch };
+      result, crowd: clamp(crowd, 0, 1.6), text, hardway: bladed, ...(result === 'kickout' ? { count: 2 } : {}), ...(o.tried ? { reversed: o.tried } : {}) });
+    return { att, def, mv, botch, dmg: mv.dmg || 4, swapped: !!o.swapped };
   }
-  function coverBeat(atkSide, kickout) {
-    const att = legalOf(atkSide), def = legalOf(atkSide === 'a' ? 'b' : 'a');
+  /** A cover that does not win. How close it comes depends on the last move, his health and both men's spirit. */
+  function coverBeat(atkSide, lastDmg, kind) {
+    const defSide = atkSide === 'a' ? 'b' : 'a', att = legalOf(atkSide), def = legalOf(defSide);
     if (!att || !def) return;
-    const v = { a: short(att), d: short(def) };
-    push({ phase: 'cover', att: att.id, def: def.id, side: atkSide, move: '_cover', name: 'cover', anim: 'cover', cat: 'pin', pose: 'pin',
-      result: kickout ? 'kickout' : 'pin', count: kickout ? 2 : 3, crowd: kickout ? 1.25 : 1.4, text: say(kickout ? 'cover' : 'pin', v) });
-    crowdSum += kickout ? 1.25 : 1.4; quality += 0.6;
-    st[atkSide === 'a' ? 'b' : 'a'] = 'stand';
+    const v = { a: short(att), d: short(def), m: kind ? moveOf(att.finisher).name : '', venue: cx.venueName || 'building' }, last = lastDmg <= 5 ? 10 : lastDmg <= 8 ? 15 : lastDmg <= 12 ? 20 : 25;
+    const T = kind ? 87 : Math.min(87, tune.pinBase + spirit[atkSide] / 5 + last + 2 * covers - spirit[defSide] / 3 - 1.275 * hp[def.id]);
+    if (T < tune.coverMin) return;
+    covers++; const one = T < 60, crowd = kind ? 1.55 : 0.55 + tune.nearFallPop * Math.max(0, T) / 87;
+    push({ phase: 'cover', att: att.id, def: def.id, side: atkSide, move: '_cover', name: 'cover', anim: 'cover', cat: 'pin', pose: 'pin', near: Math.round(T),
+      result: 'kickout', count: one ? 1 : 2, crowd, text: say(kind || (one ? 'coverOne' : T >= 82 ? 'coverLast' : 'cover'), v) });
+    crowdSum += crowd; quality += 0.6; lift(defSide, one ? 4 : 8);
+    st[defSide] = 'stand';
+  }
+  /** Sends him into the ropes or the corner; the next beat is the move that meets him. */
+  function whipBeat(ph, atkSide, toCorner) {
+    const defSide = atkSide === 'a' ? 'b' : 'a', att = legalOf(atkSide), def = legalOf(defSide), g = toCorner ? GENERIC.cwhip : GENERIC.whip; if (!att || !def) return;
+    st[defSide] = toCorner ? 'corner' : 'running';
+    push({ phase: ph, att: att.id, def: def.id, side: atkSide, move: g.id, name: g.name, anim: g.anim, cat: g.cat, pose: 'punch', result: 'hit', crowd: 0.5, text: say(toCorner ? 'cwhip' : 'whip', { a: short(att), d: short(def) }) }, true);
   }
   function bladeBeat(victim) {
     const vSide = A.includes(victim) ? 'a' : 'b', aSide = vSide === 'a' ? 'b' : 'a';
@@ -312,17 +395,17 @@ function simulateMatch(M, cx) {
   // ---- the body of the match
   let bladeAt = Math.floor(phases.length * 0.45);
   phases.forEach((ph, i) => {
-    let who;
-    if (ph === 'feel') who = i % 2 ? 'a' : 'b';
-    else if (ph === 'shine' || ph === 'hope' || ph === 'comeback') who = faceHeel ? faceSide : (i % 2 ? 'a' : 'b');
-    else if (ph === 'heat' || ph === 'cutoff') who = faceHeel ? heelSide : (i % 3 ? winSide : loseSide);
-    else who = i % 2 ? winSide : loseSide; // near falls trade
+    const who = whoAt(ph, i), foe = who === 'a' ? 'b' : 'a'; curBeat = i;
+    if (ph === 'hope') lift(who, 15);
     if (M.type === 'tag' && ph === 'comeback' && !hotTagDone) {
       hotTagDone = true; legal[faceSide]++;
       const tagger = legalOf(faceSide);
       if (tagger && side(faceSide).length > 1) { push({ phase: 'tag', att: tagger.id, def: tagger.id, side: faceSide, move: '_tag', name: 'hot tag', anim: 'tag', pose: 'taunt', result: 'tag', crowd: 1.25, text: say('tag', { a: short(tagger) }) }); crowdSum += 1.25; quality += 0.8; st[faceSide] = 'stand'; }
     }
-    if (M.type === 'tag' && ph === 'heat' && chance(0.3)) legal[heelSide]++;
+    if (M.type === 'tag' && ph === 'heat' && side(heelSide).length > 1 && chance(0.3)) {
+      legal[heelSide]++; const t = legalOf(heelSide); st[heelSide] = 'stand';
+      push({ phase: 'tag', att: t.id, def: t.id, side: heelSide, move: '_tag', name: 'tag', anim: 'tag', pose: 'taunt', result: 'tag', quiet: true, crowd: 0.4, text: say('swap', { a: short(t) }) }, true);
+    }
     // the blade job lands in the heat
     if (i === bladeAt && bladers.size) {
       [...bladers].forEach(id => { const w = S.wrestlers[id]; if (w && bleed[id] === 0) bladeBeat(w); });
@@ -334,9 +417,10 @@ function simulateMatch(M, cx) {
     }
     if (stip.cage && ph === 'nearfall' && chance(0.35)) { doBeat(ph, who, GENERIC.climb, 'climb'); return; }
     if (!stip.cage && (ph === 'heat') && chance(0.12 * (stip.brawl || 1))) { doBeat(ph, who, GENERIC.post, 'outside'); return; }
+    if (['shine', 'heat', 'comeback', 'nearfall'].includes(ph) && st[foe] === 'stand' && chance(tune.whipRate)) whipBeat(ph, who, M.stip === 'strap' || M.stip === 'dogcollar' || chance(0.45));
     const r = doBeat(ph, who);
     // a big move gets a cover
-    if (r && !r.botch && (ph === 'nearfall' || (ph === 'comeback' && chance(0.3)) || (ph === 'heat' && chance(0.12))) && st[who === 'a' ? 'b' : 'a'] === 'down') coverBeat(who, true);
+    if (r && !r.botch && !r.swapped && r.mv.cat !== 'pin' && (ph === 'nearfall' || (ph === 'comeback' && chance(0.3)) || (ph === 'heat' && chance(0.12))) && st[foe] === 'down') coverBeat(who, r.dmg);
     // blood worsens under punishment
     if (r && bleed[r.def.id] > 0 && bleed[r.def.id] < 3 && (ph === 'heat' || stip.blood) && chance(0.22)) cut(r.def);
   });
@@ -349,31 +433,48 @@ function simulateMatch(M, cx) {
     const v = { a: short(W), d: short(L), m: '', venue: cx.venueName, mgr: mgrW ? mgrW.name : (side(winSide)[1] ? side(winSide)[1].name : 'a mystery man') };
     if (['cheat', 'interference', 'screwjob'].includes(finish) && chance(0.6)) {
       refDown = true;
-      push({ phase: 'finish', att: L.id, def: L.id, side: loseSide, move: '_bump', name: 'ref bump', anim: 'refbump', cat: 'brawl', pose: 'stand', result: 'refbump', crowd: 0.9, text: say('bump', { a: short(L) }) });
+      push({ phase: 'finish', att: L.id, def: L.id, side: loseSide, move: '_bump', name: 'ref bump', anim: 'refbump', cat: 'brawl', pose: 'stand', result: 'refbump', crowd: 0.9, text: say('bump', { a: short(L) }) }, true);
     }
     let mv = moveOf(W.finisher), key = 'finish', result = 'hit', follow = 'pin';
-    if (finish === 'submission') { const subs = W.moves.map(x => moveOf(x.id)).filter(m => m.cat === 'submission' || m.cat === 'hold'); mv = subs.sort((a, b) => b.tier - a.tier)[0] || mv; key = 'sub'; result = 'submit'; follow = null; }
+    if (finish === 'submission') { const isHold = m => m.cat === 'submission' || m.cat === 'hold', subs = W.moves.map(x => moveOf(x.id)).filter(isHold); mv = isHold(mv) ? mv : subs.sort((a, b) => b.tier - a.tier)[0] || pick((W.stats.tech || 40) > 55 ? [GENERIC.fig4, GENERIC.crab, GENERIC.abar] : [GENERIC.crab, GENERIC.sleep]); key = 'sub'; result = 'submit'; follow = null; }
     if (finish === 'rollup') { mv = GENERIC.rollup; key = 'rollup'; result = 'pin'; follow = null; }
-    if (finish === 'cheat') { mv = W.moves.map(x => moveOf(x.id)).find(m => m.cheat || m.cat === 'cheat' || m.cat === 'weapon') || (chance(0.5) ? GENERIC.object : GENERIC.chair); key = 'cheat'; }
+    if (finish === 'cheat') { mv = W.moves.map(x => moveOf(x.id)).find(m => (stip.cage || !CAGE_MOVE(m)) && !NOT_A_MOVE.test(m.anim) && (m.cheat || m.cat === 'cheat' || m.cat === 'weapon')) || (chance(0.5) ? GENERIC.object : GENERIC.chair); key = 'cheat'; }
     if (finish === 'interference') { mv = mgrW && mgrW.specialty === 'powder' ? GENERIC.powder : moveOf(W.finisher); key = 'interference'; }
     if (finish === 'dq') { mv = GENERIC.chair; key = 'dq'; result = 'dq'; follow = null; }
     if (finish === 'countout') { mv = GENERIC.post; key = 'countout'; result = 'countout'; follow = null; }
     if (finish === 'doublecount') { mv = GENERIC.post; key = 'doublecount'; result = 'draw'; follow = null; }
     if (finish === 'timelimit') { mv = GENERIC.feel; key = 'timelimit'; result = 'draw'; follow = null; }
     if (finish === 'screwjob') { key = 'screwjob'; }
-    if (finish === 'escape') { mv = GENERIC.climb; key = 'escape'; result = 'escape'; follow = null; }
-    if (finish === 'firstblood') { if (bleed[L.id] === 0) bladeBeat(L); key = 'firstblood'; result = 'firstblood'; follow = null; }
+    if (finish === 'escape') { mv = GENERIC.escape; key = 'escape'; result = 'escape'; follow = null; }
+    if (finish === 'firstblood') { sealed = false; if (bleed[L.id] === 0) bladeBeat(L); key = 'firstblood'; result = 'firstblood'; follow = null; }
     if (finish === 'bloodstop') { if (bleed[L.id] < 2) { bladeBeat(L); cut(L); } mv = moveOf(W.finisher); key = 'bloodstop'; result = 'bloodstop'; follow = null; }
-    v.m = mv.name;
+    v.m = mv.name; v.anim = mv.anim; v.venue = v.venue || 'building';
+    lift(winSide, Math.max(0, 80 - spirit[winSide])); curBeat = phases.length;
+    // the finish is set up: he is put where the move needs him, and the big one is called for
+    const place = () => {
+      const need = mv.setup || 'standing';
+      if ((need === 'grounded' || need === 'top') && st[loseSide] !== 'down') doBeat('finish', winSide, pick([GENERIC.slam, GENERIC.mare]), 'setup', { sure: true });
+      else if (need === 'running' || need === 'corner') whipBeat('finish', winSide, need === 'corner');
+      else if (need === 'standing' || need === 'behind') st[loseSide] = 'stand';
+    };
+    if (['clean', 'submission', 'screwjob', 'interference'].includes(finish)) {
+      const call = () => push({ phase: 'finish', att: W.id, def: W.id, side: winSide, move: '_signal', name: 'signal', anim: 'taunt', cat: 'brawl', pose: 'taunt', result: 'hit', crowd: 1.2, text: say('signal', v) }, true);
+      if (finish === 'clean' && minutes > 7 && chance(tune.signalRate)) call();
+      if (finish === 'clean' && (M.length === 'epic' || (cx.feudHeat || 0) > 45) && chance(tune.finisherKick)) {   // the loser survives the first one
+        place(); doBeat('finish', winSide, mv, 'finish', { sure: true }); if (st[loseSide] !== 'down') st[loseSide] = 'down'; coverBeat(winSide, mv.dmg || 10, 'survived');
+      }
+      place();
+    }
     const att = finish === 'dq' ? L : W, def = finish === 'dq' ? W : L;
     const fCrowd = (finish === 'clean' || finish === 'submission' || finish === 'escape') ? 1.4 : finish === 'timelimit' ? 1.1 : finish === 'rollup' ? 1.0 : (finish === 'bloodstop' || finish === 'firstblood') ? 1.2 : 0.8;
     const text = say(key, Object.assign({}, v, finish === 'dq' ? { a: v.d, d: v.a } : {}));
+    { const dl = finish === 'dq' ? W : L; if (!['escape', 'timelimit', 'firstblood'].includes(finish)) hp[dl.id] = clamp(hp[dl.id] - (mv.dmg || 4) * tune.finisherDmg, 3, 100); }
     if (finish !== 'firstblood') {
       push({ phase: 'finish', att: att.id, def: def.id, side: finish === 'dq' ? loseSide : winSide, move: mv.id, name: mv.name, anim: mv.anim || 'punch', cat: mv.cat, pose: mv.pose || 'slam',
         result, crowd: fCrowd, text, finish });
       if ((mv.blood || 0) > 0.15 && finish === 'cheat') cut(def);
     } else push({ phase: 'finish', att: W.id, def: L.id, side: winSide, move: '_fb', name: 'first blood', anim: 'taunt', cat: 'brawl', pose: 'taunt', result: 'firstblood', crowd: fCrowd, text, finish });
-    if (follow === 'pin') { st[loseSide] = 'down'; push({ phase: 'finish', att: W.id, def: L.id, side: winSide, move: '_cover', name: 'cover', anim: 'cover', cat: 'pin', pose: 'pin', result: 'pin', count: 3, crowd: fCrowd, text: say('pin', v), finish, fast: finish === 'screwjob' }); }
+    if (follow === 'pin') { st[loseSide] = 'down'; push({ phase: 'finish', att: W.id, def: L.id, side: winSide, move: '_cover', name: 'cover', anim: 'cover', cat: 'pin', pose: 'pin', result: 'pin', count: 3, crowd: fCrowd, text: say('pin', v), finish, fast: finish === 'screwjob', revive: refDown && finish !== 'screwjob' }, true); }
     crowdSum += fCrowd; quality += moveScore(W, mv);
   }
 
@@ -388,11 +489,11 @@ function simulateMatch(M, cx) {
     if (M.angle === 'turnA' || M.angle === 'turnB') { att = side(M.angle === 'turnA' ? 'a' : 'b')[0]; def = side(M.angle === 'turnA' ? 'b' : 'a')[0] || att; anim = 'taunt'; text = SAY.angle.turn.replace(/\{a\}/g, short(att)); }
     if (M.angle === 'challenge') { att = L || heelGuy; def = W || faceGuy; anim = 'taunt'; text = SAY.angle.challenge.replace(/\{a\}/g, short(att)).replace(/\{d\}/g, short(def)); }
     if (M.angle === 'blood') { att = heelGuy; def = faceGuy; anim = 'foreignobject'; text = SAY.angle.blood.replace(/\{a\}/g, short(att)).replace(/\{d\}/g, short(def)); cut(def); cut(def); }
-    if (att && def) push({ phase: 'angle', att: att.id, def: def.id, side: 'a', move: '_angle', name: ANGLES[M.angle].name, anim, pose: 'stomp', result: 'angle', crowd: 1.1, text });
+    if (att && def) push({ phase: 'angle', att: att.id, def: def.id, side: 'a', move: '_angle', name: ANGLES[M.angle].name, anim, pose: 'stomp', result: 'angle', crowd: 1.1, text }, true);
   }
 
   // ---- the numbers
-  const n = Math.max(1, beats.length);
+  const n = Math.max(1, beats.length - free);
   const qual = quality / n, crowdAvg = crowdSum / n;
   const psych = Math.max(...all.map(w => w.stats.psychology)) * 0.6 + avg(all, 'psychology') * 0.4; // a veteran carries
   let chem = 0;

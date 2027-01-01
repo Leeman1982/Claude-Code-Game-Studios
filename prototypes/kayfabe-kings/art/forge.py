@@ -2,9 +2,10 @@
 # The sprite workshop: builds one wrestler (body, gear, hair, hat), poses them, and turns the
 # render into hard-pixel arcade art: flat colour steps, one-pixel dark outline, stamped faces.
 import numpy as np, numba as nb
-import body, rig, raster, paint
+import body, rig, raster, paint, muscle
 from paint import M, MATS, NS, ramp
 NBV = 13380
+HEAD, HAND, LEG, LONG = 1.28, .42, 1.09, 1.055     # arcade proportions: head, hand, thigh and leg length against the body type
 PPM = 53.0      # sprite pixels per metre: a six-footer stands about 96 px tall
 SS = 4
 REFV = body.morph(1, 1, .6, 1)[:NBV]                      # paint coordinates live on this body
@@ -21,6 +22,24 @@ def _attrs():
         a[s] = np.where(fore, 1 + np.clip(t2, 0, 2), np.clip(t1, 0, 1))[s]
     return aw, a, hw
 AW, AP, HW = _attrs()
+AT = muscle.arm_angle(REFV)
+def _parts():
+    """One label per triangle: limbs, hands and single fingers, so lines can be drawn where they meet."""
+    W = body.W[:NBV]; lab = np.zeros(NBV, np.int32); best = np.full(NBV, .0)
+    names = [('head', 1), ('jaw', 1), ('special', 1)]; cols = {}
+    for b, i in body.BI.items():
+        k = 2 if b.endswith('.L') else 3 if b.endswith('.R') else 0; l = 4          # 4 = trunk
+        if b.startswith('finger') : l = 20 + int(b[6]) * 2 + k % 2
+        elif b.startswith(('wrist', 'metacarpal')): l = 8 + k
+        elif b.startswith('lowerarm'): l = 12 + k
+        elif b.startswith('upperarm'): l = 12 + k
+        elif b.startswith('upperleg'): l = 14 + k
+        elif b.startswith('lowerleg'): l = 14 + k
+        elif b.startswith(('foot', 'toe')): l = 14 + k
+        elif b.startswith(('head', 'jaw', 'special', 'temporalis', 'oculi', 'orbicularis', 'oris', 'levator', 'risorius', 'eye', 'tongue', 'neck03')): l = 1
+        cols[l] = cols.get(l, 0) + W[:, i]
+    ks = list(cols); return np.array(ks)[np.argmax(np.stack([cols[k] for k in ks], 1), 1)]
+PART = _parts(); PART_T = PART[body.BODY_T].max(1).astype(np.int32)
 AW_T = AW[body.BODY_T]
 EYE_T = np.concatenate([body.tris('helper-l-eye'), body.tris('helper-r-eye')])
 
@@ -54,18 +73,18 @@ def build_body(L):
     W = body.W; bi = body.BI
     for k in 'LR':
         wu = W[:, [bi['upperarm01.' + k], bi['upperarm02.' + k]]].sum(1); wl = W[:, [bi['lowerarm01.' + k], bi['lowerarm02.' + k]]].sum(1)
-        radial(H['upperarm01.' + k], H['lowerarm01.' + k], B['arm'], wu); radial(H['lowerarm01.' + k], H['wrist.' + k], 1 + (B['arm'] - 1) * .9, wl)
+        radial(H['upperarm01.' + k], H['lowerarm01.' + k], B['arm'], wu * np.r_[np.clip(.42 + 1.7 * AP, 0, 1), np.ones(len(V) - NBV)]); radial(H['lowerarm01.' + k], H['wrist.' + k], 1 + (B['arm'] - 1) * .9, wl)
         wt_ = W[:, [bi['upperleg02.' + k]]].sum(1); wc = W[:, [bi['lowerleg01.' + k], bi['lowerleg02.' + k]]].sum(1)
-        radial(H['upperleg01.' + k], H['lowerleg01.' + k], B['leg'], wt_ * .8); radial(H['lowerleg01.' + k], H['foot.' + k], 1 + (B['leg'] - 1) * .9, wc)
+        radial(H['upperleg01.' + k], H['lowerleg01.' + k], B['leg'] * LEG, wt_ * .85); radial(H['lowerleg01.' + k], H['foot.' + k], 1 + (B['leg'] * LEG - 1) * .9, wc)
     tw = np.clip((V[:, 1] - .10) / .12, 0, 1) * np.clip((.70 - V[:, 1]) / .08, 0, 1); 
     V[:, 0] *= 1 + (B['tw'] - 1) * tw; V[:, 2] = V[:, 2] * (1 + (B['td'] - 1) * tw)
     nk = np.clip(1 - np.abs(V[:, 1] - .70) / .06, 0, 1) * (np.hypot(V[:, 0], V[:, 2] - .02) < .11); kk = 1.10 + .10 * min(1.5, mus) if male else 1.0
     V[:, 0] *= 1 + (kk - 1) * nk; V[:, 2] = .02 + (V[:, 2] - .02) * (1 + (kk - 1) * nk)
-    hs = 1.17 if male else 1.12
+    hs = HEAD if male else HEAD - .06
     s = np.clip((V[:, 1] - H['neck03'][1]) / .035, 0, 1) * (np.hypot(V[:, 0], V[:, 2] - .04) < .2); c = np.array([0, H['neck03'][1] + .01, .035]); V += (V - c) * ((hs - 1) * s)[:, None]
     for k in 'LR':
-        d = rig.unit(H['wrist.' + k] - H['lowerarm01.' + k]); q = ((V - H['wrist.' + k]) @ d > -.01) & (np.linalg.norm(V - H['wrist.' + k], axis=1) < .26); V[q] += (V[q] - H['wrist.' + k]) * (.22 if male else .12)
-    hy = H['upperleg01.L'][1]; q = V[:, 1] < hy; V[q, 1] = hy + (V[q, 1] - hy) * B['ll']
+        d = rig.unit(H['wrist.' + k] - H['lowerarm01.' + k]); q = ((V - H['wrist.' + k]) @ d > -.01) & (np.linalg.norm(V - H['wrist.' + k], axis=1) < .42) & (np.abs(V[:, 0]) > abs(H['wrist.' + k][0]) * .72); V[q] += (V[q] - H['wrist.' + k]) * (HAND + .30 * max(0, B['arm'] - 1) if male else HAND * .55)
+    hy = H['upperleg01.L'][1]; q = V[:, 1] < hy; V[q, 1] = hy + (V[q, 1] - hy) * B['ll'] * LONG
     f = V[:, 1] < V[:NBV, 1].min() + .09; 
     for k, sg in (('L', 1), ('R', -1)):
         ff = f & (V[:, 0] * sg > 0) & (np.abs(V[:, 0]) < .3); cx = V[ff, 0].mean(); V[ff, 0] = cx + (V[ff, 0] - cx) * 1.15; V[ff, 2] *= 1.08
@@ -99,13 +118,13 @@ class Fighter:
     def __init__(s, look, hat=False):
         L = s.L = dict(look); L['gear'] = {'military': 'suit', 'furcoat': 'suit', 'robe': 'tux'}.get(L.get('gear'), L.get('gear')); V, B = build_body(L); s.B = B; L['cut'] = B['cut'] * (0 if L.get('gear') in ('suit', 'tux', 'striped', 'longjohns') else 1)
         s.rig = rig.Rig(V); s.scale = B.get('big', 1) * L.get('height', 1)
-        N = raster.vnormals(V[:NBV].astype(np.float32), body.BODY_T); d = paint.lift(L, REFV, AW, AP, HW); s.V = V.copy(); s.V[:NBV] += N * d[:, None]
+        N = raster.vnormals(V[:NBV].astype(np.float32), body.BODY_T); dome, _ = muscle.field(REFV, AW, AP, HW, np.cos(AT), np.sin(AT), L.get('body') == 'female'); V[:NBV] += N * (.020 * (dome - .45) * (dome > 0) * L['cut'] * (.55 + .45 * (AW > .5)))[:, None]; s.rig = rig.Rig(V); N = raster.vnormals(V[:NBV].astype(np.float32), body.BODY_T); d = paint.lift(L, REFV, AW, AP, HW); s.V = V.copy(); s.V[:NBV] += N * d[:, None]
         s.rig.floor = s.V[:NBV, 1].min(); s.rig.ankle = s.rig.H['foot.L'][1] - s.rig.floor
-        s.C = np.concatenate([REFV, AW[:, None], AP[:, None], HW[:, None]], 1).astype(np.float32)
+        s.C = np.concatenate([REFV, AW[:, None], AP[:, None], HW[:, None], np.cos(AT)[:, None], np.sin(AT)[:, None]], 1).astype(np.float32)
         s.rigid = []         # (verts in rest space, tris, material): everything fixed to the skull
         s.locks = []; s._hair(N); s._hat(hat)
         lm = REFV.copy(); f = lambda p: int(np.argmin(((lm - p) ** 2).sum(1)))
-        s.lm = dict(eL=f([.031, .821, .14]), eR=f([-.031, .821, .14]), mo=f([0, .752, .155]), ch=f([0, .73, .15]), no=f([0, .785, .165]), bL=f([.031, .84, .145]), bR=f([-.031, .84, .145]), top=f([0, .93, .05]), chest=f([0, .5, .13]))
+        s.lm = dict(eL=f([.031, .821, .14]), eR=f([-.031, .821, .14]), mo=f([0, .752, .155]), ch=f([0, .73, .15]), no=f([0, .785, .165]), bL=f([.031, .84, .145]), bR=f([-.031, .84, .145]), top=f([0, .93, .05]), chest=f([0, .5, .13]), ear=f([-.083, .81, .045]))
         s.palette()
     def _hair(s, N):
         L = s.L; st = L.get('hair', 'short')
@@ -149,7 +168,7 @@ class Fighter:
         a = s.L.get('acc'); c = np.array([0, .872, .045])
         if not on and s.L.get('gear') not in ('suit', 'tux', 'striped'):
             if a not in ('bandana', 'headband'): return
-        J = s.rig.H['neck03'][1] / s.scale; hs = 1.17 if s.L.get('body') != 'female' else 1.12
+        J = s.rig.H['neck03'][1] / s.scale; hs = HEAD if s.L.get('body') != 'female' else HEAD - .06
         def put(V, T, m):  # rest coordinates of the reference head -> this body's head
             top = s.V[s_lmtop, :]; base = REFV[s_lmtop]
             s.rigid.append(((V - base) * hs * s.scale + top, T, M[m]))
@@ -213,12 +232,12 @@ class Fighter:
         if crop is not None:                    # head-and-shoulders framing
             R, p = G['head']; cc = p + R @ (np.array(crop) * s.scale); cc[1] += dy; o = cc
         def pr(Y): Y = Y - o; return np.stack([Y @ Rt * S + ax * ss, ay * ss - Y @ U * S, Y @ F], 1).astype(np.float32)
-        zb, ab, ib = raster.buffers(W_, H_, 9)
-        N = raster.vnormals(X, body.BODY_T); raster.raster(pr(X), body.BODY_T, np.concatenate([N, s.C], 1).astype(np.float32), np.zeros(len(body.BODY_T), np.int32), W_, H_, zb, ab, ib)
+        zb, ab, ib = raster.buffers(W_, H_, 11)
+        N = raster.vnormals(X, body.BODY_T); raster.raster(pr(X), body.BODY_T, np.concatenate([N, s.C], 1).astype(np.float32), PART_T + 100, W_, H_, zb, ab, ib)
         Rh, ph = G['head']; h0 = s.rig.H['head']
         def extra(V, T, m):
             if not len(T): return
-            Nn = raster.vnormals(V.astype(np.float32), T); A = np.concatenate([Nn, np.zeros((len(V), 6), np.float32)], 1).astype(np.float32)
+            Nn = raster.vnormals(V.astype(np.float32), T); A = np.concatenate([Nn, np.zeros((len(V), 8), np.float32)], 1).astype(np.float32)
             raster.raster(pr(V), T, A, np.full(len(T), m, np.int32), W_, H_, zb, ab, ib)
         for V, T, m in s.rigid: Y = (V - h0) @ Rh.T + ph; Y[:, 1] += dy; extra(Y, T, m)
         if detail:
@@ -238,7 +257,7 @@ class Fighter:
                 pts.append(p)
             P = np.array(pts); P[:, 1] += dy; V, T = tube(P, rad * s.scale, rad * .45 * s.scale); extra(V, T, M['hair'])
         for V, T, m in (props(s, G, dy) if props else []): extra(V, T, m)
-        hit = ib >= 0; n = ab[..., :3]; nx, ny, nz = n[hit] @ Rt, n[hit] @ U, -(n[hit] @ F)
+        lab = np.where(ib >= 100, ib - 100, np.where(ib >= 0, 60, 0)).astype(np.int8); ib = np.where(ib >= 100, 0, ib); hit = ib >= 0; n = ab[..., :3]; nx, ny, nz = n[hit] @ Rt, n[hit] @ U, -(n[hit] @ F)
         nl = np.sqrt(nx * nx + ny * ny + nz * nz) + 1e-9; nx, ny, nz = nx / nl, ny / nl, nz / nl
         C = ab[hit][:, 3:]; own = ib[hit]; mat = own.astype(np.int8).copy(); et = np.zeros(len(mat), np.float32); b0 = own == 0
         mat[b0], et[b0] = paint.paint(s.L, C[b0, :3], C[b0, 3], C[b0, 4], C[b0, 5])
@@ -250,47 +269,77 @@ class Fighter:
         for rad, k, cl in ((.016, 9.0, .013), (.040, 4.6, .034)):      # ridges catch light, creases go dark
             sg = max(1., rad * S); bl = gauss(im, sg) / np.maximum(gauss(wv, sg), 1e-3); cav += np.clip(bl[hit] - zb[hit], -cl, cl) * k
         L = L + cav * (1.0 if s.L['cut'] > .3 else .7) - et * .42
+        cut = min(1.1, .30 + .75 * s.B['cut']); dm = np.zeros(len(mat), np.float32); ln = np.zeros(len(mat), np.float32); c0 = C[b0]
+        dm[b0], ln[b0] = muscle.field(c0[:, :3], c0[:, 3], c0[:, 4], c0[:, 5], c0[:, 6], c0[:, 7], s.L.get('body') == 'female')
+        mk = np.where(mat == M['skin'], 1., np.where((mat == M['gear']) | (mat == M['gear2']), .45, 0.)) * (dm > 0) * cut * (0 if detail and False else 1)
+        L = L + mk * (.30 * (dm - .5) * np.clip(.55 + d, .25, 1.2) - .30 * ln)
+        skn = mat == M['skin']; w = np.clip(s.B['cut'], .35, 1) * (dm > 0)
+        flat = .25 + .34 * np.clip(d, -.35, 1) + cav * .8 - et * .46                     # skin: broad warm middle...
+        shine = np.clip((dm - .70) / .22, 0, 1) * np.clip((sp - .74) / .2, 0, 1)            # ...and one small oval of shine per muscle
+        Ls = flat + w * (.34 * (dm - .5) * np.clip(.5 + d, .2, 1.1) - .32 * ln + .30 * shine) + (1 - w) * .20 * sp ** 9
+        Ls = Ls + .09 * ((C[:, 4] > 1.85) & (C[:, 3] > .5))                                  # hands read brighter than the forearm
+        L = np.where(skn, Ls, L)
         if detail:                       # iris on the eyeballs
             pass
         shade = np.zeros((H_, W_), np.float32); shade[hit] = L; mm = np.full((H_, W_), -1, np.int8); mm[hit] = mat
         bl = np.zeros((H_, W_), np.int8)
+        lab[(lab > 0) & (mm == M['hair'])] = 61
         if blood: bl[hit] = bloodmap(C, own, b0, mat)
-        idx, dep, bo = pixelise(mm, shade, zb, bl, ss, len(MATS))
+        idx, dep, bo, lb = pixelise(mm, shade, zb, bl, lab, ss, len(MATS))
         s.dbg = (G, X, zb, pr, dy)
         if detail: s._eyes_big(idx, G, X, pr, ss, zb)
         else: s._face(idx, X, N, pr, ss, zb, F, U, Rt)
-        idx = finish(idx, dep, .055)
+        idx = finish(idx, dep, lb, .055)
         return idx, bo
     def _pt(s, i, X, pr, ss): p = pr(X[i:i + 1])[0]; return p[0] / ss, p[1] / ss, p[2]
     def _face(s, idx, X, N, pr, ss, zb, F, U, Rt):
+        """Stamps the features by hand: brow, eye, nose, cheek, mouth and ear, as an arcade artist would place them."""
         L = s.L; lm = s.lm; e = {k: s._pt(lm[k], X, pr, ss) for k in lm}; up = np.array([e['top'][0] - e['ch'][0], e['top'][1] - e['ch'][1]]); up = up / max(1e-6, np.hypot(*up))
-        h, w = idx.shape
+        h, w = idx.shape; fem = L.get('body') == 'female'
         def vis(k, tol=.035):
             x, y, z = e[k]; xi, yi = int(x * ss), int(y * ss); return 0 <= xi < w * ss and 0 <= yi < h * ss and z < zb[yi, xi] + tol
-        fwd = rig.unit(np.cross(X[lm['eL']] - X[lm['eR']], X[lm['top']] - X[lm['ch']])); fv = -(fwd @ F); fs = np.sign(fwd @ Rt) or 1
+        fwd = rig.unit(np.cross(X[lm['eL']] - X[lm['eR']], X[lm['top']] - X[lm['ch']])); fv = -(fwd @ F)
         if fv < -.35: return
-        def put(x, y, v):
-            xi, yi = int(np.floor(x)), int(np.floor(y))
-            if 0 <= xi < w and 0 <= yi < h and idx[yi, xi] > 0: idx[yi, xi] = v
-        ew, ed, br = 1 + M['eyew'] * NS + 4, 1 + M['eyed'] * NS, 1 + (M['brow']) * NS + 1
-        if L.get('facepaint') == 'skull': br = 1 + M['paint2'] * NS + 1
-        rt = np.array([-up[1], up[0]]);  # screen-space 'toward the face front' axis
+        an = np.arctan2(up[1], up[0]); sq = np.round(an / (np.pi / 2)) * np.pi / 2; square = abs(an - sq) < .62
+        if square: up = np.round(np.array([np.cos(sq), np.sin(sq)]))      # keep a nearly upright face on the pixel grid
+        rt = np.array([-up[1], up[0]])              # screen-space 'toward the face front' axis
         if (rt @ np.array([fwd @ Rt, -(fwd @ U)])) < 0: rt = -rt
-        for k in ('eR', 'eL'):
-            if k == 'eL' and fv < .12: continue
-            if not vis(k): continue
-            x, y, _ = e[k]
-            if L.get('acc') == 'sunglasses' and s.L.get('gear') in ('suit', 'tux'):
-                for i in (-1, 0, 1): put(x + rt[0] * i, y + rt[1] * i, 1 + M['glass'] * NS + (4 if i == -1 else 1))
-                continue
-            if L.get('acc') == 'eyepatch' and k == 'eR': continue
-            put(x, y, ew); put(x + rt[0], y + rt[1], ed)
-            if not L.get('mask'):
-                for i in (0, 1): put(x + rt[0] * i + up[0] * 1.15, y + rt[1] * i + up[1] * 1.15, br)
-                put(x - rt[0] + up[0] * 1.4, y - rt[1] + up[1] * 1.4, br)
-        if vis('mo') and not L.get('mask'):
-            x, y, _ = e['mo']
-            for i in ((-2, -1) if fv < .5 else (-2, -1, 0)): put(x + rt[0] * i, y + rt[1] * i, 1 + M['mouth'] * NS + 1)
+        HAIR = M['hair']; SK = M['skin']
+        def put(o, a, b, v, skin=False):            # a pixels toward the face front, b pixels up, from landmark o
+            xi, yi = int(np.floor(o[0] + rt[0] * a + up[0] * b)), int(np.floor(o[1] + rt[1] * a + up[1] * b))
+            if 0 <= xi < w and 0 <= yi < h and idx[yi, xi] > 0:
+                m = (int(idx[yi, xi]) - 1) // NS
+                if m == HAIR and v // NS != HAIR and L.get('beard') in (None, 'none', 'stubble'): return
+                if skin and m not in (SK, M['lips'], M['lash'], M['brow']): return
+                idx[yi, xi] = v
+        T = lambda m, k: 1 + M[m] * NS + k
+        paint_ = L.get('facepaint'); mask = L.get('mask'); beard = L.get('beard') not in (None, 'none', 'stubble')
+        brow = T('paint2', 0) if paint_ == 'skull' else T('brow', 0)
+        KEY = {'B': brow, 'W': T('eyew', 5), 'P': T('eyed', 0), 'M': T('mouth', 0), 'R': T('lips', 2), 'r': T('lips', 3), 'L': T('lash', 0), **{str(k): T('skin', k) for k in range(6)}}
+        gap = 0
+        if 'eL' in e and vis('eL', .05) and fv > .12: gap = int(round((np.array(e['eL'][:2]) - np.array(e['eR'][:2])) @ rt))
+        if not vis('eR', .06): return
+        o = e['eR']; hard = set('BWPMRrL')
+        if L.get('acc') == 'sunglasses' and L.get('gear') in ('suit', 'tux'):
+            for g in (0, gap) if gap >= 3 else (0,):
+                for a in (-1, 0, 1): put(o, g + a, 0, T('glass', 4 if a == -1 else 1)); put(o, g + a, 1, T('glass', 0))
+            put(o, 2, 1, T('glass', 0))
+            skip_eyes = True
+        else: skip_eyes = False
+        if mask:
+            for g in (0, gap) if gap >= 2 else (0,): put(o, g, 0, KEY['W']); put(o, g + 1, 0, KEY['P'])
+            return
+        wide = gap >= 3; name = ('fem' if fem else 'man') + ('3' if wide else '')
+        for r, row in enumerate(FACE[name]):
+            b = 3 - r
+            for c, ch in enumerate(row):
+                a = c - 3
+                if ch in '. ' or skip_eyes and ch in 'BWPL': continue
+                if wide and a > 2: a += gap - 4       # the far side moves with the real distance between the eyes
+                if L.get('acc') == 'eyepatch' and a < 2 and b in (0, 1, 2): continue
+                if ch in hard or not (paint_ and b > -4): put(o, a, b, KEY[ch], ch not in 'BWPLM' and not (ch in 'Rr'))
+        if fv < .80 and vis('ear', .05):
+            o = e['ear']; put(o, 0, 0, KEY['1'], True); put(o, 0, 1, KEY['4'], True); put(o, -1, 0, KEY['3'], True); put(o, 0, -1, KEY['3'], True)
     def _eyes_big(s, idx, G, X, pr, ss, zb):
         h, w = idx.shape; R, p = G['head']; h0 = s.rig.H['head']
         for k in 'LR':
@@ -327,15 +376,15 @@ def gauss(a, sg):
     r = int(sg * 2.2) + 1; k = np.exp(-.5 * (np.arange(-r, r + 1) / sg) ** 2).astype(np.float32); k /= k.sum(); o = np.empty_like(a); _g1(a, k, o); p = o.T.copy(); q = np.empty_like(p); _g1(p, k, q); return q.T.copy()
 THR = np.array([.20, .335, .475, .635, .815], np.float32)
 @nb.njit(cache=True)
-def pixelise(mm, sh, zb, bl, ss, nm):
-    h, w = mm.shape[0] // ss, mm.shape[1] // ss; idx = np.zeros((h, w), np.uint8); dep = np.full((h, w), 1e9, np.float32); bo = np.zeros((h, w), np.uint8); cnt = np.zeros(nm, np.int64); sm = np.zeros(nm); T = (.20, .335, .48, .655, .86)
+def pixelise(mm, sh, zb, bl, lab, ss, nm):
+    h, w = mm.shape[0] // ss, mm.shape[1] // ss; idx = np.zeros((h, w), np.uint8); dep = np.full((h, w), 1e9, np.float32); bo = np.zeros((h, w), np.uint8); lb = np.zeros((h, w), np.uint8); cl = np.zeros(64, np.int64); cnt = np.zeros(nm, np.int64); sm = np.zeros(nm); T = (.20, .335, .48, .655, .86)
     for y in range(h):
         for x in range(w):
-            cnt[:] = 0; sm[:] = 0.; tot = 0; dz = 0.; b3 = np.zeros(4, np.int64)
+            cnt[:] = 0; cl[:] = 0; sm[:] = 0.; tot = 0; dz = 0.; b3 = np.zeros(4, np.int64)
             for j in range(ss):
                 for i in range(ss):
                     m = mm[y * ss + j, x * ss + i]
-                    if m >= 0: cnt[m] += 1; sm[m] += sh[y * ss + j, x * ss + i]; tot += 1; dz += zb[y * ss + j, x * ss + i]; b3[bl[y * ss + j, x * ss + i]] += 1
+                    if m >= 0: cnt[m] += 1; sm[m] += sh[y * ss + j, x * ss + i]; tot += 1; dz += zb[y * ss + j, x * ss + i]; b3[bl[y * ss + j, x * ss + i]] += 1; cl[lab[y * ss + j, x * ss + i]] += 1
             if tot * 2 < ss * ss: continue
             b = 0
             for m in range(nm):
@@ -343,25 +392,34 @@ def pixelise(mm, sh, zb, bl, ss, nm):
             L = sm[b] / cnt[b]; k = 0
             for t in T:
                 if L > t: k += 1
-            idx[y, x] = 1 + b * 6 + k; dep[y, x] = dz / tot
+            idx[y, x] = 1 + b * 6 + k; dep[y, x] = dz / tot; lb[y, x] = np.argmax(cl)
             q = 0
             if b3[0] < tot * .55:
                 q = 1
                 for t in (2, 3):
                     if b3[t] > b3[q]: q = t
             bo[y, x] = q
-    return idx, dep, bo
+    return idx, dep, bo, lb
+# The face, pixel by pixel. Column 4 is the near eye, rows run from the forehead (3) down to the jaw (-7).
+# 0-5 skin tones, B brow, W white of the eye, P pupil, M mouth, R/r lips, L lash; '.' keeps what the light drew.
+FACE = {
+    'man3': ("..34554..", ".BB3444B.", "..1BB3BB.", "..2WP3WP.", "..332443.", ".444245..", "..43101..", "..32222..", "..3MMMM..", "...3443..", "...2332.."),
+    'man':  ("..3455...", ".BB344...", "..1BB4...", "..2WP4...", "..3324...", ".44425...", "..4310...", "..3222...", "...3MMM..", "...344...", "...233..."),
+    'fem3': ("..44554..", ".LL4444L.", "..444444.", ".LLWP4LWP", "..444444.", ".344444..", "..44323..", "..43333..", "...4RRR..", "...4rr4..", "...3443.."),
+    'fem':  ("..4455...", ".LL444...", "..4444...", ".LLWP4...", "..4444...", ".34444...", "..4432...", "..4333...", "...4RR...", "...4rr...", "...344..."),
+}
 @nb.njit(cache=True)
-def finish(idx, dep, gap):
-    """Remove lone pixels, darken where a limb crosses in front, and add the outer outline."""
-    h, w = idx.shape; o = idx.copy()
+def finish(idx, dep, lab, gap):
+    """Remove lone pixels, draw the line where one body part crosses another, and add the outer outline."""
+    h, w = idx.shape; o = idx.copy(); D4 = ((0, 1), (0, -1), (1, 0), (-1, 0))
     for y in range(1, h - 1):
         for x in range(1, w - 1):
             v = idx[y, x]
             if v == 0 or v > 200: continue
             m = (v - 1) // 6; k = (v - 1) % 6
+            if m in (20, 21, 27): continue          # eyes and mouth are single pixels on purpose
             same = 0; s2 = 0; c = 0
-            for d in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            for d in D4:
                 q = idx[y + d[0], x + d[1]]
                 if q and (q - 1) // 6 == m:
                     c += 1; s2 += (q - 1) % 6
@@ -371,16 +429,45 @@ def finish(idx, dep, gap):
     for y in range(1, h - 1):
         for x in range(1, w - 1):
             v = o[y, x]
-            if v == 0:
-                if o[y - 1, x] or o[y + 1, x] or o[y, x - 1] or o[y, x + 1]: r[y, x] = 250
+            if v == 0:                              # outline: dark skin tone beside skin, ink beside everything else
+                n = 0; sk = 0
+                for d in D4:
+                    q = o[y + d[0], x + d[1]]
+                    if q: n += 1; sk += (q - 1) // 6 == 0
+                if n: r[y, x] = 251 if sk * 2 > n else 250
                 continue
             if v > 240: continue
-            g = 0.
-            for d in ((0, 1), (0, -1), (1, 0), (-1, 0)):
-                if o[y + d[0], x + d[1]]: g = max(g, dep[y, x] - dep[y + d[0], x + d[1]])
-            if g > gap:
-                m = (v - 1) // 6; k = (v - 1) % 6
-                r[y, x] = 1 + m * 6 + (0 if g > gap * 1.8 else max(0, k - 2))
-    return r
+            m = (v - 1) // 6
+            if m in (20, 21, 27): continue
+            g = 0.; fing = False; l = lab[y, x]
+            for d in D4:
+                if not o[y + d[0], x + d[1]]: continue
+                e = dep[y, x] - dep[y + d[0], x + d[1]]; q = lab[y + d[0], x + d[1]]
+                if q != l and e > 0:
+                    if l >= 20 and l < 40 and q >= 20 and q < 40: fing = fing or (e > 0 and abs(int(l) - int(q)) >= 2)
+                    elif e > .022: e = max(e, gap * 1.01)
+                g = max(g, e)
+            if g > gap * 3: r[y, x] = 250 if m else 251
+            elif g > gap: r[y, x] = 1 + m * 6
+            elif fing: r[y, x] = 1 + m * 6
+    f = r.copy()
+    for y in range(1, h - 1):                       # a line pixel standing on its own is a speck: take it out
+        for x in range(1, w - 1):
+            v = r[y, x]; q = o[y, x]
+            if 0 < v < 240 and lab[y, x] not in (1, 60) and (v - 1) // 6 == 0 and (v - 1) % 6 <= 1:      # dark dot on bright skin
+                n = 0; t2 = 0
+                for a in (-1, 0, 1):
+                    for b in (-1, 0, 1):
+                        t = r[y + a, x + b]
+                        if (a or b) and 0 < t < 7 and t - 1 >= 3: n += 1; t2 = max(t2, 0) + t - 1
+                if n >= 6: f[y, x] = 1 + t2 // n; continue
+            if v == q or q == 0 or q > 240 or lab[y, x] == 1: continue
+            n = 0
+            for a in (-1, 0, 1):
+                for b in (-1, 0, 1):
+                    t = r[y + a, x + b]
+                    if (a or b) and t and ((t > 240) or (t - 1) % 6 <= 1): n += 1
+            if n < 2: f[y, x] = q
+    return f
 def to_rgba(idx, pal):
     o = np.zeros(idx.shape + (4,), np.uint8); o[..., :3] = pal[idx]; o[..., 3] = (idx > 0) * 255; return o

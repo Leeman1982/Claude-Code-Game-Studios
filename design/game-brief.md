@@ -16,6 +16,7 @@ After play: Those graphics look nothing like the wrestlefest ones. Not good!
 After play: i was so disapointed with this. it looks a mess. the graphics are nothing like the arcade wrestelfest sprites. please! improve this. . sprites and animation is absolutley terrible. please research the wwf wrestlefest arcade sprites, and make custom 2d sprite sheets for each character. maybe reduce the amount of wrestlers at first until the art is correct. maybe 50 to start.
 After play: Keep version 3
 After play: Balance the early game
+After play: Continue to improve them, closer to wrestle fest (v5: redrawn sprites; ropes react when he reaches them; match logic with condition, spirit, reversals, whips and earned near falls)
 
 **Pitch:** Start in 1981 as a nobody running backyard and barn shows, then book, hustle, work the gate and scheme your way to owning the hottest wrestling territory in America before the national invasion swallows everyone.
 

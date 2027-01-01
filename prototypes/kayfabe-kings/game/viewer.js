@@ -14,7 +14,7 @@ const frameLvl = f => /^(down|bump|flat|pinned|roll1)/.test(f) ? 'down' : /^fron
 // drawings that carry a man from one position to another between moves
 const CHANGE = { 'down>up': ['sit1', 'kneel1', 'crouch'], 'front>up': ['getA', 'kneel1', 'crouch'], 'sit>up': ['kneel1', 'crouch'], 'kneel>up': ['crouch'], 'up>down': ['hitHi2', 'fall1', 'fall2', 'fall3', 'bump'], 'kneel>down': ['fall2', 'bump'], 'sit>down': ['bump'], 'front>down': ['downhurt'],
   'up>front': ['bentL', 'kneeb', 'getA'], 'kneel>front': ['getA'], 'down>front': ['downhurt'], 'sit>front': ['kneeb', 'getA'], 'up>sit': ['hitHi2', 'fall1', 'fall2', 'bump'], 'kneel>sit': ['kneeb'], 'down>sit': ['downhurt'], 'front>sit': ['getA', 'kneeb'] };
-const AERIAL = /^(top|moonsault|missile|divingheadbutt)/, EDGE = /^(postslam|railthrow|cageram|cornerwhip|cornersplash|tenpunch)$/;
+const AERIAL = /^(top|moonsault|missile|divingheadbutt)/, EDGE = /^(postslam|railthrow|cageram|cornerwhip|cornersplash|tenpunch)$/, CORNER = /^(postslam|cornerwhip|cornersplash|tenpunch)$/;
 
 const VIEW = { q: null, i: 0, beat: -1, bt: 0, phaseT: 0, done: false, show: null, onEnd: null, fast: false, figs: {}, ref: null, impacts: [], dusts: [], blood: [],
   text: '', count: 0, flash: 0, shake: 0, excite: 0.3, intro: 0, over: 0, ring: null, mgrs: [] };
@@ -67,6 +67,7 @@ function viewerUpdate(dt) {
   const it = VIEW.q[VIEW.i];
   dt *= speed();
   VIEW.impacts.forEach(p => p.t += dt); VIEW.impacts = VIEW.impacts.filter(p => p.t < 0.45);
+  if (VIEW.pull && (VIEW.pull.t += dt) > 1) VIEW.pull = null;
   VIEW.dusts.forEach(p => p.t += dt); VIEW.dusts = VIEW.dusts.filter(p => p.t < 0.6);
   if (VIEW.shake > 0) VIEW.shake = Math.max(0, VIEW.shake - dt * 5);
   if (VIEW.flash > 0) VIEW.flash = Math.max(0, VIEW.flash - dt * 3);
@@ -122,7 +123,8 @@ function nextBeat(it) {
   if (D && D.apron && b.def !== b.att) { D.apron = false; const p = T(side === 'a' ? 0.8 : 0.2, 0.5); D.x = p.x; D.y = p.y; }
   A.bleed = (b.bleed && b.bleed[b.att]) || A.bleed || 0;
   if (D) D.bleed = (b.bleed && b.bleed[b.def]) || D.bleed || 0;
-  if (b.anim === 'tag' || b.result === 'tag') { setPose(A, 'tag'); VIEW.phase = 'hold'; VIEW.holdFor = 0.9; SFX.play('pop'); VIEW.flash = 1; return; }
+  if (b.anim === 'tag' || b.result === 'tag') { setPose(A, 'tag'); VIEW.phase = 'hold'; VIEW.holdFor = b.quiet ? 0.5 : 0.9; if (!b.quiet) { SFX.play('pop'); VIEW.flash = 1; } return; }
+  if (b.revive && VIEW.refDown) { VIEW.refDown = false; VIEW.ref.pose = 'stand'; }      // he crawls back just in time to count
   VIEW.hitN = 0; VIEW.info = PIX.clip(b.anim);
   if (A === D) { VIEW.solo = true; VIEW.phase = 'anim'; setPose(A, b.anim === 'refbump' ? 'stagger' : 'taunt'); return; }
   VIEW.solo = false; stage2(b, A, D);
@@ -132,22 +134,33 @@ function stage2(b, A, D) {
   const c = VIEW.info, T = VIEW.ring.toScreen, a0 = c.a[0], d0 = c.d[0], need = frameLvl(d0[1]), from = lvlOf(D.pose), aFrom = lvlOf(A.pose), y0 = T(0.5, 0).y, y1 = T(0.5, 1).y;
   let fc = D.x >= A.x ? 1 : -1;
   if (need !== 'up' && from !== 'up' && from !== 'kneel') fc = d0[4] ? D.facing : -D.facing;     // a man on the mat decides which side you come from
+  if (CORNER.test(b.anim) && VIEW.q[VIEW.i].m.type === 'tag') fc = 1;      // a partner stands on the apron at the other far corner
   const span = PIX.clipSpan(b.anim); let y = clamp(D.y, y0 + (y1 - y0) * 0.24, y0 + (y1 - y0) * 0.86);
   if (/^cage(climb|escape)/.test(b.anim)) y = y0 + 6;
-  const v = (y - y0) / (y1 - y0), L = T(0.03, v).x + 14, R = T(0.97, v).x - 14;
+  if (CORNER.test(b.anim)) y = y0 + 9;                      // the turnbuckles are in the far corners
+  const v = (y - y0) / (y1 - y0), L = T(0.03, v).x + 2, R = T(0.97, v).x - 2;
   let base = D.x - fc * d0[2];                            // attacker's origin so that D does not have to move
   if (AERIAL.test(b.anim)) { base = clamp(D.x, L + 70, R - 40) - fc * d0[2]; if (fc < 0) base = clamp(D.x, L + 40, R - 70) - fc * d0[2]; }
   else {
-    if (EDGE.test(b.anim)) base = fc > 0 ? R - 8 - span.hi : L + 8 + span.hi;
+    if (CORNER.test(b.anim)) base = VIEW.ring.edgeX(y0, fc) - fc * (tune.cornerGap + Math.max(...c.d.map(k => k[2])));      // his back against the pads
+    else if (EDGE.test(b.anim)) base = fc > 0 ? R - 8 - span.hi : L + 8 + span.hi;
     const lo = Math.min(base + fc * span.lo, base + fc * span.hi), hi = Math.max(base + fc * span.lo, base + fc * span.hi);
-    if (hi - lo < R - L) { if (lo < L) base += L - lo; else if (hi > R) base -= hi - R; }
+    if (!CORNER.test(b.anim) && hi - lo < R - L) { if (lo < L) base += L - lo; else if (hi > R) base -= hi - R; }
+  }
+  VIEW.whip = null;
+  if (b.anim === 'irishwhip') {                            // he runs until his back is on the ropes, however far that is
+    const rope = VIEW.ring.edgeX(y, fc) - fc * tune.ropeBack, far = clamp((rope - base) * fc, 130, 250); base = rope - fc * far;
+    const last = c.d.find(k => k[1] === 'ropeD'), nb = VIEW.q[VIEW.i].res.beats[VIEW.beat + 1];
+    const chain = !!nb && nb.att === b.att && nb.def === b.def && nb.anim !== 'irishwhip' && frameLvl(PIX.clip(nb.anim).d[0][1]) === 'up', run = (far - last[2]) / tune.runSpeed + 0.45;
+    // real seconds for each part of the clip: whip, run out, lean on the ropes, run back
+    VIEW.whip = { far, x0: 36, x1: last[2], chain, at: 0, parts: [[0, 0.18, 0.42], [0.18, 0.54, run], [0.54, 0.62, 0.24], [0.62, chain ? 0.74 : 1, chain ? run * 0.55 : run + 0.15]] };
   }
   VIEW.base = { x: base, y, fc }; VIEW.corner = null;
   let ax = base + fc * a0[2], ay = y;
   if (AERIAL.test(b.anim)) { const p = T(fc > 0 ? 0.045 : 0.955, 0.10); VIEW.corner = p; ax = p.x; ay = p.y; }
   const dx = base + fc * d0[2];
   const chg = (f, a, z) => a === z ? [] : CHANGE[a + '>' + z] || [];
-  const plan = (f, x, yy, seq, face) => { const dist = Math.hypot(x - f.x, yy - f.y); return { x0: f.x, y0: f.y, x, y: yy, seq, st: seq.length * 0.085, wt: dist < 3 ? 0 : Math.min(1.15, dist / (dist > 90 ? 185 : 115)), run: dist > 90, face, dist }; };
+  const plan = (f, x, yy, seq, face) => { const dist = Math.hypot(x - f.x, yy - f.y); return { x0: f.x, y0: f.y, x, y: yy, seq, st: seq.length * 0.085, wt: dist < 3 ? 0 : Math.min(1.15, dist / (dist > 90 ? 185 : 115)), run: dist > 90 || f.pose === 'run', face, dist }; };
   VIEW.pa = plan(A, ax, ay, chg(A, aFrom, 'up'), a0[4] ? -fc : fc);
   VIEW.pd = plan(D, dx, y, chg(D, from, need), d0[4] ? fc : -fc);
   if (need !== 'up') VIEW.pd.slide = true; else if (VIEW.pd.dist > 3) VIEW.pd.wt = Math.max(VIEW.pd.wt, Math.min(0.5, VIEW.pd.dist / 80));
@@ -168,9 +181,16 @@ function stepApproach(b) {
 function stepAnim(b, it) {
   const A = VIEW.figs[b.att], D = VIEW.figs[b.def] || A, info = VIEW.info, R = VIEW.ref;
   const isCover = b.anim === 'cover', rolls = /^(rollup|schoolboy|sunsetflip)$/.test(b.anim);
-  const dur = isCover ? (b.result === 'pin' ? 2.4 : 2.0) : info.dur, t = Math.min(1, VIEW.bt / dur);
+  const dur = isCover ? (b.result === 'pin' ? 2.4 : 2.0) : info.dur, wp = !VIEW.solo && VIEW.whip;
+  let t = Math.min(1, VIEW.bt / dur), over = t >= 1;
+  if (wp) { let s = VIEW.bt; over = true; for (const [a, z, sec] of wp.parts) { if (s < sec) { t = lerp(a, z, s / sec); over = false; break; } s -= sec; t = z; } }
   if (!VIEW.solo) {
     const f = PIX.clipAt(b.anim, t), B = VIEW.base, fc = B.fc;
+    if (wp) {
+      if (f.d.x > wp.x0) f.d.x = wp.x0 + (f.d.x - wp.x0) * (wp.far - wp.x0) / (wp.x1 - wp.x0);
+      if (/^run/.test(f.d.frame)) f.d.frame = PIX.loopFrame(S.wrestlers[D.id].look, 'run', VIEW.bt);
+      if (t >= 0.54 && !wp.hit) { wp.hit = state.t; VIEW.pull = { side: fc, k: VIEW.ring.depth(B.y), t: 0 }; }
+    }
     A.frame = f.a.frame; D.frame = f.d.frame; A.facing = f.a.away ? -fc : fc; D.facing = f.d.away ? fc : -fc;
     A.x = B.x + fc * f.a.x; A.lift = Math.round(f.a.y); D.x = B.x + fc * f.d.x; D.lift = Math.round(f.d.y); A.y = D.y = B.y;
     if (VIEW.corner) {                                     // off the top rope: fly from the real corner post to wherever he lies
@@ -197,7 +217,8 @@ function stepAnim(b, it) {
     R.goal = null; R.pose = 'ref_signal';
   }
   if (b.result === 'blade' && t > 0.5 && !b._bl) { b._bl = true; SFX.play('gasp'); VIEW.flash = 0.4; }
-  if (t >= 1) {
+  if (over && wp && wp.chain) { A.lift = D.lift = 0; setPose(A, 'stand'); setPose(D, 'run'); VIEW.phase = 'next'; return; }      // he comes off the ropes straight into the next move
+  if (over) {
     const end = info.end || {}, won = b.phase === 'finish' && it.res.winners.includes(b.att) && b.result !== 'hit';
     A.lift = D.lift = 0;
     if (!VIEW.solo) {
@@ -217,23 +238,29 @@ function stepAnim(b, it) {
 function impact(b, f, D, A, n) {
   const big = /slam|suplex|pile|tomb|bomb|press|drop|splash|ddt|brain|german|chair|cage|post/.test(b.anim) && !/thud/.test(f.sfx || '');
   const low = /^(down|bump|crump|front|inv|flat|gerD|fall3|splashG|drape)/.test(D.frame || ''), hold = f.sfx === 'thud' && !/stomp|drop/.test(b.anim);
-  if (!hold) VIEW.impacts.push({ x: D.x - VIEW.base.fc * (low ? 0 : 14), y: D.y - (low ? 10 : /kick|knee|lowblow|stomp/.test(b.anim) ? 46 : 74) - (low ? 0 : D.lift || 0), t: 0, size: big ? 2 : 1 });
-  VIEW.stop = hold ? 0 : big ? 0.09 : 0.05;
+  if (!hold && b.anim !== 'irishwhip') VIEW.impacts.push({ x: D.x - VIEW.base.fc * (low ? 0 : 14), y: D.y - (low ? 10 : /kick|knee|lowblow|stomp/.test(b.anim) ? 46 : 74) - (low ? 0 : D.lift || 0), t: 0, size: big ? 2 : 1 });
+  VIEW.stop = hold || b.anim === 'irishwhip' ? 0 : big ? 0.09 : 0.05;
   if (big && low) VIEW.dusts.push({ x: D.x, y: D.y, t: 0 });
   const s = f.sfx || (big ? 'slam' : 'punch');
-  if (b.result === 'botch') SFX.play('thud'); else SFX.play(s === 'slam' && b.phase === 'finish' ? 'bodyslam_big' : s);
+  if (b.result === 'botch') SFX.play('thud'); else if (s !== 'count') SFX.play(s === 'slam' && b.phase === 'finish' ? 'bodyslam_big' : s);
   if (/cage/.test(b.anim)) SFX.play('cage');
   if (/chair|belt|cane|bottle/.test(b.anim) && s !== 'chair') SFX.play('chair');
   VIEW.shake = Math.max(VIEW.shake, f.shake || (big ? 0.8 : 0.25));
-  if (b.crowd > 0.95) SFX.play('pop'); else if ((b.phase === 'heat' || b.phase === 'cutoff') && chance(0.35)) SFX.play('boo');
+  if (b.crowd > 0.95) SFX.play('pop'); else if ((b.phase === 'heat' || b.phase === 'cutoff') && Math.random() < 0.35) SFX.play('boo');      // looks and sounds only: never the game's own random numbers, or watching a match would change the career
   if (b.crowd > 1.05) { VIEW.flash = Math.max(VIEW.flash, 0.5); SFX.play('flash'); }
-  if (D.bleed > 0 && VIEW.blood.length < 40) VIEW.blood.push(screenToMat(D.x + irnd(-6, 6), D.y + irnd(-2, 3), D.bleed));
+  if (D.bleed > 0 && VIEW.blood.length < 40) VIEW.blood.push(screenToMat(D.x + Math.round(Math.random() * 12 - 6), D.y + Math.round(Math.random() * 5 - 2), D.bleed));
 }
 
 function screenToMat(x, y, n) {
   const T = VIEW.ring.toScreen, y0 = T(0.5, 0).y, y1 = T(0.5, 1).y;
   const v = clamp((y - y0) / Math.max(1, y1 - y0), 0, 1), L = T(0, v).x, R = T(1, v).x;
   return { u: clamp((x - L) / Math.max(1, R - L), 0, 1), v, n };
+}
+/** How far a side's ropes are pushed out right now: out with the man's weight, back with him, then a short wobble. */
+function pullNow() {
+  const p = VIEW.pull; if (!p) return null;
+  const t = p.t, px = t < 0.12 ? tune.ropeGive * Math.sin(t / 0.12 * Math.PI / 2) : tune.ropeGive * Math.cos((t - 0.12) * 17) * Math.exp(-(t - 0.12) * 5.5);
+  return { side: p.side, k: p.k, px };
 }
 function viewerDraw() {
   const it = VIEW.q && VIEW.q[VIEW.i]; if (!it) return;
@@ -245,7 +272,7 @@ function viewerDraw() {
   const promoName = S.seat === 'promoter' ? S.promo.name : S.promo.name;
   const initials = promoName.split(/\s+/).map(s => s[0]).join('').slice(0, 4);
   const geo = PIX.stage(px, { tier: VIEW.show.tier != null ? VIEW.show.tier : 3, t, excite: clamp(VIEW.excite, 0, 1), cage: !!it.res.cage, logo: { text: initials, color: S.promo.color || '#f0c020', color2: '#ffffff' },
-    apron: promoName.toUpperCase(), blood: VIEW.blood });
+    apron: promoName.toUpperCase(), blood: VIEW.blood, pull: pullNow() });
   VIEW.ring = geo;
   // managers on the floor
   // everyone in the ring, back to front
@@ -273,11 +300,11 @@ function viewerDraw() {
 const countArt = {};
 function hpAt(it) { const b = it.res.beats[Math.max(0, VIEW.beat)]; return VIEW.beat < 0 || !b || !b.hp ? { a: 100, b: 100 } : b.hp; }
 function drawMatchHUD(it) {
-  const hp = hpAt(it);
+  const hp = hpAt(it), sb = it.res.beats[Math.max(0, VIEW.beat)], sp = VIEW.beat >= 0 && sb && sb.spirit || { a: 50, b: 50 };
   const nm = side => it.m[side].map(id => S.wrestlers[id] ? S.wrestlers[id].name.replace(/"[^"]*"\s*/, '') : '?').join(' & ');
   const lead = side => S.wrestlers[it.m[side][0]];
   const secs = Math.round(VIEW.done ? VIEW.minutes * 60 : (VIEW.minutes || 0) * 60 * Math.max(0, VIEW.beat) / Math.max(1, it.res.beats.length));
-  if (PIX.hud) PIX.hud(px, { a: { name: nm('a'), look: lead('a').look, hp: hp.a, bleed: VIEW.figs[it.m.a[0]] ? VIEW.figs[it.m.a[0]].bleed : 0 }, b: { name: nm('b'), look: lead('b').look, hp: hp.b, bleed: VIEW.figs[it.m.b[0]] ? VIEW.figs[it.m.b[0]].bleed : 0 },
+  if (PIX.hud) PIX.hud(px, { a: { name: nm('a'), look: lead('a').look, hp: hp.a, spirit: sp.a, bleed: VIEW.figs[it.m.a[0]] ? VIEW.figs[it.m.a[0]].bleed : 0 }, b: { name: nm('b'), look: lead('b').look, hp: hp.b, spirit: sp.b, bleed: VIEW.figs[it.m.b[0]] ? VIEW.figs[it.m.b[0]].bleed : 0 },
     crowd: clamp(VIEW.excite, 0, 1), label: VIEW.title || '', timer: `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}` });
   // commentary
   const ph = (it.res.beats[VIEW.beat] || {}).phase || 'intro';

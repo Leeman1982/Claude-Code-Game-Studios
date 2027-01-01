@@ -9,7 +9,8 @@ Draws every sprite sheet in `assets/sprites/`. All characters, poses and moves a
 | `rig.py` | skeleton and joint reach |
 | `poses.py` | about 180 poses and the looping animations (stance, walk, run, selling...) |
 | `clips.py` | 89 two-man moves: who is in which drawing, where, and when it lands |
-| `paint.py`, `raster.py`, `forge.py` | gear, hair, face paint, six-tone palettes, outlines, pixel cleanup |
+| `muscle.py` | the drawn muscles: an oval per muscle, with the lines between them |
+| `paint.py`, `raster.py`, `forge.py` | gear, hair, hand-made pixel faces, six-tone palettes, outlines, pixel cleanup |
 | `build.py` | renders and packs the sheets, portraits and `index.js` |
 | `single_file.py` | packs the whole game into one offline HTML file |
 | `templates.json` | the 12 recolourable rookies (create-a-wrestler and walk-ons) |

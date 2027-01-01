@@ -28,6 +28,11 @@ def root_rot(p):
     r = np.radians
     return Ry(-r(p.get('yaw', 0))) @ Rx(r(p.get('pitch', 0))) @ Rz(r(p.get('roll', 0))) @ Ry(-r(p.get('turn', 38)))
 
+def turn_to(a, b, w):
+    """Shortest rotation from direction a to direction b, scaled by w (0..1)."""
+    a, b = unit(a), unit(b); x = np.cross(a, b); n = np.linalg.norm(x)
+    return np.eye(3) if n < 1e-6 or w <= 0 else Raxis(x, np.arctan2(n, a @ b) * w)
+
 class Rig:
     def __init__(s, V):
         s.V = V.astype(np.float64); s.H, s.T = joints(V)
@@ -54,7 +59,7 @@ class Rig:
         def spine(f): return R0 @ Ry(-r(tw * f)) @ Rx(r(b * f)) @ Rz(r(sd * f))
         for bn, f in (('spine05', .1), ('spine04', .35), ('spine03', .62), ('spine02', .86), ('spine01', 1)): put(bn, spine(f))
         C = spine(1)
-        hp, hy, hs = p.get('hd', (0, 0, 0))
+        hp, hy, hs = p.get('hd', (0, 0, 0)); hy = hy * .3 if hy < 0 and p.get('turn', 38) > 15 else hy      # show the audience more face
         def nk(f): return C @ Ry(-r(hy * f)) @ Rx(r(hp * f)) @ Rz(r(hs * f))
         for bn, f in (('neck01', .2), ('neck02', .4), ('neck03', .65), ('head', 1)): put(bn, nk(f))
         s.chest = C; s.hands = {}; s.feet = {}
@@ -87,13 +92,14 @@ class Rig:
             if a.get('wb'): Rw = Rw @ Raxis(H['finger2-1.' + k] - H['finger5-1.' + k], sg * r(a['wb']))
             put('wrist.' + k, Rw); s.hands[key] = G['wrist.' + k][1] + Rw @ (H['finger3-1.' + k] - wr0)
             for i in range(1, 5): put(f'metacarpal{i}.{k}', Rw)
-            c = -a.get('c', .5) * FS; axf = H['finger2-1.' + k] - H['finger5-1.' + k]
-            for i in range(2, 6):
-                spread = (3.4 - i) * (1 - min(1, c * 1.5)) * .12
-                for j, amt in ((1, 1.35), (2, 1.75), (3, 1.2)):
-                    put(f'finger{i}-{j}.{k}', Rw @ Raxis(axf, sg * c * sum((1.35, 1.75, 1.2)[:j])))
-            axt = unit(H['finger2-1.' + k] - wr0); 
-            for j in (1, 2, 3): put(f'finger1-{j}.{k}', Rw @ Raxis(axt, -sg * c * 1.0) @ Raxis(axf, sg * c * .35 * j))
+            cu = a.get('c', .5); c = -cu * FS; axf = H['finger2-1.' + k] - H['finger5-1.' + k]; fist = float(np.clip((cu - .3) / .35, 0, 1))
+            fw = unit(H['finger3-2.' + k] - H['finger3-1.' + k]); pal = unit(Raxis(axf, sg * -FS * 1.2) @ fw - fw * np.cos(1.2)); acr = unit(-axf)
+            for i in (2, 3, 4, 5):
+                for j in (1, 2, 3):                 # closing fingers also come together
+                    put(f'finger{i}-{j}.{k}', Rw @ Raxis(axf, sg * c * sum((1.35, 1.75, 1.2)[:j])) @ turn_to(H[f'finger{i}-2.{k}'] - H[f'finger{i}-1.{k}'], fw, fist * .9))
+            want = (fw * .80 + pal * .60 - acr * .15, fw * .45 + pal * .35 + acr * .80, acr * .95 + fw * .05 - pal * .05)   # a fist locks the thumb over the fingers
+            for j in (1, 2, 3):
+                d = H[f'finger1-{min(j, 2) + 1}.{k}'] - H[f'finger1-{min(j, 2)}.{k}']; put(f'finger1-{j}.{k}', Rw @ turn_to(d, want[j - 1], fist))
         for k, key, sg in (('L', 'l', 1), ('R', 'r', -1)):
             g = p.get('l' + key, dict(g=(.0, 0, .35)))
             h0 = H['upperleg01.' + k]; kn0 = H['lowerleg01.' + k]; an0 = H['foot.' + k]
